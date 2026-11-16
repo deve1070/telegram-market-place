@@ -670,6 +670,40 @@ async def _run():
         assert (await call("PATCH", "/api/seller/shop", A, {"accept_cod": "no"}))[1][
             "error"
         ] == "accept_cod"
+
+        # ---------------- shop profile: address, hours, policy, links, logo and cover
+        st, d = await call("PATCH", "/api/seller/shop", A, {
+            "address": " Bole road,  next to Edna Mall ", "hours": "Mon–Sat 9:00–19:00",
+            "policy": "Delivery in Addis within 24 h. Returns within 3 days.",
+            "links": {"telegram": "@alpha_shoes", "instagram": "https://www.instagram.com/alpha.shoes/", "tiktok": ""},
+        })
+        assert st == 200 and d["shop"]["address"] == "Bole road, next to Edna Mall"
+        assert d["shop"]["links"] == {"telegram": "alpha_shoes", "instagram": "alpha.shoes", "tiktok": "", "facebook": ""}
+        for bad_links in (
+            {"telegram": "https://evil.example/alpha"},  # a link to another site
+            {"telegram": "bad name!"},
+            {"website": "alpha.com"},  # not one of the sites
+            ["alpha"],
+        ):
+            assert (await call("PATCH", "/api/seller/shop", A, {"links": bad_links}))[1]["error"] == "links", bad_links
+        st, d = await call("POST", "/api/seller/shop/logo", A, data=upload(PNG))
+        assert st == 200 and d["shop"]["logo"].startswith(f"/api/shops/{my_shop_id}/logo?v=") and d["shop"]["cover"] is None
+        assert (await call("POST", "/api/seller/shop/cover", A, data=upload(b"GIF89a" + b"0" * 50)))[0] == 415
+        assert (await call("POST", "/api/seller/shop/banner", A, data=upload(JPEG)))[0] == 404  # only logo and cover
+        logo_url = d["shop"]["logo"]
+        r = await client.get(logo_url)
+        assert r.status == 200 and (await r.read()).startswith(b"\xff\xd8")  # served to anyone, like product photos
+        st, d = await call("GET", f"/api/shops/{my_shop_id}", BUYER)
+        prof = d["profile"]
+        assert d["shop"]["logo"] == logo_url and prof["cover"] is None and prof["hours"] == "Mon–Sat 9:00–19:00"
+        assert prof["links"] == [
+            {"kind": "telegram", "url": "https://t.me/alpha_shoes"},
+            {"kind": "instagram", "url": "https://instagram.com/alpha.shoes"},
+        ]  # always built from the username, never the seller's own text
+        assert isinstance(prof["delivered"], int) and prof["joined"].endswith("Z")
+        st, d = await call("DELETE", "/api/seller/shop/logo", A)
+        assert st == 200 and d["shop"]["logo"] is None
+        assert (await client.get(logo_url)).status == 404
         # a zone, then check the buyer API sees it
         assert (
             await call("POST", "/api/seller/zones", A, {"name": "Bole", "fee": -1})

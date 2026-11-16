@@ -56,6 +56,13 @@ class Shop(Base):
         DateTime, default=None
     )  # naive UTC
     plan_reminded: Mapped[bool] = mapped_column(default=False)
+    # public profile: pictures are Telegram file_ids like product photos
+    logo_file_id: Mapped[str | None] = mapped_column(String(255), default=None)
+    cover_file_id: Mapped[str | None] = mapped_column(String(255), default=None)
+    address: Mapped[str] = mapped_column(String(200), default="")  # pickup / shop address
+    hours: Mapped[str] = mapped_column(String(120), default="")  # opening hours, free text
+    policy: Mapped[str] = mapped_column(Text, default="")  # delivery and returns note
+    links: Mapped[dict] = mapped_column(JSONB, default=dict)  # {"telegram": "handle", ...}, see services.shop_profile
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 

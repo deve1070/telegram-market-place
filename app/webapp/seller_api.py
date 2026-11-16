@@ -574,6 +574,12 @@ async def _settings_json(
             "phone": shop.phone,
             "accept_cod": shop.accept_cod,
             "verified": shop.verified,
+            "logo": base.shop_image_url(shop, "logo"),
+            "cover": base.shop_image_url(shop, "cover"),
+            "address": shop.address,
+            "hours": shop.hours,
+            "policy": shop.policy,
+            "links": {k: (shop.links or {}).get(k, "") for k in shop_profile.LINK_SITES},
         },
         "zones": [
             {"id": z.id, "name": z.name, "fee": float(z.fee)}
@@ -632,6 +638,29 @@ async def update_shop(request, session, user, shop):
         if not b["accept_cod"] and not await pay_svc.list_accounts(session, shop.id):
             raise ApiError(409, "need_account")  # buyers must always have a way to pay
         shop.accept_cod = b["accept_cod"]
+    if "address" in b:
+        shop.address = " ".join(str(b["address"] or "").split())[:200]
+    if "hours" in b:
+        shop.hours = " ".join(str(b["hours"] or "").split())[:120]
+    if "policy" in b:
+        shop.policy = str(b["policy"] or "").strip()[:500]
+    if "links" in b:
+        try:
+            shop.links = shop_profile.clean_links(b["links"])
+        except shop_profile.Invalid as e:
+            raise ApiError(400, e.code)
+    return web.json_response(await _settings_json(request, session, shop))
+
+
+@seller
+async def set_shop_image(request, session, user, shop):
+    """POST /api/seller/shop/logo|cover with a picture; DELETE removes it."""
+    column = base.SHOP_IMAGES[request.match_info["kind"]]
+    if request.method == "DELETE":
+        setattr(shop, column, None)
+    else:
+        _upload_allowed(user)
+        setattr(shop, column, await _receive_image(request, user))
     return web.json_response(await _settings_json(request, session, shop))
 
 

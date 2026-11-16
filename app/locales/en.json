@@ -234,5 +234,10 @@
   "ask_brand": "Brand? Type it, or tap Skip.",
   "product_saved_more": "✅ Product saved and live!\nTo add sizes/colors with their own price and stock, or details like model and warranty, edit it in the dashboard.",
   "btn_more_products": "⬇️ Show more products",
-  "more_products_hint": "There are more products."
+  "more_products_hint": "There are more products.",
+  "shop_since": "📅 Selling here since {date} · ✅ {n} orders delivered",
+  "link_telegram": "📢 Telegram channel",
+  "link_instagram": "📸 Instagram",
+  "link_tiktok": "🎵 TikTok",
+  "link_facebook": "👍 Facebook"
 }

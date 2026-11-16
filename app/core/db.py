@@ -37,6 +37,12 @@ async def init_db() -> None:
             "ALTER TABLE products ADD COLUMN IF NOT EXISTS condition VARCHAR(12) NOT NULL DEFAULT 'new'",
             "ALTER TABLE products ADD COLUMN IF NOT EXISTS options JSONB NOT NULL DEFAULT '[]'",
             "ALTER TABLE products ADD COLUMN IF NOT EXISTS attributes JSONB NOT NULL DEFAULT '{}'",
+            "ALTER TABLE shops ADD COLUMN IF NOT EXISTS logo_file_id VARCHAR(255)",
+            "ALTER TABLE shops ADD COLUMN IF NOT EXISTS cover_file_id VARCHAR(255)",
+            "ALTER TABLE shops ADD COLUMN IF NOT EXISTS address VARCHAR(200) NOT NULL DEFAULT ''",
+            "ALTER TABLE shops ADD COLUMN IF NOT EXISTS hours VARCHAR(120) NOT NULL DEFAULT ''",
+            "ALTER TABLE shops ADD COLUMN IF NOT EXISTS policy TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE shops ADD COLUMN IF NOT EXISTS links JSONB NOT NULL DEFAULT '{}'",
         ):
             await conn.execute(text(stmt))
         # one photo per product -> product_photos: copy the old column's photos over once, then drop the column

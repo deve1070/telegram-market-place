@@ -30,6 +30,12 @@ async def main():
             status="active",
             verified=True,
             description="Shoes & radios <b>bold</b>",
+            logo_file_id="LOGO1",
+            cover_file_id="COVER1",
+            address="Bole road",
+            hours="Mon–Sat 9:00–19:00",
+            policy="Delivery in Addis within 24 h. Returns within 3 days.",
+            links={"telegram": "awesome_stall"},
         )
         quiet = Shop(
             owner_id=owner.id,

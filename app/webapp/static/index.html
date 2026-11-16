@@ -113,6 +113,39 @@
         height: 16px;
         margin: 0 -16px;
       }
+      /* shop profile: cover picture with the logo overlapping its lower edge */
+      .cover {
+        margin: 0 -16px;
+        aspect-ratio: 3 / 1;
+        overflow: hidden;
+        background: var(--surface);
+      }
+      .cover img,
+      .tile img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .tile img {
+        border-radius: 14px;
+      }
+      .slogo {
+        width: 76px;
+        height: 76px;
+        margin-top: -38px;
+        border: 3px solid var(--bg);
+        position: relative;
+      }
+      .info {
+        display: grid;
+        gap: 6px;
+        margin: 10px 0;
+        font-size: 14px;
+      }
+      .info div {
+        white-space: pre-line;
+      }
 
       input[type="search"],
       input[type="text"],
@@ -1376,11 +1409,16 @@
                 tab("cart"),
               );
             else clearMain();
-            return `<div class="page"><div class="band awning" ${awn(s.id)}></div>
+            const prof = d.profile;
+            const top = prof.cover
+              ? `<div class="cover"><img alt="" src="${esc(prof.cover)}"></div>`
+              : `<div class="band awning" ${awn(s.id)}></div>`;
+            return `<div class="page">${top}${s.logo || prof.cover ? logoTile(s, "slogo") : ""}
       <h1>${esc(s.name)}</h1><div class="muted small">${esc(s.city)}</div>
       <div class="chips">${badges(s)}</div>
       <p class="small" style="margin:10px 0 0"><button class="ghost" data-act="reviews">${ratingText(s)}</button></p>
       ${s.description ? `<p class="muted">${esc(s.description)}</p>` : ""}
+      ${profileHtml(d)}
       <div id="revs">${reviewList()}</div>
       <input id="q" class="search" type="search" placeholder="${t("search")}" value="${esc(S.q)}" aria-label="${t("search")}">
       <div class="cats" role="group">${[{ id: null, name: t("all") }, ...d.categories].map((c) => `<button class="cat" data-act="cat" data-id="${c.id == null ? "" : c.id}" aria-pressed="${S.cat === c.id}">${esc(c.name)}</button>`).join("")}</div>
@@ -1482,7 +1520,7 @@
             .map(
               (
                 s,
-              ) => `<button class="stall" data-act="shop" data-id="${s.id}"><span class="tile awning" ${awn(s.id)}><b>${initial(s.name)}</b></span>
+              ) => `<button class="stall" data-act="shop" data-id="${s.id}">${logoTile(s)}
     <span class="grow"><span class="name">${esc(s.name)}</span><span class="muted small" style="display:block">${esc(s.city)}</span>
     <span class="chips">${badges(s)}<span class="chip">${ratingText(s)}</span></span></span></button>`,
             )

@@ -130,5 +130,10 @@
  "ask_brand": "ብራንድ? ይጻፉ ወይም ዝለል ይጫኑ።",
  "product_saved_more": "✅ ምርቱ ተመዝግቧል!\nመጠን/ቀለም በራሳቸው ዋጋና ክምችት፣ ወይም እንደ ሞዴልና ዋስትና ያሉ ዝርዝሮችን ለመጨመር በዳሽቦርዱ ያስተካክሉ።",
  "btn_more_products": "⬇️ ተጨማሪ ምርቶች አሳይ",
- "more_products_hint": "ተጨማሪ ምርቶች አሉ።"
+ "more_products_hint": "ተጨማሪ ምርቶች አሉ።",
+ "shop_since": "📅 ከ{date} ጀምሮ እዚህ ይሸጣል · ✅ {n} ትዕዛዞች ደርሰዋል",
+ "link_telegram": "📢 የቴሌግራም ቻናል",
+ "link_instagram": "📸 ኢንስታግራም",
+ "link_tiktok": "🎵 ቲክቶክ",
+ "link_facebook": "👍 ፌስቡክ"
 }

@@ -79,7 +79,8 @@ try {
   await waitFor(() => $$(".stall").length === 2, "two shops");
   check("shop list shows verified shop first", /Verified/.test($$(".stall")[0].textContent) && /Quiet Corner/.test($$(".stall")[1].textContent));
   check("shop names are escaped (no injected element, no script ran)", !$("img[src=x]") && !app.dom.window.__xss && /<img src=x/.test($$(".stall")[0].textContent));
-  check("each shop has a woven awning tile", $$(".stall .tile.awning").length === 2);
+  check("a shop with a logo shows it; one without gets the woven awning tile",
+    $$(".stall .tile img").length === 1 && /^\/api\/shops\/1\/logo\?v=/.test($(".stall .tile img").getAttribute("src")) && $$(".stall .tile.awning").length === 1);
 
   type($("#shopq"), "quiet");
   check("shop search filters locally", $$(".stall").length === 1);
@@ -88,8 +89,38 @@ try {
   click($$(".stall")[0]);
   await waitFor(() => $$(".pcard").length === 3, "three products");
   check("shop page: products + categories + back button", $$(".cat").length === 3 && tg.back.visible);
+  check("shop profile: cover and logo pictures", /^\/api\/shops\/1\/cover\?v=/.test($(".cover img").getAttribute("src")) && /^\/api\/shops\/1\/logo\?v=/.test($(".slogo img").getAttribute("src")));
+  check("shop profile: address, hours, delivery note, joined date and delivered orders",
+    /Bole road/.test($(".info").textContent) && /Mon–Sat 9:00–19:00/.test($(".info").textContent) && /Returns within 3 days/.test($(".info").textContent) &&
+    /selling here since/.test($(".info").textContent) && /0 orders delivered/.test($(".info").textContent));
+  check("shop profile: the channel button opens the link built from the username",
+    $("[data-act=link]") && $("[data-act=link]").dataset.url === "https://t.me/awesome_stall" && /Telegram channel/.test($("[data-act=link]").textContent));
+
+  // list layout (the default): every product as a full card with its photos, details, description and a button
+  const shoesCard = () => $$(".fcard").find(c => /Leather shoes/.test(c.textContent));
+  check("list layout is the default and shows full cards", $$(".fcard").length === 3 && $(".lay[data-v=list]").getAttribute("aria-pressed") === "true");
+  check("a card shows all its photos, the description and the condition without opening the product",
+    shoesCard().querySelectorAll(".gstrip img").length === 2 && shoesCard().querySelector(".gcount").textContent === "1/2" &&
+    /Handmade/.test(shoesCard().querySelector(".fdesc").textContent) && /New/.test(shoesCard().textContent));
+  check("a short description is shown in full, with no 'more' button", !shoesCard().querySelector(".fdesc.folded") && !shoesCard().querySelector("[data-act=unfold]"));
+  const radioCard = $$(".fcard").find(c => /Old radio/.test(c.textContent));
+  check("a long description starts folded with a 'more' button", radioCard.querySelector(".fdesc.folded") && radioCard.querySelector("[data-act=unfold]"));
+  click(radioCard.querySelector("[data-act=unfold]"));
+  check("…'more' unfolds it in place (still on the list) and becomes 'less'",
+    !radioCard.querySelector(".fdesc").classList.contains("folded") && /Show less/.test(radioCard.querySelector("[data-act=unfold]").textContent) && $$(".fcard").length === 3);
+  check("a sold-out product's button is disabled", $$(".fcard").find(c => /Sold out lamp/.test(c.textContent)).querySelector("button[disabled]"));
+  const quick = shoesCard().querySelector("[data-act=quickAdd]");
+  check("a product without options can be added straight from the list", quick && /Add to cart · 1,500 ETB/.test(quick.textContent));
+  click(quick);
+  await waitFor(() => $(".tabs .dot") && $(".tabs .dot").textContent === "1", "added from the list");
+  check("…it stays on the list and the cart shows it", $$(".fcard").length === 3 && /View cart/.test(tg.main.text));
+  app.dom.window.localStorage.removeItem("cart.v2"); app.dom.window.__app.S.cart = { shopId: null, shopName: "", items: [] };
+  click($(".lay[data-v=grid]"));
+  await waitFor(() => $(".grid"), "grid layout");
+  check("the grid layout is remembered", app.dom.window.localStorage.getItem("layout") === "grid" && !$$(".fcard").length);
+
   check("product without photo gets an awning placeholder", $$(".pcard .pimg.awning").length >= 2);
-  check("products with a photo render an <img> pointing at the photo endpoint", /^\/api\/photo\/\d+$/.test($(".pcard img").getAttribute("src")));
+  check("products with a photo render an <img> pointing at the photo endpoint", /^\/api\/photos\/\d+$/.test($(".pcard img").getAttribute("src")));
   $(".pcard img").dispatchEvent(new app.dom.window.Event("error"));   // jsdom doesn't load images, so simulate the failure
   check("a photo that fails to load falls back to the awning placeholder", $$(".pcard img").length === 0 && $$(".pcard .pimg.awning").length === 3);
   check("sold-out product is labelled", /Sold out/.test($$(".pcard")[0].textContent));
@@ -338,6 +369,17 @@ try {
   sa.type(sa.$("#sf-city"), "Bahir Dar"); sa.click(sa.$("[data-act=sSaveInfo]"));
   let city = ""; for (let i = 0; i < 60 && city !== "Bahir Dar"; i++) { city = (await api("/api/seller/settings", SELLER)).body.shop.city; if (city !== "Bahir Dar") await sleep(50); }
   check("shop details saved", city === "Bahir Dar", city);
+  check("settings: shop profile prefilled, logo shown with Change and Remove",
+    sa.$("#sf-hours").value === "Mon–Sat 9:00–19:00" && sa.$("#sf-l-telegram").value === "awesome_stall" &&
+    sa.$$("[data-act=sImgDel]").length === 2 && sa.$("#img-logo") && sa.$("#img-cover"));
+  sa.type(sa.$("#sf-hours"), "Every day 8–20"); sa.type(sa.$("#sf-l-instagram"), "https://www.instagram.com/awesome.stall/");
+  sa.click(sa.$("[data-act=sSaveProfile]"));
+  let prof = null; for (let i = 0; i < 60 && !(prof && prof.hours === "Every day 8–20"); i++) { prof = (await api("/api/shops/1")).body.profile; if (prof.hours !== "Every day 8–20") await sleep(50); }
+  check("profile saved; a pasted Instagram link becomes the username's link", prof.hours === "Every day 8–20" && prof.links.some(l => l.url === "https://instagram.com/awesome.stall"), JSON.stringify(prof));
+  sa.type(sa.$("#sf-l-tiktok"), "https://evil.example/x"); sa.click(sa.$("[data-act=sSaveProfile]"));
+  await sa.waitFor(() => [...sa.$$(".toast")].some(x => /Check the links/.test(x.textContent)), "bad link explained");
+  check("a link to another site is refused with an explanation", true);
+  sa.type(sa.$("#sf-l-tiktok"), "");
   sa.click(sa.$("[data-act=sCod]"));
   await sa.waitFor(() => /Off: buyers must pay first/.test(sa.text()), "cod off");
   check("cash on delivery switched off (a payment account exists)", (await api("/api/shops/1")).body.methods.cod === false);

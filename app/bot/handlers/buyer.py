@@ -83,19 +83,36 @@ async def open_shop(
         b.button(text=catalog.cat_name(c, lang), callback_data=f"cat:{shop.id}:{c.id}")
     b.button(text=t("btn_shop_reviews", lang), callback_data=f"shoprev:{shop.id}")
     b.button(text=t("btn_report", lang), callback_data=f"rpt:{shop.id}")
-    b.adjust(*((1, 1, 2) if settings.webapp_url else (1, 2)))
+    for kind, url in shop_profile.link_urls(shop):  # the seller's channel and other pages, from their usernames
+        b.button(text=t("link_" + kind, lang), url=url)
+    b.adjust(*((1, 1, 2) if settings.webapp_url else (1, 2)))  # the last size repeats: everything after in pairs
+    # short enough for a photo caption (1024 characters): the full texts are on the profile in the app
+    info = [
+        line
+        for line in (
+            f"🏠 {esc(shop.address)}" if shop.address else "",
+            f"🕒 {esc(shop.hours)}" if shop.hours else "",
+            f"🚚 {esc(shop.policy[:200])}{'…' if len(shop.policy) > 200 else ''}" if shop.policy else "",
+            t("shop_since", lang, date=shop.created_at.strftime("%b %Y"),
+              n=await shop_profile.delivered_count(session, shop.id)) if shop.created_at else "",
+        )
+        if line
+    ]
     head = t(
         "shop_header",
         lang,
         name=esc(shop.name),
-        desc=esc(shop.description),
+        desc=esc(shop.description[:300]),
         city=esc(shop.city),
         badge=t("verified_line", lang) if shop.verified else "",
         rating=reviews.rating_label(shop) or t("no_reviews_yet", lang),
     )
-    await message.answer(
-        f"{head}\n\n{t('pick_category', lang)}", reply_markup=b.as_markup()
-    )
+    text = "\n".join([head, *info]) + f"\n\n{t('pick_category', lang)}"
+    picture = shop.cover_file_id or shop.logo_file_id
+    if picture:
+        await message.answer_photo(picture, caption=text, reply_markup=b.as_markup())
+    else:
+        await message.answer(text, reply_markup=b.as_markup())
 
 
 @router.callback_query(F.data.startswith("shop:"))

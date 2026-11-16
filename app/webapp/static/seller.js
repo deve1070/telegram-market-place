@@ -91,7 +91,13 @@ async function loadProducts(more) {
   } catch (e) { fail2(e); T.products = T.products || []; }
   if (S.view === "seller") { if (more || !document.getElementById("splist")) draw(); else setHtml("splist", productList()); }
 }
-function applySettings(d) { T.settings = d; Object.assign(T.sf, { name: d.shop.name, description: d.shop.description, city: d.shop.city, phone: d.shop.phone }); }
+function applySettings(d) {
+  T.settings = d;
+  Object.assign(T.sf, { name: d.shop.name, description: d.shop.description, city: d.shop.city, phone: d.shop.phone,
+    address: d.shop.address, hours: d.shop.hours, policy: d.shop.policy });
+  for (const k of LINK_KINDS) T.sf["l_" + k] = d.shop.links[k] || "";
+}
+const LINK_KINDS = ["telegram", "instagram", "tiktok", "facebook"];
 async function loadSettings() {
   try { applySettings(await api("/api/seller/settings")); } catch (e) { fail2(e); }
   if (S.view === "seller") draw();
@@ -198,6 +204,14 @@ function settingsHtml() {
     <div class="field"><label for="sf-city">${t("city")}</label><input id="sf-city" type="text" data-sf="city" data-scope="sf" value="${esc(f.city)}" maxlength="60"></div>
     <div class="field"><label for="sf-phone">${t("sphone")}</label><input id="sf-phone" type="tel" data-sf="phone" data-scope="sf" value="${esc(f.phone)}"></div>
     <button class="btn" data-act="sSaveInfo">${t("save")}</button>
+    <h2>${t("profile")}</h2><p class="muted small">${t("profileHint")}</p>
+    ${imageField("logo", d.shop.logo)}${imageField("cover", d.shop.cover)}
+    <div class="field"><label for="sf-address">${t("shopAddress")}</label><input id="sf-address" type="text" data-sf="address" data-scope="sf" value="${esc(f.address)}" maxlength="200"></div>
+    <div class="field"><label for="sf-hours">${t("hours")}</label><input id="sf-hours" type="text" data-sf="hours" data-scope="sf" value="${esc(f.hours)}" maxlength="120" placeholder="${t("hoursHint")}"></div>
+    <div class="field"><label for="sf-policy">${t("policy")}</label><textarea id="sf-policy" data-sf="policy" data-scope="sf" maxlength="500" placeholder="${t("policyHint")}">${esc(f.policy)}</textarea></div>
+    <p class="muted small">${t("linksHint")}</p>
+    ${LINK_KINDS.map(k => `<div class="field"><label for="sf-l-${k}">${t("link_" + k)}</label><input id="sf-l-${k}" type="text" data-sf="l_${k}" data-scope="sf" value="${esc(f["l_" + k])}" maxlength="100" placeholder="@username"></div>`).join("")}
+    <button class="btn" data-act="sSaveProfile">${t("save")}</button>
     <h2>${t("codTitle")}</h2>
     <button class="opt" data-act="sCod" style="width:100%;background:none;text-align:left" aria-pressed="${d.shop.accept_cod}"><input type="checkbox" tabindex="-1" ${d.shop.accept_cod ? "checked" : ""} style="pointer-events:none">${d.shop.accept_cod ? t("codOn") : t("codOff")}</button>
     <h2>${t("zones")}</h2><p class="muted small">${t("zonesHint")}</p>
@@ -213,6 +227,17 @@ function settingsHtml() {
     <div class="field"><input type="text" placeholder="${t("holder")}" aria-label="${t("holder")}" data-sf="aholder" data-scope="sf" value="${esc(f.aholder)}" maxlength="100"></div>
     <button class="btn alt" data-act="sAcctAdd">${t("add")}</button>
     ${d.share_link ? `<h2>${t("shareLink")}</h2><p class="small" style="word-break:break-all">${esc(d.share_link)}</p><button class="btn alt" data-act="sCopy">${t("copy")}</button>` : ""}`;
+}
+
+/* the shop's logo or cover: a preview with Change / Remove, uploaded as soon as a picture is picked */
+function imageField(kind, url) {
+  const prev = url ? `<img alt="" src="${esc(url)}" style="width:100%;height:100%;object-fit:cover">` : "";
+  const box = kind === "logo" ? "width:72px;height:72px;border-radius:14px" : "width:100%;aspect-ratio:3/1;border-radius:12px";
+  return `<div class="field"><div class="muted small">${t(kind)}</div>
+    <div style="${box};overflow:hidden;background:var(--surface);margin:6px 0">${prev}</div>
+    <input id="img-${kind}" type="file" accept="image/jpeg,image/png" hidden>
+    <button class="ghost small" data-act="sImgPick" data-kind="${kind}">${url ? t("changePic") : t("addPic")}</button>
+    ${url ? `<button class="ghost small" data-act="sImgDel" data-kind="${kind}">${t("removePhoto")}</button>` : ""}</div>`;
 }
 
 /* ---------- product editor ---------- */
@@ -407,6 +432,12 @@ Object.assign(A, {
     const p = T.edit, status = p.status === "hidden" ? "active" : "hidden";
     try { const r = await api(`/api/seller/products/${p.id}`, { method: "PATCH", body: { status } }); p.status = r.product.status; T.products = null; draw(); loadProducts(false); } catch (e) { fail2(e); }
   },
+  sSaveProfile: async () => {
+    const f = T.sf, links = Object.fromEntries(LINK_KINDS.map(k => [k, f["l_" + k]]));
+    try { applySettings(await api("/api/seller/shop", { method: "PATCH", body: { address: f.address, hours: f.hours, policy: f.policy, links } })); toast(t("saved")); draw(); } catch (e) { fail2(e); }
+  },
+  sImgPick: el => { const f = document.getElementById("img-" + el.dataset.kind); if (f) f.click(); },
+  sImgDel: async el => { try { applySettings(await api(`/api/seller/shop/${el.dataset.kind}`, { method: "DELETE" })); draw(); } catch (e) { fail2(e); } },
   sSaveInfo: async () => { const f = T.sf; try { applySettings(await api("/api/seller/shop", { method: "PATCH", body: { name: f.name, description: f.description, city: f.city, phone: f.phone } })); T.ov = null; toast(t("saved")); draw(); } catch (e) { fail2(e); } },
   sCod: async () => { try { T.settings = await api("/api/seller/shop", { method: "PATCH", body: { accept_cod: !T.settings.shop.accept_cod } }); draw(); } catch (e) { fail2(e); } },
   sZoneAdd: async () => { const f = T.sf; try { T.settings = await api("/api/seller/zones", { method: "POST", body: { name: f.zname, fee: f.zfee === "" ? 0 : f.zfee.replace(",", ".") } }); f.zname = ""; f.zfee = ""; draw(); } catch (e) { fail2(e); } },

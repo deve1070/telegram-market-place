@@ -138,6 +138,29 @@ def shop_json(shop: Shop, featured: set[int]) -> dict:
         "featured": shop.id in featured,
         "rating": float(shop.rating_avg or 0),
         "rating_count": shop.rating_count,
+        "logo": shop_image_url(shop, "logo"),
+    }
+
+
+async def shop_profile_json(session: AsyncSession, shop: Shop) -> dict:
+    return {
+        "cover": shop_image_url(shop, "cover"),
+        "address": shop.address,
+        "hours": shop.hours,
+        "policy": shop.policy,
+        "links": [{"kind": k, "url": u} for k, u in shop_profile.link_urls(shop)],
+        "joined": shop.created_at.isoformat() + "Z" if shop.created_at else None,
+        "delivered": await shop_profile.delivered_count(session, shop.id),
+    }
+
+
+def variant_json(v: ProductVariant) -> dict:
+    return {
+        "id": v.id,
+        "values": v.option_values,
+        "label": v.label,
+        "price": float(v.price),
+        "stock": v.stock,
     }
 
 
@@ -264,6 +287,29 @@ async def _telegram_image(request: web.Request, cache_key, file_id: str) -> web.
     return web.Response(body=data, content_type="image/jpeg", headers=headers)
 
 
+SHOP_IMAGES = {"logo": "logo_file_id", "cover": "cover_file_id"}
+
+
+def shop_image_url(shop: Shop, kind: str) -> str | None:
+    """The address changes whenever the picture does (?v=), so browsers never keep showing an old logo."""
+    fid = getattr(shop, SHOP_IMAGES[kind])
+    return f"/api/shops/{shop.id}/{kind}?v={fid[-12:]}" if fid else None
+
+
+async def shop_image(request: web.Request) -> web.Response:
+    """A shop's logo or cover. Shown only while the shop is active; the check runs before the cache is used, so a
+    suspended shop's pictures stop at once."""
+    kind = request.match_info["kind"]
+    if kind not in SHOP_IMAGES or not request.match_info["sid"].isdigit():
+        raise web.HTTPNotFound()
+    async with session_factory() as s:
+        shop = await s.get(Shop, int(request.match_info["sid"]))
+    file_id = getattr(shop, SHOP_IMAGES[kind]) if shop and shop.status == "active" else None
+    if not file_id:
+        raise web.HTTPNotFound()
+    return await _telegram_image(request, ("shop", file_id), file_id)
+
+
 # ---------------- browsing ----------------
 @authed
 async def me(request, session, user):
@@ -316,6 +362,7 @@ async def shop_detail(request, session, user):
     return web.json_response(
         {
             "shop": shop_json(shop, featured),
+            "profile": await shop_profile_json(session, shop),
             "categories": [
                 {"id": c.id, "name": catalog.cat_name(c, request["lang"])} for c in cats
             ],
