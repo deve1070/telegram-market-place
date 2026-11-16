@@ -10,7 +10,7 @@ from app.models import (
     DeliveryZone,
     Order,
     OrderItem,
-    Product,
+    ProductVariant,
     Shop,
     ShopPaymentAccount,
     User,
@@ -58,12 +58,19 @@ async def place_order(
     rows = await cart.get_items(session, user.id)
     if not rows:
         return None
+    # lock the variants' rows until commit: two buyers checking out the last unit at once can't both get it
+    await session.execute(
+        select(ProductVariant)
+        .where(ProductVariant.id.in_([v.id for _c, v, _p in rows]))
+        .with_for_update(of=ProductVariant)
+        .execution_options(populate_existing=True)
+    )
     subtotal = Decimal(0)
-    for ci, p in rows:
-        if p.status != "active" or p.stock < ci.qty:
-            raise OutOfStock(p.title)
-        subtotal += p.price * ci.qty
-    shop_id = rows[0][1].shop_id
+    for ci, v, p in rows:
+        if p.status != "active" or not v.active or v.stock < ci.qty:
+            raise OutOfStock(f"{p.title} ({v.label})" if v.label else p.title)
+        subtotal += v.price * ci.qty
+    shop_id = rows[0][2].shop_id
     shop = await session.get(Shop, shop_id)
     if (
         shop is None or shop.status != "active"
@@ -109,14 +116,16 @@ async def place_order(
         )
     session.add(order)
     await session.flush()
-    for ci, p in rows:
-        p.stock -= ci.qty
+    for ci, v, p in rows:
+        v.stock -= ci.qty
         session.add(
             OrderItem(
                 order_id=order.id,
                 product_id=p.id,
+                variant_id=v.id,
                 title=p.title,
-                price=p.price,
+                variant_label=v.label,
+                price=v.price,
                 qty=ci.qty,
             )
         )
@@ -163,7 +172,6 @@ async def list_shop_orders(session: AsyncSession, shop_id: int, limit: int = 15)
 async def set_status(session: AsyncSession, order: Order, status: str) -> None:
     if status == "cancelled" and order.status in CANCELLABLE:
         for it in await get_items(session, order.id):  # restock
-            p = await session.get(Product, it.product_id)
-            if p:
-                p.stock += it.qty
+            v = await session.get(ProductVariant, it.variant_id)
+            v.stock += it.qty  # variants are never deleted, so the one the stock came from still exists
     order.status = status

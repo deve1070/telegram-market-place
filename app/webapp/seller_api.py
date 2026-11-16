@@ -4,6 +4,7 @@ never taken from the request, so one seller can never see or change another sell
 
 import io
 import logging
+import time
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 
@@ -25,7 +26,7 @@ from app.models import (
     User,
 )
 from app.payments.base import PROVIDERS
-from app.services import catalog, delivery, orders, plans
+from app.services import catalog, delivery, orders, photos, plans, shop_profile, variants
 from app.services import payments as pay_svc
 from app.webapp import api as base
 from app.webapp.api import ApiError, _int, _json, _path_id, authed
@@ -90,7 +91,59 @@ async def _category(session: AsyncSession, value) -> int | None:
 
 # ---------------- serializers ----------------
 def product_json(p: Product) -> dict:
-    return {**base.product_json(p), "status": p.status}
+    """The buyer view plus status, and every variant (switched-off ones too) with its SKU and on/off state."""
+    return {
+        **base.product_json(p),
+        "status": p.status,
+        "variants": [
+            {**base.variant_json(v), "sku": v.sku, "active": v.active}
+            for v in p.variants
+        ],
+    }
+
+
+MAX_VARIANT_ROWS = variants.MAX_VALUES**variants.MAX_OPTIONS
+
+
+def _variant_rows(raw) -> list[dict]:
+    """Parse the seller's variant table; the combination rules are checked by variants.set_variants."""
+    if not isinstance(raw, list) or not 1 <= len(raw) <= MAX_VARIANT_ROWS:
+        raise ApiError(400, "variants")
+    rows = []
+    for r in raw:
+        if not isinstance(r, dict) or not isinstance(r.get("values", {}), dict):
+            raise ApiError(400, "variants")
+        active = r.get("active", True)
+        if not isinstance(active, bool):
+            raise ApiError(400, "variants")
+        rows.append(
+            {
+                "values": {
+                    str(k): " ".join(str(v).split()) for k, v in r.get("values", {}).items()
+                },
+                "price": _money(r.get("price"), "price"),
+                "stock": _stock(r.get("stock", 0)),
+                "sku": str(r.get("sku") or "").strip()[:40],
+                "active": active,
+            }
+        )
+    return rows
+
+
+def _apply_details(p: Product, b: dict) -> None:
+    """brand, condition, details (attributes), options + variants: whichever the body contains."""
+    try:
+        if "brand" in b:
+            p.brand = " ".join(str(b["brand"] or "").split())[:60]
+        if "condition" in b:
+            p.condition = variants.clean_condition(b["condition"])
+        if "attributes" in b:
+            p.attributes = variants.clean_attributes(b["attributes"])
+        if "options" in b or "variants" in b:  # they only make sense together
+            options = variants.clean_options(b.get("options"))
+            variants.set_variants(p, options, _variant_rows(b.get("variants")))
+    except variants.Invalid as e:
+        raise ApiError(400, e.code)
 
 
 async def order_json(session: AsyncSession, o: Order) -> dict:
@@ -132,7 +185,13 @@ async def order_json(session: AsyncSession, o: Order) -> dict:
         "lng": o.lng,
         "buyer": (buyer.name or "").split(" ")[0],
         "items": [
-            {"title": i.title, "qty": i.qty, "price": float(i.price)} for i in items
+            {
+                "title": i.title,
+                "variant": i.variant_label,
+                "qty": i.qty,
+                "price": float(i.price),
+            }
+            for i in items
         ],
         "next_status": orders.NEXT_STATUS.get(o.status),
         "can_cancel": o.status in orders.CANCELLABLE and o.status != "awaiting_payment",
@@ -366,14 +425,19 @@ async def create_product(request, session, user, shop):
     ok, used, limit = await plans.can_add_product(session, shop)
     if not ok:
         raise ApiError(402, "plan_limit", used=used, limit=limit)
+    if "variants" not in b:
+        raise ApiError(400, "variants")
     p = Product(
         shop_id=shop.id,
         title=_text(b.get("title"), "title", 1, 150),
         description=str(b.get("description") or "").strip()[:1000],
-        price=_money(b.get("price"), "price"),
-        stock=_stock(b.get("stock", 1)),
         category_id=await _category(session, b.get("category_id")),
+        options=[],
+        attributes={},
+        photos=[],  # empty, loaded lists: reading them below must not query the database
+        variants=[],
     )
+    _apply_details(p, b)
     session.add(p)
     await session.flush()
     return web.json_response({"ok": True, "product": product_json(p)})
@@ -387,17 +451,15 @@ async def update_product(request, session, user, shop):
         p.title = _text(b["title"], "title", 1, 150)
     if "description" in b:
         p.description = str(b["description"] or "").strip()[:1000]
-    if "price" in b:
-        p.price = _money(b["price"], "price")
-    if "stock" in b:
-        p.stock = _stock(b["stock"])
+    _apply_details(p, b)
     if "category_id" in b:
         p.category_id = await _category(session, b["category_id"])
     if "status" in b:
         if b["status"] not in ("active", "hidden"):
             raise ApiError(400, "status")
         p.status = b["status"]
-    base._photo_cache.pop(p.id, None)
+    base.forget_photos(p)
+    await session.flush()  # new variants need their ids in the answer
     return web.json_response({"ok": True, "product": product_json(p)})
 
 
@@ -409,18 +471,19 @@ def _sniff(data: bytes) -> str | None:
     return None
 
 
-@seller
-async def upload_photo(request, session, user, shop):
-    """Receives the picture, hands it to Telegram (sent to the seller's own chat, then deleted) and stores the file_id,
-    so photos need no separate file hosting."""
-    import time
-
+def _upload_allowed(user: User) -> None:
+    """At most 20 pictures per seller per minute."""
+    now = time.monotonic()
     window = _upload_log.setdefault(user.id, [])
-    window[:] = [x for x in window if time.monotonic() - x < 60]
+    window[:] = [x for x in window if now - x < 60]
     if len(window) >= 20:
         raise ApiError(429, "too_many_requests")
-    window.append(time.monotonic())
-    p = await _my_product(session, shop, request.match_info["pid"])
+    window.append(now)
+
+
+async def _receive_image(request: web.Request, user: User) -> str:
+    """Read one JPG/PNG from the multipart field "file", hand it to Telegram (sent to the seller's own chat, then
+    deleted) and return its file_id, so pictures need no separate file hosting."""
     try:
         field = await (await request.multipart()).next()
     except Exception:
@@ -438,7 +501,7 @@ async def upload_photo(request, session, user, shop):
     bot = request.app[BOT_KEY]
     try:
         sent = await bot.send_photo(
-            user.telegram_id, BufferedInputFile(bytes(data), filename=f"product.{kind}")
+            user.telegram_id, BufferedInputFile(bytes(data), filename=f"image.{kind}")
         )
         file_id = sent.photo[-1].file_id
     except Exception:
@@ -448,8 +511,47 @@ async def upload_photo(request, session, user, shop):
         await bot.delete_message(user.telegram_id, sent.message_id)
     except Exception:
         pass
-    p.photo_file_id = file_id
-    base._photo_cache.pop(p.id, None)
+    return file_id
+
+
+@seller
+async def add_photo(request, session, user, shop):
+    """One product picture per request; the dashboard sends several pictures as several requests."""
+    _upload_allowed(user)
+    p = await _my_product(session, shop, request.match_info["pid"])
+    if len(p.photos) >= photos.MAX_PHOTOS:
+        raise ApiError(409, "too_many_photos", max=photos.MAX_PHOTOS)
+    file_id = await _receive_image(request, user)
+    try:
+        photos.add(p, file_id)
+    except photos.TooManyPhotos:  # another upload filled the last slot meanwhile
+        raise ApiError(409, "too_many_photos", max=photos.MAX_PHOTOS)
+    await session.flush()  # the new photo needs its id in the answer
+    return web.json_response({"ok": True, "product": product_json(p)})
+
+
+@seller
+async def delete_photo(request, session, user, shop):
+    p = await _my_product(session, shop, request.match_info["pid"])
+    phid = _path_id(request.match_info["phid"], "photo_not_found")
+    base._photo_cache.pop(phid, None)
+    if not photos.remove(p, phid):
+        raise ApiError(404, "photo_not_found")
+    await session.flush()
+    return web.json_response({"ok": True, "product": product_json(p)})
+
+
+@seller
+async def order_photos(request, session, user, shop):
+    """Body {"ids": [...]}: every photo of the product in the new order; the first becomes the cover."""
+    p = await _my_product(session, shop, request.match_info["pid"])
+    ids = (await _json(request)).get("ids")
+    if not (
+        isinstance(ids, list)
+        and all(isinstance(x, int) and not isinstance(x, bool) for x in ids)
+        and photos.set_order(p, ids)
+    ):
+        raise ApiError(400, "photo_order")
     return web.json_response({"ok": True, "product": product_json(p)})
 
 
@@ -492,7 +594,12 @@ async def _settings_json(
             for k, v in PROVIDERS.items()
         ],
         "categories": [
-            {"id": c.id, "name": catalog.cat_name(c, request["lang"])} for c in cats
+            {
+                "id": c.id,
+                "name": catalog.cat_name(c, request["lang"]),
+                "attributes": catalog.attribute_template(c, request["lang"]),
+            }
+            for c in cats
         ],
         "share_link": f"https://t.me/{username}?start=shop_{shop.slug}"
         if username
@@ -604,9 +711,13 @@ def register(app: web.Application) -> None:
     r.add_get("/api/seller/products", list_products)
     r.add_post("/api/seller/products", create_product)
     r.add_patch("/api/seller/products/{pid}", update_product)
-    r.add_post("/api/seller/products/{pid}/photo", upload_photo)
+    r.add_post("/api/seller/products/{pid}/photos", add_photo)
+    r.add_delete("/api/seller/products/{pid}/photos/{phid}", delete_photo)
+    r.add_post("/api/seller/products/{pid}/photos/order", order_photos)
     r.add_get("/api/seller/settings", get_settings)
     r.add_patch("/api/seller/shop", update_shop)
+    r.add_post("/api/seller/shop/{kind:logo|cover}", set_shop_image)
+    r.add_delete("/api/seller/shop/{kind:logo|cover}", set_shop_image)
     r.add_post("/api/seller/zones", add_zone)
     r.add_delete("/api/seller/zones/{zid}", delete_zone)
     r.add_post("/api/seller/accounts", add_account)

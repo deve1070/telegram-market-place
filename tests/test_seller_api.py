@@ -30,6 +30,7 @@ async def _run():
         Order,
         Payment,
         Product,
+        ProductPhoto,
         Shop,
         ShopPaymentAccount,
         User,
@@ -40,6 +41,7 @@ async def _run():
     from app.services import payments as pay_svc
     from app.webapp import api as webapp_api
     from app.webapp import seller_api
+    from tests.factories import make_product
     from tests.harness import Tg
 
     async def lookup_down(ref, suffix):
@@ -109,18 +111,18 @@ async def _run():
         s.add_all(
             [
                 acct_a,
-                Product(
+                make_product(
                     shop_id=shop_a.id,
                     category_id=1,
                     title="Shoes",
                     price=1500,
                     stock=5,
-                    photo_file_id="F1",
+                    photos=[ProductPhoto(file_id="F1")],
                 ),
-                Product(
+                make_product(
                     shop_id=shop_a.id, category_id=2, title="Radio", price=200, stock=9
                 ),
-                Product(shop_id=shop_b.id, title="Beta thing", price=5, stock=3),
+                make_product(shop_id=shop_b.id, title="Beta thing", price=5, stock=3),
                 DeliveryZone(shop_id=shop_b.id, name="Beta zone", fee=10),
                 ShopPaymentAccount(
                     shop_id=shop_b.id,
@@ -139,7 +141,7 @@ async def _run():
         )
 
         async def order(shop, product, account=None, zone=None):
-            await cart.add(s, ubuyer.id, product)
+            await cart.add(s, ubuyer.id, product.variants[0])
             o = await orders.place_order(
                 s,
                 ubuyer,
@@ -168,6 +170,7 @@ async def _run():
             "beta": o_beta.id,
             "pshoes": pshoes.id,
             "pbeta": pbeta.id,
+            "pbeta_variant": pbeta.variants[0].id,
             "acct_a": acct_a.id,
             "zone_b": (
                 await s.scalar(
@@ -252,7 +255,7 @@ async def _run():
             o["next_status"],
             o["can_cancel"],
         ) == ("+251922334455", "Bole, near Edna Mall", 9.01, "Hanna", "accepted", True)
-        assert o["items"] == [{"title": "Shoes", "qty": 1, "price": 1500.0}]
+        assert o["items"] == [{"title": "Shoes", "variant": "", "qty": 1, "price": 1500.0}]
         assert [
             x["id"]
             for x in (await call("GET", "/api/seller/orders?filter=payment"))[1][
@@ -350,7 +353,7 @@ async def _run():
             u = await s.scalar(select(User).where(User.telegram_id == BUYER))
             acct = await s.get(ShopPaymentAccount, ids["acct_a"])
             prod = await s.get(Product, ids["pshoes"])
-            await cart.add(s, u.id, prod)
+            await cart.add(s, u.id, prod.variants[0])
             o2 = await orders.place_order(
                 s, u, "+251922334455", "Piassa", None, None, acct
             )
@@ -379,22 +382,24 @@ async def _run():
             st_, d_ = await call("POST", "/api/seller/products", A, body)
             assert (st_, d_["error"]) == (status, code), (body, st_, d_)
 
+        def one(price, stock):  # the variant table of a product without options
+            return {"options": [], "variants": [{"values": {}, "price": price, "stock": stock}]}
+
         good = {
             "title": "Lamp",
-            "price": "90.5",
-            "stock": 4,
             "description": "Brass",
             "category_id": 1,
+            **one("90.5", 4),
         }
         await bad({**good, "title": "  "}, "title")
-        await bad({**good, "price": 0}, "price")
-        await bad({**good, "price": -5}, "price")
-        await bad({**good, "price": "abc"}, "price")
-        await bad({**good, "price": "NaN"}, "price")
-        await bad({**good, "price": 10**9}, "price")
-        await bad({**good, "stock": -1}, "stock")
-        await bad({**good, "stock": "lots"}, "stock")
+        for price in (0, -5, "abc", "NaN", 10**9):
+            await bad({**good, **one(price, 4)}, "price")
+        for stock in (-1, "lots"):
+            await bad({**good, **one("90.5", stock)}, "stock")
         await bad({**good, "category_id": 9999}, "category")
+        await bad({k: v for k, v in good.items() if k != "variants"}, "variants")  # price/stock are required
+        await bad({**good, "condition": "broken"}, "condition")
+        await bad({**good, "attributes": ["RAM"]}, "attributes")
         st, d = await call("POST", "/api/seller/products", A, good)
         lamp = d["product"]
         assert (
@@ -403,18 +408,24 @@ async def _run():
             and lamp["stock"] == 4
             and lamp["status"] == "active"
             and lamp["category_id"] == 1
+            and (lamp["brand"], lamp["condition"], lamp["options"]) == ("", "new", [])
+            and [(v["label"], v["price"], v["stock"]) for v in lamp["variants"]] == [("", 90.5, 4)]
         )
-        # edit
+        # edit: the single variant keeps its id when its price and stock change
         st, d = await call(
             "PATCH",
             f"/api/seller/products/{lamp['id']}",
             A,
-            {"price": 120, "stock": 0, "title": "Brass lamp", "status": "hidden"},
+            {**one(120, 0), "title": "Brass lamp", "status": "hidden", "brand": " Philips ",
+             "attributes": {"Power": " 40 W ", "Empty": "  "}},
         )
         assert (
             d["product"]["price"] == 120.0
             and d["product"]["stock"] == 0
             and d["product"]["status"] == "hidden"
+            and d["product"]["brand"] == "Philips"
+            and d["product"]["attributes"] == {"Power": "40 W"}  # trimmed; empty details dropped
+            and d["product"]["variants"][0]["id"] == lamp["variants"][0]["id"]
         )
         assert (
             await call(
@@ -422,11 +433,72 @@ async def _run():
             )
         )[0] == 400
         assert (
-            await call("PATCH", f"/api/seller/products/{lamp['id']}", B, {"price": 1})
+            await call("PATCH", f"/api/seller/products/{lamp['id']}", B, one(1, 1))
         )[0] == 404  # not B's product
         assert (
-            await call("PATCH", f"/api/seller/products/{ids['pbeta']}", A, {"price": 1})
+            await call("PATCH", f"/api/seller/products/{ids['pbeta']}", A, one(1, 1))
         )[0] == 404
+
+        # ---------------- options and variants
+        size_color = [
+            {"name": "Size", "values": ["S", "M"]},
+            {"name": "Color", "values": ["Red"]},
+        ]
+
+        def row(size, price, stock, active=True, color="Red"):
+            return {"values": {"Size": size, "Color": color}, "price": price, "stock": stock,
+                    "sku": f"TS-{size}", "active": active}
+
+        shirt = {"title": "T-shirt", "condition": "used", "options": size_color,
+                 "variants": [row("S", 100, 2), row("M", 120, 0)]}
+        for broken, code in (
+            ({"options": size_color + [{"name": "Fit", "values": ["Slim"]}]}, "options"),  # at most 2 options
+            ({"options": [{"name": "Size", "values": ["S", "s"]}]}, "options"),  # same value twice
+            ({"options": [{"name": "Size", "values": []}]}, "options"),
+            ({"variants": [{"values": {"Size": "S"}, "price": 1, "stock": 1}]}, "variant_values"),  # no Color
+            ({"variants": [row("XL", 1, 1)]}, "variant_values"),  # not one of the sizes
+            ({"variants": [row("S", 1, 1), row("S", 2, 2)]}, "variant_duplicate"),
+            ({"variants": [row("S", 1, 1, active=False)]}, "variant_none_active"),
+            ({"variants": []}, "variants"),
+        ):
+            await bad({**shirt, **broken}, code)
+        st, d = await call("POST", "/api/seller/products", A, shirt)
+        assert st == 200, d
+        sh = d["product"]
+        assert (sh["price"], sh["price_varies"], sh["stock"], sh["condition"]) == (100.0, True, 2, "used")
+        assert [(v["label"], v["sku"], v["price"], v["stock"]) for v in sh["variants"]] == [
+            ("S / Red", "TS-S", 100.0, 2),
+            ("M / Red", "TS-M", 120.0, 0),
+        ]
+        s_id, m_id = (v["id"] for v in sh["variants"])
+        # a variant left out of the table is switched off (kept, so orders can still give stock back) ...
+        st, d = await call("PATCH", f"/api/seller/products/{sh['id']}", A,
+                           {"options": size_color, "variants": [row("S", 100, 2)]})
+        assert [(v["id"], v["active"]) for v in d["product"]["variants"]] == [(s_id, True), (m_id, False)]
+        buyer_view = (await call("GET", f"/api/products/{sh['id']}", BUYER))[1]["product"]
+        assert [v["id"] for v in buyer_view["variants"]] == [s_id]  # buyers only see switched-on variants
+        assert (buyer_view["price"], buyer_view["price_varies"]) == (100.0, False)
+        # ... and adding the same combination again switches the same row back on
+        st, d = await call("PATCH", f"/api/seller/products/{sh['id']}", A,
+                           {"options": size_color, "variants": [row("M", 130, 5), row("S", 100, 2)]})
+        assert [(v["id"], v["active"], v["price"]) for v in d["product"]["variants"]] == [
+            (m_id, True, 130.0),
+            (s_id, True, 100.0),
+        ]  # in the seller's new order
+        # a buyer orders one variant: only that variant's stock goes down, and the order line says which one
+        st, d = await call("POST", "/api/checkout", BUYER, {
+            "shop_id": sh["shop_id"], "items": [{"variant_id": m_id, "qty": 2}], "phone": "0922334455",
+            "address": "Bole", "method": "cod"})
+        assert st == 200, d
+        async with session_factory() as s:
+            shirt_row = await s.get(Product, sh["id"])
+            assert {v.id: v.stock for v in shirt_row.variants} == {m_id: 3, s_id: 2}
+        orders_view = (await call("GET", "/api/orders", BUYER))[1]["orders"]
+        assert orders_view[0]["items"] == [{"title": "T-shirt", "variant": "M / Red", "qty": 2, "price": 130.0}]
+        assert (await call("POST", "/api/checkout", BUYER, {
+            "shop_id": sh["shop_id"], "items": [{"variant_id": ids["pbeta_variant"], "qty": 1}],
+            "phone": "0922334455", "address": "Bole", "method": "cod"}))[1]["error"] == "items"  # other shop's variant
+
         my_shop_id = (await call("GET", "/api/seller/overview"))[1]["shop"]["id"]
         assert "Brass lamp" not in str(
             (await call("GET", f"/api/shops/{my_shop_id}/products", BUYER))[1]
@@ -435,8 +507,8 @@ async def _run():
             p["title"]
             for p in (await call("GET", "/api/seller/products?q=lamp"))[1]["items"]
         ] == ["Brass lamp"]  # sellers still see it
-        # plan limit: Free = 10 products
-        for i in range(7):
+        # plan limit: Free = 10 products (Radio, Shoes, Brass lamp, T-shirt so far)
+        for i in range(6):
             assert (
                 await call(
                     "POST", "/api/seller/products", A, {**good, "title": f"Filler {i}"}
@@ -451,22 +523,29 @@ async def _run():
             f.add_field(name, data, filename="p.jpg", content_type="image/jpeg")
             return f
 
+        photos_url = f"/api/seller/products/{ids['pshoes']}/photos"
+
+        async def stored_file_ids():
+            async with session_factory() as s:
+                return [
+                    ph.file_id
+                    for ph in (await s.get(Product, ids["pshoes"])).photos
+                ]
+
         n_del = len(tg.sent("DeleteMessage"))
-        st, d = await call(
-            "POST", f"/api/seller/products/{ids['pshoes']}/photo", A, data=upload(JPEG)
-        )
-        assert st == 200 and d["product"]["has_photo"]
-        async with session_factory() as s:
-            assert (await s.get(Product, ids["pshoes"])).photo_file_id.startswith(
-                "uploaded-"
-            )  # new Telegram file_id stored
+        st, d = await call("POST", photos_url, A, data=upload(JPEG))
+        assert st == 200 and len(d["product"]["photos"]) == 2  # added after the existing one
+        files = await stored_file_ids()
+        assert files[0] == "F1" and files[1].startswith(
+            "uploaded-"
+        )  # new Telegram file_id stored, the old cover stays first
         assert (
             len(tg.sent("DeleteMessage")) == n_del + 1
         )  # the helper message was removed from the chat
         assert (
             await call(
                 "POST",
-                f"/api/seller/products/{ids['pshoes']}/photo",
+                photos_url,
                 A,
                 data=upload(PNG),
             )
@@ -474,7 +553,7 @@ async def _run():
         assert (
             await call(
                 "POST",
-                f"/api/seller/products/{ids['pshoes']}/photo",
+                photos_url,
                 A,
                 data=upload(b"GIF89a" + b"0" * 50),
             )
@@ -482,7 +561,7 @@ async def _run():
         assert (
             await call(
                 "POST",
-                f"/api/seller/products/{ids['pshoes']}/photo",
+                photos_url,
                 A,
                 data=upload(b"<html>" + b"0" * 50),
             )
@@ -490,7 +569,7 @@ async def _run():
         assert (
             await call(
                 "POST",
-                f"/api/seller/products/{ids['pshoes']}/photo",
+                photos_url,
                 A,
                 data=upload(JPEG + b"0" * 5_100_000),
             )
@@ -498,7 +577,7 @@ async def _run():
         assert (
             await call(
                 "POST",
-                f"/api/seller/products/{ids['pshoes']}/photo",
+                photos_url,
                 A,
                 data=upload(JPEG, name="other"),
             )
@@ -506,11 +585,49 @@ async def _run():
         assert (
             await call(
                 "POST",
-                f"/api/seller/products/{ids['pshoes']}/photo",
+                photos_url,
                 B,
                 data=upload(JPEG),
             )
         )[0] == 404
+        photo_ids = (await call("GET", f"/api/products/{ids['pshoes']}", BUYER))[1][
+            "product"
+        ]["photos"]
+        assert len(photo_ids) == 3  # F1, the JPEG and the PNG
+
+        # reorder: the last photo becomes the cover; the order must name every photo exactly once
+        new_order = [photo_ids[2], photo_ids[0], photo_ids[1]]
+        st, d = await call("POST", photos_url + "/order", A, {"ids": new_order})
+        assert st == 200 and d["product"]["photos"] == new_order
+        assert (await call("GET", f"/api/products/{ids['pshoes']}", BUYER))[1][
+            "product"
+        ]["photos"] == new_order  # buyers see the new cover first
+        for bad in ([photo_ids[0]], new_order + [photo_ids[0]], [10**8, 10**8 + 1, 10**8 + 2], "x"):
+            assert (await call("POST", photos_url + "/order", A, {"ids": bad}))[0] == 400
+        assert (
+            await call(
+                "POST",
+                f"/api/seller/products/{ids['pshoes']}/photos/order",
+                B,
+                {"ids": new_order},
+            )
+        )[0] == 404  # another seller's product
+
+        # remove a photo: gone from the product and no longer served (even from the cache)
+        assert (await client.get(f"/api/photos/{photo_ids[0]}")).status == 200
+        st, d = await call("DELETE", f"{photos_url}/{photo_ids[0]}", A)
+        assert st == 200 and d["product"]["photos"] == [photo_ids[2], photo_ids[1]]
+        assert (await client.get(f"/api/photos/{photo_ids[0]}")).status == 404
+        assert (await call("DELETE", f"{photos_url}/{photo_ids[0]}", A))[0] == 404
+        assert (await call("DELETE", f"{photos_url}/{photo_ids[1]}", B))[0] == 404
+        assert len(await stored_file_ids()) == 2
+
+        # at most 8 photos per product
+        for _ in range(6):
+            assert (await call("POST", photos_url, A, data=upload(JPEG)))[0] == 200
+        st, d = await call("POST", photos_url, A, data=upload(JPEG))
+        assert (st, d["error"]) == (409, "too_many_photos")
+        assert len(await stored_file_ids()) == 8
 
         # ---------------- settings
         st, d = await call("GET", "/api/seller/settings")

@@ -54,3 +54,28 @@ async def list_products(session: AsyncSession, shop_id: int, category_id: int | 
 
 async def get_product(session: AsyncSession, product_id: int):
     return await session.get(Product, product_id)
+
+
+# Suggested details per category (by English name) in each language. Sellers may fill them, leave them empty, or add
+# their own; the names are stored as typed, so a product reads in the language its seller wrote it in.
+_COMMON = {"en": ["Warranty", "Country of origin"], "am": ["ዋስትና", "የተመረተበት ሀገር"]}
+ATTRIBUTE_TEMPLATES = {
+    "Fashion & Clothing": {"en": ["Material", "Gender", "Fit"], "am": ["ጨርቅ", "ፆታ", "ልክ"]},
+    "Electronics": {"en": ["Model", "Power", "Color"], "am": ["ሞዴል", "ኃይል", "ቀለም"]},
+    "Phones & Accessories": {
+        "en": ["Model", "Storage", "RAM", "Color", "Battery"],
+        "am": ["ሞዴል", "ማከማቻ", "ራም", "ቀለም", "ባትሪ"],
+    },
+    "Home & Furniture": {"en": ["Material", "Dimensions", "Weight"], "am": ["ቁሳቁስ", "ልኬት", "ክብደት"]},
+    "Beauty & Health": {"en": ["Volume", "Skin type", "Expiry date"], "am": ["መጠን", "የቆዳ አይነት", "የሚያበቃበት ቀን"]},
+    "Food & Groceries": {"en": ["Weight", "Expiry date", "Ingredients"], "am": ["ክብደት", "የሚያበቃበት ቀን", "ግብዓቶች"]},
+    "Books & Stationery": {"en": ["Author", "Language", "Pages"], "am": ["ደራሲ", "ቋንቋ", "ገጾች"]},
+    "Kids & Toys": {"en": ["Age range", "Material"], "am": ["የዕድሜ ክልል", "ቁሳቁስ"]},
+    "Vehicles & Parts": {"en": ["Make", "Model", "Year", "Part number"], "am": ["አምራች", "ሞዴል", "ዓመት", "የክፍል ቁጥር"]},
+}
+
+
+def attribute_template(c: Category | None, lang: str | None) -> list[str]:
+    key = "am" if lang == "am" else "en"
+    own = ATTRIBUTE_TEMPLATES.get(c.name_en, {}).get(key, []) if c else []
+    return own + _COMMON[key]

@@ -1,4 +1,6 @@
+import asyncio
 import re
+from collections import defaultdict
 from decimal import Decimal, InvalidOperation
 
 from aiogram import Bot, F, Router
@@ -13,9 +15,9 @@ from app.bot.views import order_text, seller_order_kb
 from app.core.config import settings
 from app.core.utils import SLUG_RE, esc, etb, norm_phone
 from app.i18n import t
-from app.models import Product, Shop, User
+from app.models import Product, ProductPhoto, Shop, User
 from app.bot.handlers.plans import plan_status_line
-from app.services import catalog, orders, plans, verification
+from app.services import catalog, orders, photos, plans, variants, verification
 
 router = Router()
 
@@ -32,6 +34,8 @@ class AddProduct(StatesGroup):
     title = State()
     price = State()
     stock = State()
+    condition = State()
+    brand = State()
     category = State()
 
 
@@ -171,7 +175,7 @@ def _products_view(products, lang: str):
     b = InlineKeyboardBuilder()
     for p in products:
         icon = t("hide", lang) if p.status == "active" else t("show", lang)
-        b.button(text=f"{icon} · {p.title[:25]} · {etb(p.price)} ({p.stock})", callback_data=f"ptog:{p.id}")
+        b.button(text=f"{icon} · {p.title[:25]} · {etb(p.price_from)} ({p.total_stock})", callback_data=f"ptog:{p.id}")
     b.adjust(1)
     return b.as_markup()
 
@@ -209,7 +213,7 @@ async def cb_add_product(cb: CallbackQuery, state: FSMContext, session: AsyncSes
         plan = await plans.effective_plan(session, shop)
         return await cb.answer(t("plan_limit", lang, plan=plan.name, limit=plans.limit_label(limit), used=used), show_alert=True)
     await state.set_state(AddProduct.photo)
-    await cb.message.answer(t("send_photo", lang) + "\n(/cancel)")
+    await cb.message.answer(t("send_photo", lang, max=photos.MAX_PHOTOS) + "\n(/cancel)")
     await cb.answer()
 
 
@@ -222,20 +226,55 @@ async def _ask_category(message: Message, state: FSMContext, session: AsyncSessi
     await message.answer(t("ask_cat", lang), reply_markup=b.as_markup())
 
 
+# The photos of an album arrive as separate updates that the dispatcher handles at the same time. Without this lock
+# two handlers would read the same photo list from the FSM storage and one append would be lost.
+_photo_locks: defaultdict[int, asyncio.Lock] = defaultdict(asyncio.Lock)
+
+
+def _done_kb(lang: str):
+    b = InlineKeyboardBuilder()
+    b.button(text=t("btn_photos_done", lang), callback_data="pdone")
+    return b.as_markup()
+
+
 @router.message(AddProduct.photo, F.photo)
-async def add_photo(message: Message, state: FSMContext, session: AsyncSession, lang: str):
-    await state.update_data(photo=message.photo[-1].file_id)
-    parts = [x.strip() for x in (message.caption or "").split("|")]
+async def add_photo(message: Message, state: FSMContext, lang: str):
+    async with _photo_locks[message.from_user.id]:
+        d = await state.get_data()
+        got = d.get("photos", [])
+        if len(got) >= photos.MAX_PHOTOS:
+            full = not d.get("full_told")
+            await state.update_data(full_told=True)
+            if full:
+                await message.answer(t("photos_full", lang, max=photos.MAX_PHOTOS), reply_markup=_done_kb(lang))
+            return
+        group = message.media_group_id
+        announce = group is None or group != d.get("group")  # an album is acknowledged once, not per photo
+        upd = {"photos": [*got, message.photo[-1].file_id], "group": group}
+        if message.caption and not d.get("caption"):
+            upd["caption"] = message.caption
+        await state.update_data(**upd)
+    if announce:
+        await message.answer(t("photo_added", lang, max=photos.MAX_PHOTOS), reply_markup=_done_kb(lang))
+
+
+@router.callback_query(AddProduct.photo, F.data == "pdone")
+async def add_photos_done(cb: CallbackQuery, state: FSMContext, session: AsyncSession, lang: str):
+    d = await state.get_data()
+    if not d.get("photos"):
+        return await cb.answer(t("send_photo_first", lang), show_alert=True)
+    await cb.answer()
+    parts = [x.strip() for x in (d.get("caption") or "").split("|")]
     if len(parts) == 3 and parts[0] and _num(parts[1]) and _num(parts[2], integer=True):
         await state.update_data(title=parts[0][:150], price=str(_num(parts[1])), stock=_num(parts[2], integer=True))
-        return await _ask_category(message, state, session, lang)
+        return await _ask_condition(cb.message, state, lang)
     await state.set_state(AddProduct.title)
-    await message.answer(t("ask_title", lang))
+    await cb.message.answer(t("ask_title", lang))
 
 
 @router.message(AddProduct.photo)
 async def add_photo_retry(message: Message, lang: str):
-    await message.answer(t("send_photo", lang))
+    await message.answer(t("send_photo", lang, max=photos.MAX_PHOTOS))
 
 
 @router.message(AddProduct.title, F.text)
@@ -261,7 +300,42 @@ async def add_stock(message: Message, state: FSMContext, session: AsyncSession, 
     if v is None:
         return await message.answer(t("bad_number", lang))
     await state.update_data(stock=v)
+    await _ask_condition(message, state, lang)
+
+
+async def _ask_condition(message: Message, state: FSMContext, lang: str):
+    b = InlineKeyboardBuilder()
+    for c in variants.CONDITIONS:
+        b.button(text=t("cond_" + c, lang), callback_data=f"pcond:{c}")
+    b.adjust(3)
+    await state.set_state(AddProduct.condition)
+    await message.answer(t("ask_condition", lang), reply_markup=b.as_markup())
+
+
+@router.callback_query(AddProduct.condition, F.data.startswith("pcond:"))
+async def add_condition(cb: CallbackQuery, state: FSMContext, lang: str):
+    cond = cb.data.split(":")[1]
+    if cond not in variants.CONDITIONS:
+        return await cb.answer()
+    await state.update_data(condition=cond)
+    await state.set_state(AddProduct.brand)
+    b = InlineKeyboardBuilder()
+    b.button(text=t("btn_skip", lang), callback_data="pbrand_skip")
+    await cb.message.answer(t("ask_brand", lang), reply_markup=b.as_markup())
+    await cb.answer()
+
+
+@router.message(AddProduct.brand, F.text)
+async def add_brand(message: Message, state: FSMContext, session: AsyncSession, lang: str):
+    await state.update_data(brand=" ".join(message.text.split())[:60])
     await _ask_category(message, state, session, lang)
+
+
+@router.callback_query(AddProduct.brand, F.data == "pbrand_skip")
+async def add_brand_skip(cb: CallbackQuery, state: FSMContext, session: AsyncSession, lang: str):
+    await state.update_data(brand="")
+    await cb.answer()
+    await _ask_category(cb.message, state, session, lang)
 
 
 @router.callback_query(AddProduct.category, F.data.startswith("pcat:"))
@@ -275,7 +349,10 @@ async def add_category(cb: CallbackQuery, state: FSMContext, session: AsyncSessi
     if not ok:
         plan = await plans.effective_plan(session, shop)
         return await cb.answer(t("plan_limit", lang, plan=plan.name, limit=plans.limit_label(limit), used=used), show_alert=True)
-    session.add(Product(shop_id=shop.id, category_id=int(cb.data.split(":")[1]), title=d["title"],
-                        price=Decimal(d["price"]), stock=d["stock"], photo_file_id=d["photo"]))
-    await cb.message.answer(t("product_saved", lang))
+    p = Product(shop_id=shop.id, category_id=int(cb.data.split(":")[1]), title=d["title"],
+                brand=d.get("brand", ""), condition=d.get("condition", "new"), options=[], attributes={},
+                photos=[ProductPhoto(file_id=f, position=i) for i, f in enumerate(d["photos"])], variants=[])
+    variants.set_single(p, Decimal(d["price"]), d["stock"])
+    session.add(p)
+    await cb.message.answer(t("product_saved_more" if settings.webapp_url else "product_saved", lang))
     await cb.answer()

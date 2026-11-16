@@ -26,11 +26,22 @@ from app.models import (
     DeliveryZone,
     Order,
     Product,
+    ProductPhoto,
+    ProductVariant,
     Shop,
     ShopPaymentAccount,
     User,
 )
-from app.services import cart, catalog, delivery, orders, plans, reviews
+from app.services import (
+    addresses,
+    cart,
+    catalog,
+    delivery,
+    orders,
+    plans,
+    reviews,
+    shop_profile,
+)
 from app.services import payments as pay_svc
 from app.webapp.auth import validate_init_data
 from app.webapp.keys import BOT_KEY, DP_KEY
@@ -40,7 +51,7 @@ STATIC = Path(__file__).parent / "static"
 PAGE = 24
 MAX_ITEMS, MAX_QTY = 30, 20
 PHOTO_CACHE_MAX, PHOTO_MAX_BYTES = 300, 6_000_000
-_photo_cache: "OrderedDict[int, bytes]" = OrderedDict()
+_photo_cache: "OrderedDict[int, bytes]" = OrderedDict()  # photo id -> image bytes
 _checkout_log: dict[int, deque] = defaultdict(deque)
 
 
@@ -131,14 +142,22 @@ def shop_json(shop: Shop, featured: set[int]) -> dict:
 
 
 def product_json(p: Product) -> dict:
+    """`price` is the lowest price (with `price_varies` when variants differ), `stock` the sum over variants. Only
+    switched-on variants are listed; buyers pick one by its id."""
     return {
         "id": p.id,
         "shop_id": p.shop_id,
         "title": p.title,
         "description": p.description or "",
-        "price": float(p.price),
-        "stock": p.stock,
-        "has_photo": bool(p.photo_file_id),
+        "brand": p.brand,
+        "condition": p.condition,
+        "attributes": p.attributes,
+        "options": p.options,
+        "variants": [variant_json(v) for v in p.active_variants],
+        "price": float(p.price_from),
+        "price_varies": p.price_varies,
+        "stock": p.total_stock,
+        "photos": [ph.id for ph in p.photos],  # display order, first = cover; served by /api/photos/{id}
         "category_id": p.category_id,
     }
 
@@ -170,7 +189,13 @@ async def order_json(session: AsyncSession, o: Order) -> dict:
         "created_at": o.created_at.isoformat() + "Z",
         "shop": {"id": shop.id, "name": shop.name},
         "items": [
-            {"title": i.title, "qty": i.qty, "price": float(i.price)} for i in items
+            {
+                "title": i.title,
+                "variant": i.variant_label,
+                "qty": i.qty,
+                "price": float(i.price),
+            }
+            for i in items
         ],
         "can_receive": o.status == "shipped",
         "can_review": o.status == "delivered" and not reviewed,
@@ -187,39 +212,53 @@ async def page(request: web.Request) -> web.StreamResponse:
     )
 
 
+def forget_photos(product: Product) -> None:
+    """Drop a product's cached photos, so a hidden product (or a removed photo) stops being served at once."""
+    for ph in product.photos:
+        _photo_cache.pop(ph.id, None)
+
+
 async def photo(request: web.Request) -> web.Response:
     """Product photos are public marketplace content. Only photos of ACTIVE products of ACTIVE shops are served,
-    looked up by product id (never by a caller-supplied Telegram file_id)."""
+    looked up by photo id (never by a caller-supplied Telegram file_id)."""
     try:
-        pid = int(request.match_info["pid"])
+        pid = int(request.match_info["phid"])
     except ValueError:
         raise web.HTTPNotFound()
-    headers = {"Cache-Control": "public, max-age=86400"}
     if pid in _photo_cache:
-        _photo_cache.move_to_end(pid)
-        return web.Response(
-            body=_photo_cache[pid], content_type="image/jpeg", headers=headers
-        )
+        return await _telegram_image(request, pid, "")
     async with session_factory() as s:
         file_id = await s.scalar(
-            select(Product.photo_file_id)
+            select(ProductPhoto.file_id)
+            .join(Product, Product.id == ProductPhoto.product_id)
             .join(Shop, Shop.id == Product.shop_id)
             .where(
-                Product.id == pid, Product.status == "active", Shop.status == "active"
+                ProductPhoto.id == pid,
+                Product.status == "active",
+                Shop.status == "active",
             )
         )
     if not file_id:
         raise web.HTTPNotFound()
+    return await _telegram_image(request, pid, file_id)
+
+
+async def _telegram_image(request: web.Request, cache_key, file_id: str) -> web.Response:
+    """Download a picture from Telegram (or the cache) and send it. The caller has already checked it may be shown."""
+    headers = {"Cache-Control": "public, max-age=86400"}
+    if cache_key in _photo_cache:
+        _photo_cache.move_to_end(cache_key)
+        return web.Response(body=_photo_cache[cache_key], content_type="image/jpeg", headers=headers)
     buf = io.BytesIO()
     try:
         await request.app[BOT_KEY].download(file_id, destination=buf)
     except Exception:
-        log.warning("photo download failed for product %s", pid, exc_info=True)
+        log.warning("download failed for image %s", cache_key, exc_info=True)
         raise web.HTTPBadGateway()
     data = buf.getvalue()
     if not data or len(data) > PHOTO_MAX_BYTES:
         raise web.HTTPBadGateway()
-    _photo_cache[pid] = data
+    _photo_cache[cache_key] = data
     while len(_photo_cache) > PHOTO_CACHE_MAX:
         _photo_cache.popitem(last=False)
     return web.Response(body=data, content_type="image/jpeg", headers=headers)
@@ -371,13 +410,12 @@ async def checkout(request, session, user):
     raw_items = body.get("items")
     if not isinstance(raw_items, list) or not 1 <= len(raw_items) <= MAX_ITEMS:
         raise ApiError(400, "items")
-    wanted: dict[int, int] = {}
+    wanted: dict[int, int] = {}  # variant id -> quantity
     for it in raw_items:
         if not isinstance(it, dict):
             raise ApiError(400, "items")
-        wanted[_int(it.get("id"), "items")] = wanted.get(
-            _int(it.get("id"), "items"), 0
-        ) + _int(it.get("qty"), "items", 1, MAX_QTY)
+        vid = _int(it.get("variant_id"), "items")
+        wanted[vid] = wanted.get(vid, 0) + _int(it.get("qty"), "items", 1, MAX_QTY)
     phone = norm_phone(str(body.get("phone", "")))
     if not phone:
         raise ApiError(400, "phone")
@@ -408,14 +446,15 @@ async def checkout(request, session, user):
 
     # rebuild the server-side cart from the request so price/stock/shop rules are the same as in the chat flow
     await cart.clear(session, user.id)
-    for pid, qty in wanted.items():
-        product = await session.get(Product, pid)
-        if not product or product.shop_id != shop.id:
+    for vid, qty in wanted.items():
+        variant = await session.get(ProductVariant, vid)
+        if not variant or variant.product.shop_id != shop.id:
             raise ApiError(400, "items")
         for _ in range(qty):
-            ok, _reset = await cart.add(session, user.id, product)
+            ok, _reset = await cart.add(session, user.id, variant)
             if not ok:
-                raise ApiError(409, "stock", product=product.title)
+                name = variant.product.title
+                raise ApiError(409, "stock", product=f"{name} ({variant.label})" if variant.label else name)
     user.phone = phone
     try:
         order = await orders.place_order(
@@ -595,7 +634,8 @@ def register(app: web.Application) -> None:
     r = app.router
     r.add_get("/app", page)
     r.add_get("/app/", page)
-    r.add_get("/api/photo/{pid}", photo)
+    r.add_get("/api/photos/{phid}", photo)
+    r.add_get("/api/shops/{sid}/{kind:logo|cover}", shop_image)
     r.add_get("/api/me", me)
     r.add_post("/api/lang", set_lang)
     r.add_get("/api/shops", list_shops)

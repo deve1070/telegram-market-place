@@ -19,7 +19,7 @@ Object.assign(TXT.en, {
   call: "Call", map: "Open map", payCod: "Pay on delivery", payPaid: "Paid", payReviewS: "Confirm this payment", payAwait: "Waiting for the buyer to pay", payDisputed: "Payment dispute",
   reference: "Reference", showShot: "Show screenshot", got: "Money received", notGot: "Not received", confirmPayHint: "Check your bank or wallet app before answering.",
   addProduct: "Add product", editProduct: "Edit product", noProductsS: "No products yet. Add your first one.", hiddenTag: "Hidden", stockN: "{n} in stock",
-  price: "Price (ETB)", pname: "Name", descr: "Description", category: "Category", none: "None", stockLabel: "Stock", changePhoto: "Choose photo",
+  price: "Price (ETB)", pname: "Name", descr: "Description", category: "Category", none: "None", stockLabel: "Stock", addPhotos: "Add photos", photosHint: "Up to {n} photos. The first one is the cover.", makeCover: "Make cover", removePhoto: "Remove photo", tooManyPhotos: "A product can have at most {n} photos.",
   save: "Save", saved: "Saved", hide: "Hide from buyers", show: "Show to buyers", uploading: "Uploading photo",
   shopInfo: "Shop details", sname: "Shop name", city: "City", sphone: "Phone", codTitle: "Cash on delivery", codOn: "On: buyers can pay when the order arrives", codOff: "Off: buyers must pay first",
   zones: "Delivery zones", zonesHint: "No zones means free delivery everywhere.", zoneName: "Zone name", zoneFee: "Fee (ETB, 0 = free)", add: "Add",
@@ -29,7 +29,21 @@ Object.assign(TXT.en, {
   s_plan_limit: "Your plan's product limit is reached. Upgrade in the bot (menu: My plan) to add more.", s_need_account: "Add a payment account first: buyers must always have a way to pay.",
   s_bad_state: "This order just changed. Reload and try again.", s_phone: "Enter a valid Ethiopian phone number.", s_number: "Enter a valid number.", s_label: "Enter the bank name.",
   s_holder: "Enter the account holder name.", s_fee: "Enter a fee of 0 or more.", s_name: "Enter a name.", s_city: "Enter the city.", s_too_large: "That photo is too large (5 MB max).",
-  s_bad_image: "Please use a JPG or PNG photo.", s_upload_failed: "The photo could not be uploaded. Try again.", s_not_a_seller: "Your shop is not active."
+  s_bad_image: "Please use a JPG or PNG photo.", s_upload_failed: "The photo could not be uploaded. Try again.", s_not_a_seller: "Your shop is not active.",
+  s_too_many_photos: "A product can have at most 8 photos.",
+  s_options: "Check the options: each needs a name and at least one value, with no value twice (at most 2 options, 12 values each).",
+  s_variants: "Fill in a price and stock for the product.", s_variant_values: "A row of the table doesn't match the options. Check the option values.",
+  s_variant_duplicate: "Two rows have the same combination.", s_variant_none_active: "At least one combination must be available.",
+  s_condition: "Pick the condition.", s_links: "Check the links: give your username on that site (e.g. @my_shop), or a link to your page there.",
+  profile: "Shop profile", profileHint: "Buyers see this on your shop page and in the bot.", logo: "Logo", cover: "Cover picture",
+  addPic: "Choose picture", changePic: "Change picture", shopAddress: "Shop address", hours: "Opening hours", hoursHint: "e.g. Mon–Sat 9:00–19:00",
+  policy: "Delivery and returns", policyHint: "e.g. Delivery in Addis within 24 h. Returns within 3 days.",
+  linksHint: "Your pages elsewhere: type your username on each site.",
+  s_attributes: "A product can have at most 20 details.",
+  brand: "Brand", condition: "Condition", priceStock: "Price and stock", sku: "Code (optional)", available: "Available",
+  hasOptions: "This product comes in options (e.g. sizes or colors)", optName: "Option name, e.g. Size", optValues: "Values separated by commas, e.g. S, M, L",
+  addOption: "Add option", removeOption: "Remove option", variantsHint: "One row per combination, each with its own price and stock. Untick the ones you don't have.",
+  detailsTitle: "Details", detailsHint: "Shown to buyers as a table. Leave a value empty to skip it.", addDetail: "Add detail", detailName: "Name", detailValue: "Value"
 });
 Object.assign(TXT.am, {
   sOverview: "አጠቃላይ", sOrders: "ትዕዛዞች", sProducts: "ምርቶች", sSettings: "ቅንብር", newOrders: "አዲስ ትዕዛዞች", toConfirm: "የሚረጋገጡ ክፍያዎች", ordersToday: "የዛሬ ትዕዛዞች", sales30: "የ30 ቀን ሽያጭ",
@@ -37,7 +51,16 @@ Object.assign(TXT.am, {
   sst_placed: "አዲስ", sst_accepted: "ተቀባይነት አግኝቷል", sst_packed: "ተጠቅልሏል", sst_shipped: "በመንገድ ላይ", sst_delivered: "ደርሷል", sst_cancelled: "ተሰርዟል",
   do_accepted: "ትዕዛዙን ተቀበል", do_packed: "ተጠቅልሏል በል", do_shipped: "ተልኳል በል", call: "ደውል", got: "ገንዘቡ ደርሶኛል", notGot: "አልደረሰኝም", cancel: "ትዕዛዝ ሰርዝ",
   addProduct: "ምርት ጨምር", save: "አስቀምጥ", saved: "ተቀምጧል", price: "ዋጋ (ብር)", pname: "ስም", descr: "መግለጫ", category: "ምድብ", stockLabel: "ክምችት",
-  zones: "የመላኪያ ዞኖች", accounts: "የክፍያ አካውንቶች", add: "ጨምር", del: "ሰርዝ", copy: "ሊንክ ቅዳ", copied: "ሊንክ ተቀድቷል", codTitle: "ሲደርስ በጥሬ ገንዘብ"
+  zones: "የመላኪያ ዞኖች", accounts: "የክፍያ አካውንቶች", add: "ጨምር", del: "ሰርዝ", copy: "ሊንክ ቅዳ", copied: "ሊንክ ተቀድቷል", codTitle: "ሲደርስ በጥሬ ገንዘብ",
+  profile: "የሱቅ መገለጫ", profileHint: "ገዢዎች ይህን በሱቅዎ ገጽና በቦቱ ላይ ያያሉ።", logo: "ሎጎ", cover: "የሽፋን ምስል",
+  addPic: "ምስል ምረጥ", changePic: "ምስል ቀይር", shopAddress: "የሱቅ አድራሻ", hours: "የስራ ሰዓት", hoursHint: "ለምሳሌ ሰኞ–ቅዳሜ 3:00–1:00",
+  policy: "መላኪያና መመለሻ", policyHint: "ለምሳሌ በአዲስ አበባ በ24 ሰዓት ውስጥ ይደርሳል። በ3 ቀን ውስጥ መመለስ ይቻላል።",
+  linksHint: "ሌሎች ገጾችዎ፦ በእያንዳንዱ ገጽ ያለዎትን የተጠቃሚ ስም ይጻፉ።",
+  brand: "ብራንድ", condition: "ሁኔታ", priceStock: "ዋጋና ክምችት", sku: "ኮድ (አማራጭ)", available: "አለ",
+  hasOptions: "ይህ ምርት አማራጮች አሉት (ለምሳሌ መጠን ወይም ቀለም)", optName: "የአማራጭ ስም፣ ለምሳሌ መጠን", optValues: "እሴቶች በኮማ ተለያይተው፣ ለምሳሌ S, M, L",
+  addOption: "አማራጭ ጨምር", removeOption: "አማራጭ አስወግድ", variantsHint: "ለእያንዳንዱ ጥምረት አንድ ረድፍ፣ በራሱ ዋጋና ክምችት። የሌሉዎትን ምልክት ያንሱ።",
+  detailsTitle: "ዝርዝር", detailsHint: "ለገዢዎች በሰንጠረዥ ይታያል። ባዶ የተተወ አይታይም።", addDetail: "ዝርዝር ጨምር", detailName: "ስም", detailValue: "እሴት",
+  addPhotos: "ፎቶ ጨምር", photosHint: "እስከ {n} ፎቶ። የመጀመሪያው ዋና ፎቶ ነው።", makeCover: "ዋና ፎቶ አድርግ", removePhoto: "ፎቶ አስወግድ", tooManyPhotos: "አንድ ምርት ከ{n} በላይ ፎቶ ሊኖረው አይችልም።"
 });
 const STATUS_COLOR = { placed: "var(--clay)", shipped: "var(--saffron)", delivered: "var(--leaf)" };
 const serr = e => { const k = "s_" + (e && e.message); const known = (TXT[X.lang] && TXT[X.lang][k]) || TXT.en[k]; return known ? t(k) : t("e_generic"); };
@@ -45,7 +68,7 @@ const fail2 = e => { if (e && e.status === 401) return fail(e); toast(serr(e)); 
 
 /* ---------- state ---------- */
 S.sel = { tab: "overview", ov: null, orders: null, ofilter: "todo", omore: false, opage: 0, products: null, quota: null, pq: "", pmore: false, ppage: 0,
-  settings: null, edit: null, file: null, preview: null, busy: false,
+  settings: null, edit: null, queue: [], busy: false,   // queue: photos picked but not uploaded yet [{file, url}]
   sf: { aprov: "telebirr", anum: "", aholder: "", alabel: "", zname: "", zfee: "", name: "", description: "", city: "", phone: "" } };
 const T = S.sel;
 const when = iso => new Date(iso).toLocaleString(X.lang === "am" ? "am-ET" : "en-GB", { dateStyle: "short", timeStyle: "short" });
@@ -156,9 +179,9 @@ function productList() {
   if (!T.products) return spin();
   if (!T.products.length) return `<div class="empty"><p class="muted">${t("noProductsS")}</p></div>`;
   return T.products.map(p => `<button class="stall" data-act="sEdit" data-id="${p.id}" style="opacity:${p.status === "hidden" ? .55 : 1}">
-    <span class="tile awning" ${awn(p.shop_id)} style="width:52px;height:52px">${p.has_photo ? `<img alt="" src="/api/photo/${p.id}" style="width:100%;height:100%;object-fit:cover;border-radius:12px">` : `<b>${initial(p.title)}</b>`}</span>
+    <span class="tile awning" ${awn(p.shop_id)} style="width:52px;height:52px">${p.photos.length ? `<img alt="" src="/api/photos/${p.photos[0]}" style="width:100%;height:100%;object-fit:cover;border-radius:12px">` : `<b>${initial(p.title)}</b>`}</span>
     <span class="grow"><span class="name" style="font-size:15px">${esc(p.title)}</span><span class="muted small" style="display:block">${t("stockN", { n: p.stock })}${p.status === "hidden" ? ", " + t("hiddenTag") : ""}</span></span>
-    <span class="price">${money(p.price)}</span></button>`).join("") + (T.pmore ? `<p><button class="btn alt" data-act="sProdMore">${t("more")}</button></p>` : "");
+    <span class="price">${p.price_varies ? `<small>${t("from")}</small> ` : ""}${money(p.price)}</span></button>`).join("") + (T.pmore ? `<p><button class="btn alt" data-act="sProdMore">${t("more")}</button></p>` : "");
 }
 function productsHtml() {
   const q = T.quota ? `<p class="muted small" style="margin:4px 0">${T.quota.unlimited ? `${T.products ? T.products.length : 0}` : t("productsUsed", { u: T.quota.used, l: T.quota.limit })}</p>` : "";
@@ -196,18 +219,116 @@ function settingsHtml() {
 V.sprod = function () {
   const p = T.edit, cats = (T.settings && T.settings.categories) || [];
   setMain(T.busy ? t("uploading") : t("save"), saveProduct, T.busy);
-  const hasImg = T.preview || (p.id && p.has_photo);
-  const img = T.preview ? `<img alt="" src="${T.preview}">` : p.id && p.has_photo ? `<img alt="" src="/api/photo/${p.id}?v=${p.v || 0}">` : `<b style="font-size:40px;color:var(--bg)">${initial(p.title || "?")}</b>`;
   return `<div class="page"><h1>${p.id ? t("editProduct") : t("addProduct")}</h1>
-    <div class="pimg ${hasImg ? "" : "awning"}" ${hasImg ? "" : awn(1)} style="max-width:220px;margin:8px 0">${img}</div>
-    <input id="pfile" type="file" accept="image/jpeg,image/png" hidden><button class="ghost" data-act="sPick">${t("changePhoto")}</button>
-    <div class="field"><label for="p-title">${t("pname")}</label><input id="p-title" type="text" data-sf="title" data-scope="edit" value="${esc(p.title)}" maxlength="150"></div>
-    <div class="field" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label for="p-price" class="muted small">${t("price")}</label><input id="p-price" type="text" inputmode="decimal" data-sf="price" data-scope="edit" value="${esc(p.price)}"></div>
-      <div><label for="p-stock" class="muted small">${t("stockLabel")}</label><input id="p-stock" type="text" inputmode="numeric" data-sf="stock" data-scope="edit" value="${esc(p.stock)}"></div></div>
-    <div class="field"><label for="p-cat">${t("category")}</label><select id="p-cat" data-sf="category_id" data-scope="edit"><option value="">${t("none")}</option>${cats.map(c => `<option value="${c.id}" ${String(p.category_id) === String(c.id) ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div>
-    <div class="field"><label for="p-desc">${t("descr")}</label><textarea id="p-desc" data-sf="description" data-scope="edit" maxlength="1000">${esc(p.description)}</textarea></div>
+    ${photosHtml(p)}
+    <div class="field"><label for="p-title">${t("pname")}</label><input id="p-title" type="text" data-ep="title" value="${esc(p.title)}" maxlength="150"></div>
+    <div class="field" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label for="p-brand" class="muted small">${t("brand")}</label><input id="p-brand" type="text" data-ep="brand" value="${esc(p.brand)}" maxlength="60"></div>
+      <div><label for="p-cond" class="muted small">${t("condition")}</label><select id="p-cond" data-ep="condition">${["new", "used", "refurbished"].map(c => `<option value="${c}" ${p.condition === c ? "selected" : ""}>${t("cond_" + c)}</option>`).join("")}</select></div></div>
+    <div class="field"><label for="p-cat">${t("category")}</label><select id="p-cat" data-ep="category_id" data-redraw="cat"><option value="">${t("none")}</option>${cats.map(c => `<option value="${c.id}" ${String(p.category_id) === String(c.id) ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div>
+    <div class="field"><label for="p-desc">${t("descr")}</label><textarea id="p-desc" data-ep="description" maxlength="1000">${esc(p.description)}</textarea></div>
+    ${priceStockHtml(p)}
+    ${detailsHtml(p)}
     ${p.id ? `<button class="btn alt" data-act="sToggle">${p.status === "hidden" ? t("show") : t("hide")}</button>` : ""}</div>`;
 };
+
+/* ---------- price, stock, options and variants ----------
+   T.edit.opts: [{name, text}] as typed ("S, M, L"); T.edit.rows: one per combination of the options, matched to the
+   saved variants by their option values so a variant keeps its id (carts and orders point at it). */
+const MAX_OPTIONS = 2;
+const splitValues = text => [...new Set(String(text).split(",").map(x => x.trim()).filter(Boolean))];
+const keyOf = values => JSON.stringify(Object.keys(values).sort().map(k => [k, values[k]]));
+function parsedOptions(e) { return e.opts.map(o => ({ name: o.name.trim(), values: splitValues(o.text) })).filter(o => o.name && o.values.length); }
+function combinations(options) {
+  return options.reduce((acc, o) => acc.flatMap(c => o.values.map(v => Object.assign({}, c, { [o.name]: v }))), [{}]);
+}
+function syncRows(e = T.edit) {
+  const current = new Map(e.rows.map(r => [keyOf(r.values), r])), saved = new Map(e.known.map(v => [keyOf(v.values), v]));
+  e.rows = combinations(parsedOptions(e)).map(values => {
+    const k = keyOf(values), was = current.get(k), v = saved.get(k);
+    if (was) return was;
+    if (v) return { values, price: String(v.price), stock: String(v.stock), sku: v.sku || "", active: true };
+    return { values, price: e.single.price, stock: "0", sku: "", active: true };
+  });
+}
+const rowLabel = (e, r) => parsedOptions(e).map(o => r.values[o.name]).join(" / ");
+function priceStockHtml(e) {
+  const toggle = `<label class="opt"><input type="checkbox" data-ep="hasOptions" ${e.hasOptions ? "checked" : ""}>${t("hasOptions")}</label>`;
+  if (!e.hasOptions)
+    return `<h2>${t("priceStock")}</h2>${toggle}
+    <div class="field" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px"><div><label for="p-price" class="muted small">${t("price")}</label><input id="p-price" type="text" inputmode="decimal" data-ep="single.price" value="${esc(e.single.price)}"></div>
+      <div><label for="p-stock" class="muted small">${t("stockLabel")}</label><input id="p-stock" type="text" inputmode="numeric" data-ep="single.stock" value="${esc(e.single.stock)}"></div>
+      <div><label for="p-sku" class="muted small">${t("sku")}</label><input id="p-sku" type="text" data-ep="single.sku" value="${esc(e.single.sku)}" maxlength="40"></div></div>`;
+  const opts = e.opts.map((o, i) => `<div class="field" style="display:grid;grid-template-columns:1fr 2fr auto;gap:8px;align-items:end">
+      <input type="text" aria-label="${t("optName")}" placeholder="${t("optName")}" data-ep="opts.${i}.name" data-redraw="sync" value="${esc(o.name)}" maxlength="30">
+      <input type="text" aria-label="${t("optValues")}" placeholder="${t("optValues")}" data-ep="opts.${i}.text" data-redraw="sync" value="${esc(o.text)}">
+      <button class="ghost small" data-act="sOptDel" data-id="${i}" aria-label="${t("removeOption")}">✕</button></div>`).join("");
+  const rows = e.rows.map((r, i) => `<tr style="opacity:${r.active ? 1 : .5}"><td>${esc(rowLabel(e, r))}</td>
+      <td><input type="text" inputmode="decimal" aria-label="${t("price")}" data-ep="rows.${i}.price" value="${esc(r.price)}" style="width:100%"></td>
+      <td><input type="text" inputmode="numeric" aria-label="${t("stockLabel")}" data-ep="rows.${i}.stock" value="${esc(r.stock)}" style="width:100%"></td>
+      <td><input type="text" aria-label="${t("sku")}" data-ep="rows.${i}.sku" value="${esc(r.sku)}" maxlength="40" style="width:100%"></td>
+      <td><input type="checkbox" aria-label="${t("available")}" data-ep="rows.${i}.active" ${r.active ? "checked" : ""}></td></tr>`).join("");
+  return `<h2>${t("priceStock")}</h2>${toggle}${opts}
+    ${e.opts.length < MAX_OPTIONS ? `<button class="ghost small" data-act="sOptAdd">${t("addOption")}</button>` : ""}
+    ${e.rows.length ? `<p class="muted small">${t("variantsHint")}</p><div style="overflow-x:auto"><table class="specs" id="vtable"><tr><td></td><td class="small">${t("price")}</td><td class="small">${t("stockLabel")}</td><td class="small">${t("sku")}</td><td class="small">${t("available")}</td></tr>${rows}</table></div>` : ""}`;
+}
+function detailsHtml(e) {
+  return `<h2>${t("detailsTitle")}</h2><p class="muted small">${t("detailsHint")}</p>
+    ${e.attrs.map((a, i) => `<div class="field" style="display:grid;grid-template-columns:1fr 1.4fr auto;gap:8px">
+      <input type="text" aria-label="${t("detailName")}" placeholder="${t("detailName")}" data-ep="attrs.${i}.k" value="${esc(a.k)}" maxlength="30">
+      <input type="text" aria-label="${t("detailValue")}" placeholder="${t("detailValue")}" data-ep="attrs.${i}.v" value="${esc(a.v)}" maxlength="100">
+      <button class="ghost small" data-act="sAttrDel" data-id="${i}" aria-label="${t("del")}">✕</button></div>`).join("")}
+    <button class="ghost small" data-act="sAttrAdd">${t("addDetail")}</button>`;
+}
+/* the chosen category's suggested details appear as empty rows; ones already present are kept */
+function addTemplate(e) {
+  const c = ((T.settings && T.settings.categories) || []).find(x => String(x.id) === String(e.category_id));
+  for (const k of (c && c.attributes) || []) if (!e.attrs.some(a => a.k.trim().toLowerCase() === k.toLowerCase())) e.attrs.push({ k, v: "" });
+}
+/* the editor's state for a saved product (as /api/seller/products returns it), or for a new one */
+function editorFrom(p) {
+  const single = (p && p.variants.find(v => !Object.keys(v.values).length)) || (p && p.variants[0]);
+  const e = {
+    id: p ? p.id : null, title: p ? p.title : "", description: p ? p.description : "", status: p ? p.status : "active",
+    category_id: p && p.category_id != null ? p.category_id : "", photos: p ? p.photos : [], brand: p ? p.brand : "", condition: p ? p.condition : "new",
+    attrs: p ? Object.entries(p.attributes).map(([k, v]) => ({ k, v })) : [],
+    hasOptions: !!(p && p.options.length),
+    single: single ? { price: String(single.price), stock: String(single.stock), sku: single.sku || "" } : { price: "", stock: "1", sku: "" },
+    opts: p ? p.options.map(o => ({ name: o.name, text: o.values.join(", ") })) : [],
+    known: p ? p.variants : [], rows: [],
+  };
+  if (p) e.rows = p.variants.filter(v => Object.keys(v.values).length).map(v => ({ values: v.values, price: String(v.price), stock: String(v.stock), sku: v.sku || "", active: v.active }));
+  syncRows(e);
+  addTemplate(e);
+  return e;
+}
+const num = x => String(x).replace(",", ".").trim();
+function bodyOf(e) {
+  const options = e.hasOptions ? parsedOptions(e) : [];
+  const variants = e.hasOptions
+    ? e.rows.map(r => ({ values: r.values, price: num(r.price), stock: String(r.stock).trim() === "" ? "x" : r.stock, sku: r.sku, active: r.active }))
+    : [{ values: {}, price: num(e.single.price), stock: String(e.single.stock).trim() === "" ? "x" : e.single.stock, sku: e.single.sku, active: true }];
+  return { title: e.title, description: e.description, category_id: e.category_id === "" ? null : Number(e.category_id), brand: e.brand,
+           condition: e.condition, attributes: Object.fromEntries(e.attrs.filter(a => a.k.trim()).map(a => [a.k.trim(), a.v])), options, variants };
+}
+
+/* ---------- photos: saved ones (ids) first, then the ones waiting to be uploaded ---------- */
+const MAX_PHOTOS = 8;
+function photosHtml(p) {
+  const tileCss = "position:relative;width:96px;flex:none";
+  const btn = (act, id, label, txt) => `<button class="ghost small" data-act="${act}" data-id="${id}" aria-label="${label}" style="padding:2px 6px">${txt}</button>`;
+  const saved = p.photos.map((id, i) => `<div style="${tileCss}"><div class="pimg"><img alt="" src="/api/photos/${id}"></div>
+      <div style="display:flex;gap:4px;margin-top:4px">${i ? btn("sCover", id, t("makeCover"), "★") : `<span class="chip">★</span>`}${btn("sPhotoDel", id, t("removePhoto"), "✕")}</div></div>`);
+  const queued = T.queue.map((q, i) => `<div style="${tileCss};opacity:.8"><div class="pimg"><img alt="" src="${q.url}"></div>
+      <div style="display:flex;gap:4px;margin-top:4px">${!saved.length && !i ? `<span class="chip">★</span>` : ""}${btn("sQueueDel", i, t("removePhoto"), "✕")}</div></div>`);
+  const tiles = [...saved, ...queued];
+  const room = MAX_PHOTOS - tiles.length;
+  return `<div style="display:flex;gap:10px;overflow-x:auto;padding:8px 0">${tiles.length ? tiles.join("") : `<div class="pimg awning" ${awn(1)} style="${tileCss}"><b style="font-size:32px;color:var(--bg)">${initial(p.title || "?")}</b></div>`}</div>
+    <p class="muted small" style="margin:0 0 8px">${t("photosHint", { n: MAX_PHOTOS })}</p>
+    <input id="pfile" type="file" accept="image/jpeg,image/png" multiple hidden>${room > 0 ? `<button class="ghost" data-act="sPick">${t("addPhotos")}</button>` : ""}`;
+}
+function clearQueue() { T.queue.forEach(q => { try { URL.revokeObjectURL(q.url); } catch (e) { /* nothing to free */ } }); T.queue = []; }
+/* a photo change answers with the whole product; keep the seller's unsaved typing and take only the new photo list */
+function takePhotos(product) { T.edit.photos = product.photos; T.products = null; draw(); }
 
 /* ---------- helpers ---------- */
 async function shrink(file) {
@@ -219,8 +340,7 @@ async function shrink(file) {
   } catch (e) { return file; }   // no canvas support: send the original
 }
 async function ensureSettings() { if (!T.settings) { try { applySettings(await api("/api/seller/settings")); } catch (e) { /* the editor still works without categories */ } } }
-async function newProduct() { await ensureSettings(); T.edit = { id: null, title: "", price: "", stock: "1", category_id: "", description: "", status: "active", has_photo: false }; T.file = null; T.preview = null; go("sprod"); }
-const bodyOf = p => ({ title: p.title, price: String(p.price).replace(",", "."), stock: String(p.stock).trim() === "" ? "x" : p.stock, description: p.description, category_id: p.category_id === "" ? null : Number(p.category_id) });
+async function newProduct() { await ensureSettings(); T.edit = editorFrom(null); clearQueue(); go("sprod"); }
 async function saveProduct() {
   const p = T.edit;
   if (T.busy) return;
@@ -228,11 +348,13 @@ async function saveProduct() {
   T.busy = true; draw();
   try {
     const res = p.id ? await api(`/api/seller/products/${p.id}`, { method: "PATCH", body: bodyOf(p) }) : await api("/api/seller/products", { method: "POST", body: bodyOf(p) });
-    if (T.file) {
-      const form = new FormData(); form.append("file", await shrink(T.file), "product.jpg");
-      await api(`/api/seller/products/${res.product.id}/photo`, { method: "POST", form });
+    p.id = res.product.id;   // a failed upload below must not create the product a second time on retry
+    while (T.queue.length) {  // one request per photo; each finished one leaves the queue
+      const form = new FormData(); form.append("file", await shrink(T.queue[0].file), "product.jpg");
+      await api(`/api/seller/products/${p.id}/photos`, { method: "POST", form });
+      URL.revokeObjectURL(T.queue[0].url); T.queue.shift();
     }
-    T.busy = false; T.file = null; T.preview = null; T.products = null; T.ov = null; buzz();
+    T.busy = false; T.products = null; T.ov = null; buzz();
     back(); toast(t("saved")); loadProducts(false);
   } catch (e) { T.busy = false; draw(); fail2(e); }
 }
@@ -265,10 +387,22 @@ Object.assign(A, {
     const p = T.products.find(x => x.id === Number(el.dataset.id));
     if (!p) return;
     await ensureSettings();
-    T.edit = Object.assign({}, p, { price: String(p.price), stock: String(p.stock), category_id: p.category_id == null ? "" : p.category_id, v: 0 });
-    T.file = null; T.preview = null; go("sprod");
+    T.edit = editorFrom(p);
+    clearQueue(); go("sprod");
   },
+  sOptAdd: () => { if (T.edit.opts.length < MAX_OPTIONS) T.edit.opts.push({ name: "", text: "" }); draw(); },
+  sOptDel: el => { T.edit.opts.splice(Number(el.dataset.id), 1); if (!T.edit.opts.length) T.edit.hasOptions = false; syncRows(); draw(); },
+  sAttrAdd: () => { T.edit.attrs.push({ k: "", v: "" }); draw(); },
+  sAttrDel: el => { T.edit.attrs.splice(Number(el.dataset.id), 1); draw(); },
   sPick: () => { const f = document.getElementById("pfile"); if (f) f.click(); },
+  sQueueDel: el => { const [q] = T.queue.splice(Number(el.dataset.id), 1); if (q) URL.revokeObjectURL(q.url); draw(); },
+  sPhotoDel: async el => {
+    try { takePhotos((await api(`/api/seller/products/${T.edit.id}/photos/${el.dataset.id}`, { method: "DELETE" })).product); } catch (e) { fail2(e); }
+  },
+  sCover: async el => {
+    const id = Number(el.dataset.id), ids = [id, ...T.edit.photos.filter(x => x !== id)];
+    try { takePhotos((await api(`/api/seller/products/${T.edit.id}/photos/order`, { method: "POST", body: { ids } })).product); } catch (e) { fail2(e); }
+  },
   sToggle: async () => {
     const p = T.edit, status = p.status === "hidden" ? "active" : "hidden";
     try { const r = await api(`/api/seller/products/${p.id}`, { method: "PATCH", body: { status } }); p.status = r.product.status; T.products = null; draw(); loadProducts(false); } catch (e) { fail2(e); }
@@ -293,15 +427,42 @@ function bindField(el) {
   if (scope) scope[el.dataset.sf] = el.value;
   if (el.dataset.rerender) draw();
 }
+/* data-ep="rows.2.price": a path into the product editor's state */
+function bindEditor(el) {
+  if (!el.dataset || !el.dataset.ep || !T.edit) return false;
+  const path = el.dataset.ep.split("."), last = path.pop();
+  const target = path.reduce((o, k) => o && o[/^\d+$/.test(k) ? Number(k) : k], T.edit);
+  if (!target) return false;
+  target[last] = el.type === "checkbox" ? el.checked : el.value;
+  return true;
+}
 root.addEventListener("input", e => {
+  if (e.target.type !== "checkbox") bindEditor(e.target);
   bindField(e.target);
   if (e.target.id === "spq") { T.pq = e.target.value; clearTimeout(T.pqt); T.pqt = setTimeout(() => loadProducts(false), 300); }
 });
-root.addEventListener("change", e => {
+root.addEventListener("change", async e => {
+  const pick = /^img-(logo|cover)$/.exec(e.target.id || "");
+  if (pick && e.target.files && e.target.files[0]) {
+    const form = new FormData(); form.append("file", await shrink(e.target.files[0]), "image.jpg");
+    e.target.value = "";
+    toast(t("uploading"));
+    try { applySettings(await api(`/api/seller/shop/${pick[1]}`, { method: "POST", form })); draw(); } catch (err) { fail2(err); }
+    return;
+  }
+  if (bindEditor(e.target)) {
+    const el = e.target, ed = T.edit;
+    if (el.dataset.ep === "hasOptions") { if (ed.hasOptions && !ed.opts.length) ed.opts.push({ name: "", text: "" }); syncRows(); draw(); }
+    else if (el.dataset.redraw === "sync") { syncRows(); draw(); }
+    else if (el.dataset.redraw === "cat") { addTemplate(ed); draw(); }
+    else if (el.type === "checkbox") draw();
+  }
   bindField(e.target);
-  if (e.target.id === "pfile" && e.target.files && e.target.files[0]) {
-    T.file = e.target.files[0];
-    try { T.preview = URL.createObjectURL(T.file); } catch (err) { T.preview = null; }
+  if (e.target.id === "pfile" && e.target.files && e.target.files.length) {
+    const room = MAX_PHOTOS - T.edit.photos.length - T.queue.length, files = [...e.target.files];
+    if (files.length > room) toast(t("tooManyPhotos", { n: MAX_PHOTOS }));
+    for (const file of files.slice(0, Math.max(0, room))) T.queue.push({ file, url: URL.createObjectURL(file) });
+    e.target.value = "";   // picking the same file again still fires "change"
     draw();
   }
 });

@@ -9,7 +9,9 @@ from sqlalchemy import select
 async def main():
     from app.bot.main import prepare_database
     from app.core.db import Base, engine, init_db, session_factory
-    from app.models import DeliveryZone, Product, Shop, ShopPaymentAccount, User
+    from app.models import DeliveryZone, Product, ProductPhoto, Shop, ShopPaymentAccount, User
+    from app.services import variants
+    from tests.factories import make_product
 
     async with engine.begin() as c:
         await c.run_sync(Base.metadata.drop_all)
@@ -39,37 +41,42 @@ async def main():
         )
         s.add_all([shop, quiet])
         await s.flush()
+        # a product with an option: the Light roast is in stock, the Dark one is sold out
+        coffee = Product(shop_id=quiet.id, title="Coffee beans", brand="Yirga", attributes={"Origin": "Sidamo"},
+                         options=[], variants=[], photos=[])
+        variants.set_variants(coffee, [{"name": "Roast", "values": ["Light", "Dark"]}], [
+            {"values": {"Roast": "Light"}, "price": Decimal("350"), "stock": 9, "sku": "", "active": True},
+            {"values": {"Roast": "Dark"}, "price": Decimal("400"), "stock": 0, "sku": "", "active": True},
+        ])
         s.add_all(
             [
-                Product(
+                make_product(
                     shop_id=shop.id,
                     category_id=1,
                     title="Leather shoes",
                     description="Handmade",
                     price=Decimal("1500"),
                     stock=5,
-                    photo_file_id="FILE1",
+                    photos=[
+                        ProductPhoto(file_id="FILE1"),
+                        ProductPhoto(file_id="FILE1b", position=1),
+                    ],
                 ),
-                Product(
+                make_product(
                     shop_id=shop.id,
                     category_id=2,
                     title="Old radio",
                     price=Decimal("200"),
                     stock=1,
                 ),
-                Product(
+                make_product(
                     shop_id=shop.id,
                     category_id=2,
                     title="Sold out lamp",
                     price=Decimal("90"),
                     stock=0,
                 ),
-                Product(
-                    shop_id=quiet.id,
-                    title="Coffee beans",
-                    price=Decimal("350"),
-                    stock=9,
-                ),
+                coffee,
                 DeliveryZone(shop_id=shop.id, name="Bole", fee=Decimal("50")),
                 DeliveryZone(shop_id=shop.id, name="Pickup at shop", fee=Decimal("0")),
                 ShopPaymentAccount(

@@ -179,6 +179,27 @@
         border-radius: 999px;
         border: 1px solid var(--line);
       }
+      .cat:disabled {
+        opacity: 0.4;
+        text-decoration: line-through;
+      }
+      .specs {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 8px 0 12px;
+        font-size: 14px;
+      }
+      .specs td {
+        padding: 6px 0;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      .specs td:first-child {
+        color: var(--muted, inherit);
+        opacity: 0.75;
+        width: 40%;
+        padding-right: 10px;
+      }
       .chip.ok {
         color: var(--leaf);
         border-color: var(--leaf);
@@ -242,6 +263,83 @@
         font-size: 34px;
         font-weight: 700;
         color: var(--bg);
+      }
+      /* product photo gallery: swipe on phones, arrow buttons for a mouse */
+      .gallery {
+        position: relative;
+        margin: 0 -16px;
+      }
+      .gstrip {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+      }
+      .gstrip::-webkit-scrollbar {
+        display: none;
+      }
+      .gstrip .pimg {
+        flex: 0 0 100%;
+        scroll-snap-align: center;
+        border-radius: 0;
+      }
+      .gnav {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        border: 0;
+        background: rgba(0, 0, 0, 0.45);
+        color: #fff;
+        font-size: 18px;
+      }
+      .gnav.prev {
+        left: 10px;
+      }
+      .gnav.next {
+        right: 10px;
+      }
+      .gcount {
+        position: absolute;
+        right: 10px;
+        bottom: 10px;
+        padding: 2px 8px;
+        border-radius: 10px;
+        background: rgba(0, 0, 0, 0.55);
+        color: #fff;
+        font-size: 12px;
+      }
+      .feed {
+        display: grid;
+        gap: 28px;
+        margin-top: 12px;
+      }
+      .fcard {
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 20px;
+      }
+      .ftitle {
+        margin-top: 10px;
+        font-size: 17px;
+        font-weight: 650;
+      }
+      .fdesc {
+        white-space: pre-line;
+        margin: 8px 0 4px;
+      }
+      .fdesc.folded {
+        display: -webkit-box;
+        -webkit-line-clamp: 5;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .seg {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+        margin: 4px 0 0;
       }
       .pt {
         margin-top: 8px;
@@ -697,6 +795,21 @@
             addToCart: "Add to cart",
             soldOut: "Sold out",
             inStock: "in stock",
+            from: "from",
+            chooseOptions: "Choose options",
+            layout: "Layout",
+            since: "selling here since {d}",
+            deliveredN: "{n} orders delivered",
+            link_telegram: "📢 Telegram channel",
+            link_instagram: "📸 Instagram",
+            link_tiktok: "🎵 TikTok",
+            link_facebook: "👍 Facebook",
+            layoutList: "List",
+            layoutGrid: "Grid",
+            details: "Details",
+            cond_new: "New",
+            cond_used: "Used",
+            cond_refurbished: "Refurbished",
             viewCart: "View cart",
             checkout: "Checkout",
             cartEmpty: "Your cart is empty",
@@ -808,6 +921,21 @@
             addToCart: "ወደ ቅርጫት ጨምር",
             soldOut: "ተሽጦ አልቋል",
             inStock: "በክምችት",
+            from: "ጀምሮ",
+            chooseOptions: "አማራጭ ይምረጡ",
+            layout: "አቀማመጥ",
+            since: "ከ{d} ጀምሮ እዚህ ይሸጣል",
+            deliveredN: "{n} ትዕዛዞች ደርሰዋል",
+            link_telegram: "📢 የቴሌግራም ቻናል",
+            link_instagram: "📸 ኢንስታግራም",
+            link_tiktok: "🎵 ቲክቶክ",
+            link_facebook: "👍 ፌስቡክ",
+            layoutList: "ዝርዝር",
+            layoutGrid: "ፍርግርግ",
+            details: "ዝርዝር",
+            cond_new: "አዲስ",
+            cond_used: "ያገለገለ",
+            cond_refurbished: "የታደሰ",
             viewCart: "ቅርጫት ክፈት",
             checkout: "ትዕዛዝ ጨርስ",
             cartEmpty: "ቅርጫትዎ ባዶ ነው",
@@ -887,13 +1015,15 @@
         const emptyCart = () => ({ shopId: null, shopName: "", items: [] });
         function loadCart() {
           try {
-            const c = JSON.parse(localStorage.getItem("cart.v1") || "null");
+            /* cart.v2: one line per variant ("vid"). A cart.v1 from the previous version held product ids, which the
+               checkout would read as variant ids, so it is not read at all. */
+            const c = JSON.parse(localStorage.getItem("cart.v2") || "null");
             if (
               c &&
               Array.isArray(c.items) &&
               c.items.every(
                 (i) =>
-                  Number.isInteger(i.id) &&
+                  Number.isInteger(i.vid) &&
                   Number.isInteger(i.qty) &&
                   i.qty > 0 &&
                   typeof i.price === "number",
@@ -919,6 +1049,14 @@
           more: false,
           reviews: null,
           product: null,
+          sel: {}, // option name -> chosen value on the product page
+          layout: (() => {
+            try {
+              return localStorage.getItem("layout") === "grid" ? "grid" : "list";
+            } catch (e) {
+              return "list";
+            }
+          })(), // the shop's products: "list" = full cards (default), "grid" = small tiles
           qty: 1,
           cart: loadCart(),
           orders: null,
@@ -943,7 +1081,7 @@
         };
         const saveCart = () => {
           try {
-            localStorage.setItem("cart.v1", JSON.stringify(S.cart));
+            localStorage.setItem("cart.v2", JSON.stringify(S.cart));
           } catch (e) {
             /* private mode */
           }
@@ -1086,10 +1224,97 @@
             : t("noReviews");
         const badges = (s) =>
           `${s.verified ? `<span class="chip ok">✔ ${t("verified")}</span>` : ""}${s.featured ? `<span class="chip gold">${t("featured")}</span>` : ""}`;
+        const photoUrl = (id) => `/api/photos/${id}`;
+        /* the shop's logo, or its woven awning with the first letter when it has none */
+        const logoTile = (s, cls = "") =>
+          s.logo
+            ? `<span class="tile ${cls}"><img alt="" src="${esc(s.logo)}"></span>`
+            : `<span class="tile awning ${cls}" ${awn(s.id)}><b>${initial(s.name)}</b></span>`;
+        function profileHtml(d) {
+          const p = d.profile,
+            since = p.joined
+              ? new Date(p.joined).toLocaleDateString(lang === "am" ? "am-ET" : "en-GB", { month: "short", year: "numeric" })
+              : "";
+          const rows = [
+            p.address ? `<div>🏠 ${esc(p.address)}</div>` : "",
+            p.hours ? `<div>🕒 ${esc(p.hours)}</div>` : "",
+            p.policy ? `<div>🚚 ${esc(p.policy)}</div>` : "",
+            `<div class="muted">${since ? `📅 ${t("since", { d: since })} · ` : ""}✅ ${t("deliveredN", { n: p.delivered })}</div>`,
+          ].join("");
+          const links = p.links
+            .map((l) => `<button class="ghost small" data-act="link" data-url="${esc(l.url)}">${t("link_" + l.kind)}</button>`)
+            .join("");
+          return `<div class="info">${rows}</div>${links ? `<div class="chips">${links}</div>` : ""}`;
+        }
         const thumb = (p) =>
-          p.has_photo
-            ? `<div class="pimg"><img loading="lazy" alt="" src="/api/photo/${p.id}"></div>`
+          p.photos && p.photos.length
+            ? `<div class="pimg"><img loading="lazy" alt="" src="${photoUrl(p.photos[0])}"></div>`
             : `<div class="pimg awning" ${awn(p.shop_id)}>${initial(p.title)}</div>`;
+        function gallery(p) {
+          const ph = p.photos || [];
+          if (!ph.length)
+            return `<div class="pimg awning" ${awn(p.shop_id)} style="margin:0 -16px;border-radius:0;aspect-ratio:2/1;font-size:56px">${initial(p.title)}</div>`;
+          const imgs = ph
+            .map(
+              (id, i) =>
+                `<div class="pimg"><img ${i ? 'loading="lazy"' : ""} alt="" src="${photoUrl(id)}"></div>`,
+            )
+            .join("");
+          if (ph.length === 1)
+            return `<div class="gallery"><div class="gstrip">${imgs}</div></div>`;
+          return `<div class="gallery"><div class="gstrip">${imgs}</div>
+      <button class="gnav prev" data-act="gal" data-d="-1" aria-label="‹">‹</button><button class="gnav next" data-act="gal" data-d="1" aria-label="›">›</button>
+      <span class="gcount">1/${ph.length}</span></div>`;
+        }
+        /* lowest price, with "from" when the variants cost different amounts */
+        const priceHtml = (p) =>
+          p.price_varies
+            ? `<small>${t("from")}</small> ${money(p.price)}`
+            : money(p.price);
+        /* the variant matching every chosen option; a product without options has exactly one */
+        function chosenVariant(p) {
+          const opts = p.options || [];
+          return p.variants.find((v) =>
+            opts.every((o) => S.sel[o.name] === v.values[o.name]),
+          );
+        }
+        /* a value can be picked if some in-stock variant has it and agrees with what is chosen for the other options */
+        const canPick = (p, name, value) =>
+          p.variants.some(
+            (v) =>
+              v.stock > 0 &&
+              v.values[name] === value &&
+              (p.options || []).every(
+                (o) =>
+                  o.name === name ||
+                  S.sel[o.name] === undefined ||
+                  S.sel[o.name] === v.values[o.name],
+              ),
+          );
+        function optionsHtml(p) {
+          return (p.options || [])
+            .map(
+              (o) =>
+                `<div class="field"><div class="muted small">${esc(o.name)}</div><div class="chips" role="group" aria-label="${esc(o.name)}">${o.values
+                  .filter((x) => p.variants.some((v) => v.values[o.name] === x))
+                  .map(
+                    (x) =>
+                      `<button class="cat" data-act="pick" data-o="${esc(o.name)}" data-v="${esc(x)}" aria-pressed="${S.sel[o.name] === x}" ${canPick(p, o.name, x) || S.sel[o.name] === x ? "" : "disabled"}>${esc(x)}</button>`,
+                  )
+                  .join("")}</div></div>`,
+            )
+            .join("");
+        }
+        /* opening a product: an option with only one offered value is chosen already */
+        function preselect(p) {
+          S.sel = {};
+          for (const o of p.options || []) {
+            const offered = o.values.filter((x) =>
+              p.variants.some((v) => v.values[o.name] === x),
+            );
+            if (offered.length === 1) S.sel[o.name] = offered[0];
+          }
+        }
         const icon = {
           seller: '<path d="M5 20v-9M12 20V4M19 20v-6"/>',
           shops: '<path d="M4 9l1-5h14l1 5M4 9v11h16V9M4 9h16M9 20v-6h6v6"/>',
@@ -1160,17 +1385,27 @@
           product() {
             const p = S.product,
               shop = S.shop && S.shop.shop;
-            const out = p.stock < 1;
-            if (out) setMain(t("soldOut"), () => {}, true);
+            const v = chosenVariant(p);
+            const stock = v ? v.stock : p.stock;
+            const out = stock < 1;
+            if (!v && !out) setMain(t("chooseOptions"), () => {}, true);
+            else if (out) setMain(t("soldOut"), () => {}, true);
             else
-              setMain(`${t("addToCart")} · ${fmt(p.price * S.qty)} ETB`, () =>
-                addToCart(p, S.qty),
+              setMain(
+                `${t("addToCart")} · ${fmt(v.price * S.qty)} ETB`,
+                async () => {
+                  if (await addToCart(p, v, S.qty)) back();
+                },
               );
-            return `<div class="page">${p.has_photo ? `<div class="pimg" style="margin:0 -16px;border-radius:0"><img alt="" src="/api/photo/${p.id}"></div>` : `<div class="pimg awning" ${awn(p.shop_id)} style="margin:0 -16px;border-radius:0;aspect-ratio:2/1;font-size:56px">${initial(p.title)}</div>`}
-      <h1>${esc(p.title)}</h1><div class="price" style="font-size:22px">${money(p.price)}</div>
-      <p class="muted small">${out ? t("soldOut") : `${p.stock} ${t("inStock")}`}${shop ? `, ${esc(shop.name)}` : ""}</p>
+            const specs = Object.entries(p.attributes || {});
+            return `<div class="page">${gallery(p)}
+      <h1>${esc(p.title)}</h1><div class="price" style="font-size:22px">${v ? money(v.price) : priceHtml(p)}</div>
+      <div class="chips">${p.brand ? `<span class="chip">${esc(p.brand)}</span>` : ""}<span class="chip">${t("cond_" + p.condition)}</span></div>
+      <p class="muted small">${out ? t("soldOut") : `${stock} ${t("inStock")}`}${shop ? `, ${esc(shop.name)}` : ""}</p>
+      ${optionsHtml(p)}
       ${p.description ? `<p>${esc(p.description)}</p>` : ""}
-      ${out ? "" : `<div class="stepper" role="group"><button data-act="pqty" data-d="-1" aria-label="−">−</button><span>${S.qty}</span><button data-act="pqty" data-d="1" aria-label="+">+</button></div>`}</div>`;
+      ${specs.length ? `<h2>${t("details")}</h2><table class="specs">${specs.map(([k, val]) => `<tr><td>${esc(k)}</td><td>${esc(val)}</td></tr>`).join("")}</table>` : ""}
+      ${v && !out ? `<div class="stepper" role="group"><button data-act="pqty" data-d="-1" aria-label="−">−</button><span>${S.qty}</span><button data-act="pqty" data-d="1" aria-label="+">+</button></div>` : ""}</div>`;
           },
           cart() {
             const c = S.cart;
@@ -1187,10 +1422,10 @@
         .map(
           (
             i,
-          ) => `<div class="line">${thumb({ id: i.id, shop_id: c.shopId, title: i.title, has_photo: i.has_photo })}
-        <div class="grow"><div>${esc(i.title)}</div><div class="price">${money(i.price)}</div>
-          <button class="ghost small" data-act="rm" data-id="${i.id}" style="margin-top:6px">${t("remove")}</button></div>
-        <div class="stepper"><button data-act="cq" data-id="${i.id}" data-d="-1" aria-label="−">−</button><span>${i.qty}</span><button data-act="cq" data-id="${i.id}" data-d="1" aria-label="+">+</button></div></div>`,
+          ) => `<div class="line">${thumb({ id: i.pid, shop_id: c.shopId, title: i.title, photos: i.photo ? [i.photo] : [] })}
+        <div class="grow"><div>${esc(i.title)}</div>${i.label ? `<div class="muted small">${esc(i.label)}</div>` : ""}<div class="price">${money(i.price)}</div>
+          <button class="ghost small" data-act="rm" data-id="${i.vid}" style="margin-top:6px">${t("remove")}</button></div>
+        <div class="stepper"><button data-act="cq" data-id="${i.vid}" data-d="-1" aria-label="−">−</button><span>${i.qty}</span><button data-act="cq" data-id="${i.vid}" data-d="1" aria-label="+">+</button></div></div>`,
         )
         .join("")}
       <div class="sum"><div class="t"><span>${t("subtotal")}</span><span>${moneyText(cartTotal())}</span></div></div></div>`;
@@ -1255,7 +1490,7 @@
               (
                 p,
               ) => `<button class="pcard" data-act="product" data-id="${p.id}">${thumb(p)}
-    <div class="pt">${esc(p.title)}</div><div class="price">${money(p.price)}</div>${p.stock < 1 ? `<div class="muted small">${t("soldOut")}</div>` : ""}</button>`,
+    <div class="pt">${esc(p.title)}</div><div class="price">${priceHtml(p)}</div>${p.stock < 1 ? `<div class="muted small">${t("soldOut")}</div>` : ""}</button>`,
             )
             .join("")}</div>
     ${S.more ? `<p><button class="btn alt" data-act="more">${t("more")}</button></p>` : ""}`;
@@ -1295,7 +1530,7 @@
           return `<div class="order"><div class="band awning" ${awn(o.shop.id)}></div><div class="in">
     <div class="top"><b>#${esc(o.code)}</b><span class="status">${t("st_" + o.status)}</span></div>
     <div class="muted small">${esc(o.shop.name)}, ${new Date(o.created_at).toLocaleDateString(lang === "am" ? "am-ET" : "en-GB")}</div>
-    <div style="margin:8px 0">${o.items.map((i) => `<div class="small">${i.qty} × ${esc(i.title)}</div>`).join("")}</div>
+    <div style="margin:8px 0">${o.items.map((i) => `<div class="small">${i.qty} × ${esc(i.title)}${i.variant ? ` (${esc(i.variant)})` : ""}</div>`).join("")}</div>
     <div class="small muted">${o.delivery_zone ? esc(o.delivery_zone) + ": " + (o.delivery_fee ? moneyText(o.delivery_fee) : t("free")) : ""}</div>
     <div class="price">${t("total")} ${money(o.total)}</div><div style="display:grid;gap:8px;margin-top:10px">${actions.join("")}</div></div></div>`;
         }
@@ -1501,7 +1736,7 @@
         }
 
         /* ---------- cart + checkout ---------- */
-        async function addToCart(p, qty) {
+        async function addToCart(p, v, qty) {
           const shop = S.shop.shop;
           if (S.cart.items.length && S.cart.shopId !== p.shop_id) {
             const ok = await new Promise((res) =>
@@ -1509,48 +1744,62 @@
                 ? W.showConfirm(t("replaceCart"), res)
                 : res(window.confirm(t("replaceCart"))),
             );
-            if (!ok) return;
+            if (!ok) return false;
             S.cart = emptyCart();
           }
           const cart = S.cart;
           cart.shopId = p.shop_id;
           cart.shopName = shop.name;
-          const line = cart.items.find((i) => i.id === p.id);
-          const next = Math.min((line ? line.qty : 0) + qty, p.stock);
+          const line = cart.items.find((i) => i.vid === v.id);
+          const next = Math.min((line ? line.qty : 0) + qty, v.stock);
           if (line) line.qty = next;
           else
             cart.items.push({
-              id: p.id,
+              vid: v.id,
+              pid: p.id,
               title: p.title,
-              price: p.price,
+              label: v.label,
+              price: v.price,
               qty: next,
-              stock: p.stock,
-              has_photo: p.has_photo,
+              stock: v.stock,
+              photo: (p.photos || [])[0] || null,
             });
           saveCart();
           buzz();
-          back();
           toast(`✓ ${p.title}`);
+          return true;
         }
-        function startCheckout() {
+        async function startCheckout() {
           if (!S.form.phone) S.form.phone = (S.me && S.me.phone) || "";
-          const proceed = () => {
-            const m = S.shop.methods;
-            if (!S.form.method)
-              S.form.method = m.cod
-                ? "cod"
-                : m.accounts[0]
-                  ? String(m.accounts[0].id)
-                  : null;
-            go("checkout");
-          };
-          if (S.shop && S.shop.shop.id === S.cart.shopId) return proceed();
-          api("/api/shops/" + S.cart.shopId)
-            .then((d) => {
-              S.shop = d;
-              proceed();
-            })
-            .catch(fail);
+          try {
+            S.addresses = (await api("/api/addresses")).addresses;
+          } catch (e) {
+            if (e.status === 401) return fail(e);
+            S.addresses = [];
+          }
+          // keep a valid selection; otherwise offer the most recently used saved address (or the new-address form when there is none)
+          if (
+            !(
+              S.form.addrId === "new" ||
+              S.addresses.some((a) => String(a.id) === String(S.form.addrId))
+            )
+          )
+            selectDefaultAddress();
+          if (!(S.shop && S.shop.shop.id === S.cart.shopId)) {
+            try {
+              S.shop = await api("/api/shops/" + S.cart.shopId);
+            } catch (e) {
+              return fail(e);
+            }
+          }
+          const m = S.shop.methods;
+          if (!S.form.method)
+            S.form.method = m.cod
+              ? "cod"
+              : m.accounts[0]
+                ? String(m.accounts[0].id)
+                : null;
+          go("checkout");
         }
         function setErr(msg) {
           S.error = msg;
@@ -1582,7 +1831,7 @@
           try {
             const body = {
               shop_id: S.cart.shopId,
-              items: S.cart.items.map((i) => ({ id: i.id, qty: i.qty })),
+              items: S.cart.items.map((i) => ({ variant_id: i.vid, qty: i.qty })),
               phone: f.phone,
               address: f.address,
               zone_id: f.zoneId ? Number(f.zoneId) : null,
@@ -1631,6 +1880,14 @@
         /* ---------- actions ---------- */
         const A = {
           tab: (el) => tab(el.dataset.v),
+          gal: (el) => {
+            const g = el.closest(".gallery").querySelector(".gstrip");
+            if (g)
+              g.scrollBy({
+                left: Number(el.dataset.d) * g.clientWidth,
+                behavior: "smooth",
+              });
+          },
           lang: async () => {
             lang = lang === "en" ? "am" : "en";
             draw();
@@ -1647,7 +1904,33 @@
           product: (el) => {
             S.product = S.products.find((p) => p.id === Number(el.dataset.id));
             S.qty = 1;
+            preselect(S.product);
             go("product");
+          },
+          layout: (el) => {
+            S.layout = el.dataset.v === "grid" ? "grid" : "list";
+            try {
+              localStorage.setItem("layout", S.layout);
+            } catch (e) {
+              /* remembered for this visit only */
+            }
+            draw();
+          },
+          unfold: (el) => {
+            const d = el.previousElementSibling;
+            d.classList.toggle("folded");
+            el.textContent = d.classList.contains("folded") ? t("more") : t("less");
+          },
+          quickAdd: async (el) => {
+            const p = S.products.find((x) => x.id === Number(el.dataset.id));
+            const v = p && p.variants.find((x) => x.stock > 0);
+            if (v && (await addToCart(p, v, 1))) draw();
+          },
+          pick: (el) => {
+            const name = el.dataset.o;
+            S.sel[name] = S.sel[name] === el.dataset.v ? undefined : el.dataset.v; // a second tap clears it
+            S.qty = 1;
+            draw();
           },
           cat: (el) => {
             S.cat = el.dataset.id === "" ? null : Number(el.dataset.id);
@@ -1678,12 +1961,15 @@
           pqty: (el) => {
             S.qty = Math.max(
               1,
-              Math.min(S.product.stock, S.qty + Number(el.dataset.d)),
+              Math.min(
+                (chosenVariant(S.product) || S.product).stock,
+                S.qty + Number(el.dataset.d),
+              ),
             );
             draw();
           },
           cq: (el) => {
-            const i = S.cart.items.find((x) => x.id === Number(el.dataset.id));
+            const i = S.cart.items.find((x) => x.vid === Number(el.dataset.id));
             if (!i) return;
             i.qty = Math.max(
               1,
@@ -1694,7 +1980,7 @@
           },
           rm: (el) => {
             S.cart.items = S.cart.items.filter(
-              (x) => x.id !== Number(el.dataset.id),
+              (x) => x.vid !== Number(el.dataset.id),
             );
             if (!S.cart.items.length) S.cart = emptyCart();
             saveCart();
@@ -1862,6 +2148,18 @@
           const el = e.target.closest("[data-act]");
           if (el && A[el.dataset.act]) A[el.dataset.act](el, e);
         });
+        /* the gallery's "2/5" counter follows swipes, arrow presses and keyboard scrolling alike */
+        app.addEventListener(
+          "scroll",
+          (e) => {
+            const g = e.target;
+            if (!g.classList || !g.classList.contains("gstrip")) return;
+            const c = g.parentElement.querySelector(".gcount");
+            if (c)
+              c.textContent = `${Math.round(g.scrollLeft / g.clientWidth) + 1}/${g.children.length}`;
+          },
+          true,
+        );
         function refreshTotals() {
           setHtml("sum", sumHtml());
           setMain(`${t("place")} · ${fmt(grand())} ETB`, placeOrder, S.busy);

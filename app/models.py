@@ -15,7 +15,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base
 
@@ -73,21 +73,89 @@ class Product(Base):
     category_id: Mapped[int | None] = mapped_column(ForeignKey("categories.id"))
     title: Mapped[str] = mapped_column(String(150))
     description: Mapped[str] = mapped_column(Text, default="")
-    price: Mapped[Decimal] = mapped_column(Numeric(12, 2))
-    stock: Mapped[int] = mapped_column(default=1)
-    photo_file_id: Mapped[str | None] = mapped_column(
-        String(255)
-    )  # Telegram file_id, no hosting needed
+    brand: Mapped[str] = mapped_column(String(60), default="")
+    condition: Mapped[str] = mapped_column(String(12), default="new")  # new | used | refurbished
+    # what the buyer chooses between, e.g. [{"name": "Size", "values": ["S", "M"]}]; [] = no choices (one variant)
+    options: Mapped[list] = mapped_column(JSONB, default=list)
+    attributes: Mapped[dict] = mapped_column(JSONB, default=dict)  # descriptive details, e.g. {"RAM": "8 GB"}
     status: Mapped[str] = mapped_column(String(10), default="active")  # active|hidden
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    # loaded together with the product (one extra query per batch), in display order; the first one is the cover
+    photos: Mapped[list["ProductPhoto"]] = relationship(
+        lazy="selectin",
+        cascade="all, delete-orphan",
+        order_by="(ProductPhoto.position, ProductPhoto.id)",
+    )
+    # every product has at least one variant: price and stock live there. Switched-off variants stay in this list.
+    variants: Mapped[list["ProductVariant"]] = relationship(
+        lazy="selectin",
+        cascade="all, delete-orphan",
+        order_by="(ProductVariant.position, ProductVariant.id)",
+        back_populates="product",
+    )
+
+    @property
+    def active_variants(self) -> list["ProductVariant"]:
+        return [v for v in self.variants if v.active]
+
+    @property
+    def price_from(self) -> Decimal:
+        """Lowest price a buyer can pay: of the variants in stock, or of all active ones when everything is sold out."""
+        pool = [v for v in self.active_variants if v.stock > 0] or self.active_variants
+        return min((v.price for v in pool), default=Decimal(0))
+
+    @property
+    def price_varies(self) -> bool:
+        return len({v.price for v in self.active_variants}) > 1
+
+    @property
+    def total_stock(self) -> int:
+        return sum(v.stock for v in self.active_variants)
+
+
+class ProductVariant(Base):
+    """One buyable version of a product: a value for each of the product's options (none for a product without
+    options), with its own price and stock. Never deleted once created, only switched off, so orders keep a valid
+    variant to restore stock to."""
+
+    __tablename__ = "product_variants"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    product_id: Mapped[int] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), index=True
+    )
+    option_values: Mapped[dict] = mapped_column(JSONB, default=dict)  # option name -> value; {} = the only variant
+    price: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    stock: Mapped[int] = mapped_column(default=0)
+    sku: Mapped[str] = mapped_column(String(40), default="")  # the seller's own item code, optional
+    position: Mapped[int] = mapped_column(default=0)
+    active: Mapped[bool] = mapped_column(default=True)
+    product: Mapped["Product"] = relationship(back_populates="variants", lazy="joined")
+
+    @property
+    def label(self) -> str:
+        """"M / Red", in the order of the product's options; "" for a product without options."""
+        names = [o["name"] for o in (self.product.options or [])]
+        return " / ".join(str(self.option_values[n]) for n in names if n in self.option_values)
+
+
+class ProductPhoto(Base):
+    """One picture of a product. `file_id` is the Telegram file_id, so no separate file hosting is needed."""
+
+    __tablename__ = "product_photos"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    product_id: Mapped[int] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), index=True
+    )
+    file_id: Mapped[str] = mapped_column(String(255))
+    position: Mapped[int] = mapped_column(default=0)  # 0 = cover
 
 
 class CartItem(Base):
     __tablename__ = "cart_items"
-    __table_args__ = (UniqueConstraint("user_id", "product_id"),)
+    __table_args__ = (UniqueConstraint("user_id", "variant_id"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
-    product_id: Mapped[int] = mapped_column(ForeignKey("products.id"))
+    variant_id: Mapped[int] = mapped_column(ForeignKey("product_variants.id"))
     qty: Mapped[int] = mapped_column(default=1)
 
 
@@ -126,7 +194,9 @@ class OrderItem(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"), index=True)
     product_id: Mapped[int] = mapped_column(ForeignKey("products.id"))
+    variant_id: Mapped[int] = mapped_column(ForeignKey("product_variants.id"))
     title: Mapped[str] = mapped_column(String(150))  # snapshot
+    variant_label: Mapped[str] = mapped_column(String(80), default="")  # snapshot, e.g. "M / Red"
     price: Mapped[Decimal] = mapped_column(Numeric(12, 2))  # snapshot
     qty: Mapped[int]
 

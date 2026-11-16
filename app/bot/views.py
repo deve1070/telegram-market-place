@@ -15,9 +15,15 @@ def payment_line(order, lang: str) -> str:
     return f"💳 {info.label if info else order.payment_method} — {t('pay_state_' + order.payment_status, lang)}"
 
 
+def item_name(title: str, variant_label: str) -> str:
+    """"Shoes (M / Red)", or just "Shoes" for a product without options."""
+    return f"{title} ({variant_label})" if variant_label else title
+
+
 def order_text(order, items, lang: str) -> str:
     lines = "\n".join(
-        f"• {esc(i.title)} × {i.qty} — {etb(i.price * i.qty)}" for i in items
+        f"• {esc(item_name(i.title, i.variant_label))} × {i.qty} — {etb(i.price * i.qty)}"
+        for i in items
     )
     delivery = ""
     if order.delivery_zone:

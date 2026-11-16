@@ -106,52 +106,145 @@ async def cb_shop(cb: CallbackQuery, session: AsyncSession, user: User, lang: st
     await cb.answer()
 
 
+CARDS_PER_PAGE = 5  # one message per product; more at once runs into Telegram's per-chat sending limit
+
+
 @router.callback_query(F.data.startswith("cat:"))
 async def cb_category(cb: CallbackQuery, session: AsyncSession, lang: str):
-    _, shop_id, cat_id = cb.data.split(":")
-    products = await catalog.list_products(session, int(shop_id), int(cat_id) or None)
+    """Every product as a full card (photo, details, description, buttons), CARDS_PER_PAGE at a time.
+    callback data: cat:<shop>:<category, 0 = all>[:<offset>]"""
+    _, shop_id, cat_id, *rest = cb.data.split(":")
+    offset = int(rest[0]) if rest else 0
+    products = await catalog.list_products(
+        session, int(shop_id), int(cat_id) or None, limit=CARDS_PER_PAGE + 1, offset=offset
+    )
     if not products:
         return await cb.answer(t("no_products", lang), show_alert=True)
+    await cb.answer()
+    for p in products[:CARDS_PER_PAGE]:
+        await send_product_card(cb.message, p, lang)
+    if len(products) > CARDS_PER_PAGE:
+        b = InlineKeyboardBuilder()
+        b.button(
+            text=t("btn_more_products", lang),
+            callback_data=f"cat:{shop_id}:{cat_id}:{offset + CARDS_PER_PAGE}",
+        )
+        await cb.message.answer(t("more_products_hint", lang), reply_markup=b.as_markup())
+
+
+CAPTION_MAX = 1024  # Telegram's limit for a photo caption
+
+
+def price_label(p, lang: str) -> str:
+    """"1,500 ETB", or "from 1,200 ETB" when the variants cost different amounts."""
+    return t("price_from", lang, price=etb(p.price_from)) if p.price_varies else etb(p.price_from)
+
+
+def _details(p, lang: str) -> str:
+    """Brand and condition, the options a buyer can choose between, then the descriptive details."""
+    head = [t("brand_line", lang, brand=esc(p.brand))] if p.brand else []
+    head.append(t("cond_" + p.condition, lang))
+    lines = [" · ".join(head)]
+    for o in p.options:  # only the values some switched-on variant has
+        offered = [x for x in o["values"] if any(v.option_values.get(o["name"]) == x for v in p.active_variants)]
+        lines.append(f"{esc(o['name'])}: {esc(', '.join(offered))}")
+    lines += [f"• {esc(k)}: {esc(v)}" for k, v in p.attributes.items()]
+    return "\n".join(lines)
+
+
+def _product_text(p, lang: str, limit: int | None = None) -> str:
+    """The product card. With `limit` the description is shortened so the whole card fits in that many characters
+    (the markup is counted too, which errs on the safe side)."""
+    fields = dict(
+        title=esc(p.title),
+        details=_details(p, lang),
+        price=price_label(p, lang),
+        stock=p.total_stock,
+    )
+    gap = "\n\n"  # the description is its own paragraph; without one no empty lines are left behind
+    text = t("product_card", lang, desc=gap + esc(p.description) if p.description else "", **fields)
+    if limit is None or len(text) <= limit:
+        return text
+    room = limit - len(t("product_card", lang, desc=gap, **fields)) - 1
+    desc = p.description[: max(0, room)]
+    while desc and len(esc(desc)) > room:  # escaping makes "<", ">", "&" longer, so shorten until it fits
+        desc = desc[:-1]
+    return t("product_card", lang, desc=gap + esc(desc.rstrip()) + "…", **fields)
+
+
+def _product_kb(p, idx: int, lang: str):
     b = InlineKeyboardBuilder()
-    for p in products:
-        b.button(text=f"{p.title} — {etb(p.price)}", callback_data=f"prod:{p.id}")
-    b.adjust(1)
-    await cb.message.answer("👇", reply_markup=b.as_markup())
+    n = len(p.photos)
+    if n > 1:  # flip through the photos in place: the same message gets the next picture
+        b.row(
+            InlineKeyboardButton(text="◀", callback_data=f"pph:{p.id}:{(idx - 1) % n}"),
+            InlineKeyboardButton(text=f"{idx + 1}/{n}", callback_data="noop"),
+            InlineKeyboardButton(text="▶", callback_data=f"pph:{p.id}:{(idx + 1) % n}"),
+        )
+    ready = variants.buyable(p)
+    if p.options and ready:  # the buyer picks a variant first
+        b.row(InlineKeyboardButton(text=t("btn_choose_options", lang), callback_data=f"opts:{p.id}"))
+    elif ready:  # no options: the product's only variant
+        b.row(InlineKeyboardButton(text=t("add_to_cart", lang), callback_data=f"addv:{ready[0].id}"))
+    return b.as_markup()
+
+
+async def send_product_card(message: Message, p, lang: str):
+    if p.photos:
+        await message.answer_photo(
+            p.photos[0].file_id,
+            caption=_product_text(p, lang, CAPTION_MAX),
+            reply_markup=_product_kb(p, 0, lang),
+        )
+    else:
+        await message.answer(_product_text(p, lang), reply_markup=_product_kb(p, 0, lang))
+
+
+@router.callback_query(F.data.startswith("pph:"))
+async def cb_product_photo(cb: CallbackQuery, session: AsyncSession, lang: str):
+    _, pid, idx = cb.data.split(":")
+    p = await catalog.get_product(session, int(pid))
+    if not p or p.status != "active" or not p.photos:
+        return await cb.answer(t("no_products", lang), show_alert=True)
+    i = int(idx) % len(p.photos)  # the photo list may have changed since the buttons were made
+    await cb.message.edit_media(
+        InputMediaPhoto(media=p.photos[i].file_id, caption=_product_text(p, lang, CAPTION_MAX)),
+        reply_markup=_product_kb(p, i, lang),
+    )
     await cb.answer()
 
 
-@router.callback_query(F.data.startswith("prod:"))
-async def cb_product(cb: CallbackQuery, session: AsyncSession, lang: str):
+@router.callback_query(F.data == "noop")
+async def cb_noop(cb: CallbackQuery):
+    await cb.answer()
+
+
+@router.callback_query(F.data.startswith("opts:"))
+async def cb_options(cb: CallbackQuery, session: AsyncSession, lang: str):
+    """One button per variant: in-stock ones add to the cart, sold-out ones are shown but do nothing."""
     p = await catalog.get_product(session, int(cb.data.split(":")[1]))
     if not p or p.status != "active":
         return await cb.answer(t("no_products", lang), show_alert=True)
-    text = t(
-        "product_card",
-        lang,
-        title=esc(p.title),
-        desc=esc(p.description),
-        price=etb(p.price),
-        stock=p.stock,
-    )
     b = InlineKeyboardBuilder()
-    if p.stock > 0:
-        b.button(text=t("add_to_cart", lang), callback_data=f"add:{p.id}")
-    if p.photo_file_id:
-        await cb.message.answer_photo(
-            p.photo_file_id, caption=text, reply_markup=b.as_markup()
-        )
-    else:
-        await cb.message.answer(text, reply_markup=b.as_markup())
+    for v in p.active_variants:
+        if v.stock > 0:
+            b.button(text=f"{v.label} — {etb(v.price)}", callback_data=f"addv:{v.id}")
+        else:
+            b.button(text=f"{v.label} — {t('variant_sold_out', lang)}", callback_data="noop")
+    b.adjust(1)
+    await cb.message.answer(
+        t("choose_variant", lang, title=esc(p.title)), reply_markup=b.as_markup()
+    )
     await cb.answer()
 
 
 # ---------------- cart ----------------
-@router.callback_query(F.data.startswith("add:"))
+@router.callback_query(F.data.startswith("addv:"))
 async def cb_add(cb: CallbackQuery, session: AsyncSession, user: User, lang: str):
-    p = await catalog.get_product(session, int(cb.data.split(":")[1]))
-    if not p:
+    v = await session.get(ProductVariant, int(cb.data.split(":")[1]))
+    if not v:
         return await cb.answer()
-    ok, reset = await cart.add(session, user.id, p)
+    ok, reset = await cart.add(session, user.id, v)
     if not ok:
         return await cb.answer(t("out_of_stock", lang), show_alert=True)
     await cb.answer(
@@ -163,9 +256,10 @@ async def show_cart(message: Message, session: AsyncSession, user: User, lang: s
     rows = await cart.get_items(session, user.id)
     if not rows:
         return await message.answer(t("cart_empty", lang))
-    total = sum(p.price * c.qty for c, p in rows)
+    total = sum(v.price * c.qty for c, v, _p in rows)
     lines = "\n".join(
-        f"• {esc(p.title)} × {c.qty} — {etb(p.price * c.qty)}" for c, p in rows
+        f"• {esc(item_name(p.title, v.label))} × {c.qty} — {etb(v.price * c.qty)}"
+        for c, v, p in rows
     )
     b = InlineKeyboardBuilder()
     b.button(text=t("checkout", lang), callback_data="checkout")
@@ -362,7 +456,7 @@ async def _after_address(
     """Address captured -> ask for a delivery zone if the shop defined any, otherwise go straight to confirmation."""
     await state.update_data(address=address[:300], zone_id=None)
     rows = await cart.get_items(session, user.id)
-    zones = await delivery.list_zones(session, rows[0][1].shop_id)
+    zones = await delivery.list_zones(session, rows[0][2].shop_id)
     if not zones:
         return await _confirm(message, state, session, user, lang)
     b = InlineKeyboardBuilder()
@@ -388,7 +482,7 @@ async def cb_zone(
 ):
     z = await session.get(DeliveryZone, int(cb.data.split(":")[1]))
     rows = await cart.get_items(session, user.id)
-    if not (z and z.active and rows and z.shop_id == rows[0][1].shop_id):
+    if not (z and z.active and rows and z.shop_id == rows[0][2].shop_id):
         return await cb.answer()
     await state.update_data(zone_id=z.id)
     await cb.answer()
@@ -400,9 +494,9 @@ async def _confirm(
 ):
     data = await state.get_data()
     rows = await cart.get_items(session, user.id)
-    subtotal = sum(p.price * c.qty for c, p in rows)
-    items = "\n".join(f"• {esc(p.title)} × {c.qty}" for c, p in rows)
-    shop = await catalog.get_shop(session, rows[0][1].shop_id)
+    subtotal = sum(v.price * c.qty for c, v, _p in rows)
+    items = "\n".join(f"• {esc(item_name(p.title, v.label))} × {c.qty}" for c, v, p in rows)
+    shop = await catalog.get_shop(session, rows[0][2].shop_id)
     zone = (
         await session.get(DeliveryZone, data["zone_id"])
         if data.get("zone_id")

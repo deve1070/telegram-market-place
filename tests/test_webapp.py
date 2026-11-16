@@ -110,10 +110,19 @@ async def _api():
     from app.bot.handlers.payments import PayProof
     from app.bot.main import prepare_database
     from app.core.db import Base, engine, init_db, session_factory
-    from app.models import DeliveryZone, Order, Product, Shop, ShopPaymentAccount, User
+    from app.models import (
+        DeliveryZone,
+        Order,
+        Product,
+        ProductPhoto,
+        Shop,
+        ShopPaymentAccount,
+        User,
+    )
     from app.payments import registry
     from app.payments.base import FetchError
     from app.webapp import api as webapp_api
+    from tests.factories import make_product
     from tests.harness import Tg
 
     async def lookup_down(ref, suffix):
@@ -155,23 +164,23 @@ async def _api():
         await s.flush()
         s.add_all(
             [
-                Product(
+                make_product(
                     shop_id=shop.id,
                     category_id=1,
                     title="Shoes",
                     description="Leather",
                     price=1500,
                     stock=5,
-                    photo_file_id="FILE1",
+                    photos=[ProductPhoto(file_id="FILE1")],
                 ),
-                Product(
+                make_product(
                     shop_id=shop.id,
                     category_id=2,
                     title="Radio 100%",
                     price=200,
                     stock=1,
                 ),
-                Product(
+                make_product(
                     shop_id=shop.id,
                     category_id=2,
                     title="Hidden thing",
@@ -179,7 +188,7 @@ async def _api():
                     stock=1,
                     status="hidden",
                 ),
-                Product(shop_id=other_shop.id, title="Elsewhere", price=5, stock=3),
+                make_product(shop_id=other_shop.id, title="Elsewhere", price=5, stock=3),
                 DeliveryZone(shop_id=shop.id, name="Bole", fee=50),
                 ShopPaymentAccount(
                     shop_id=shop.id,
@@ -191,7 +200,9 @@ async def _api():
         )
         await s.commit()
         sid, osid = shop.id, other_shop.id
-        pid = {p.title: p.id for p in (await s.scalars(select(Product))).all()}
+        all_products = (await s.scalars(select(Product))).all()
+        pid = {p.title: p.id for p in all_products}
+        vid = {p.title: p.variants[0].id for p in all_products}  # each has its single variant
 
     tg = Tg()
     app = server.create_app(tg.bot, tg.dp, secret="s" * 20, path="/webhook/" + "s" * 20)
@@ -313,34 +324,40 @@ async def _api():
             == 1
         )
         assert (await call("GET", f"/api/shops/{sid}/products?page=-1"))[0] == 400
-        assert (await call("GET", f"/api/products/{pid['Shoes']}"))[1]["product"][
-            "has_photo"
-        ] is True
+        shoes_photos = (await call("GET", f"/api/products/{pid['Shoes']}"))[1][
+            "product"
+        ]["photos"]
+        assert len(shoes_photos) == 1
+        shoes_photo = shoes_photos[0]
         assert (await call("GET", f"/api/products/{pid['Hidden thing']}"))[0] == 404
 
-        # ---- photo proxy: by product id, only for visible products, cached
-        r = await client.get(f"/api/photo/{pid['Shoes']}")
+        # ---- photo proxy: by photo id, only for visible products, cached
+        r = await client.get(f"/api/photos/{shoes_photo}")
         assert (
             r.status == 200
             and r.content_type == "image/jpeg"
             and (await r.read()).startswith(b"\xff\xd8")
         )
         n_get_file = len(tg.sent("GetFile"))
-        assert (await client.get(f"/api/photo/{pid['Shoes']}")).status == 200 and len(
+        assert (await client.get(f"/api/photos/{shoes_photo}")).status == 200 and len(
             tg.sent("GetFile")
         ) == n_get_file  # served from cache
+        async with session_factory() as s:
+            hidden_photo = ProductPhoto(product_id=pid["Hidden thing"], file_id="FILE2")
+            s.add(hidden_photo)
+            await s.commit()
         assert (
-            await client.get(f"/api/photo/{pid['Radio 100%']}")
-        ).status == 404  # no photo
-        assert (await client.get(f"/api/photo/{pid['Hidden thing']}")).status == 404
+            await client.get(f"/api/photos/{hidden_photo.id}")
+        ).status == 404  # photo of a hidden product
+        assert (await client.get("/api/photos/999999")).status == 404  # no such photo
         assert (
-            await client.get("/api/photo/FILE1")
+            await client.get("/api/photos/FILE1")
         ).status == 404  # file_ids are never accepted
 
         # ---- checkout validation (every rule is enforced server-side)
         base = {
             "shop_id": sid,
-            "items": [{"id": pid["Shoes"], "qty": 2}],
+            "items": [{"variant_id": vid["Shoes"], "qty": 2}],
             "phone": "0922334455",
             "address": "Bole, Edna Mall",
             "zone_id": 1,
@@ -354,13 +371,13 @@ async def _api():
         await bad({"phone": "12345"}, "phone")
         await bad({"address": "   "}, "address")
         await bad({"items": []}, "items")
-        await bad({"items": [{"id": pid["Shoes"], "qty": 0}]}, "items")
-        await bad({"items": [{"id": pid["Shoes"], "qty": 999}]}, "items")
+        await bad({"items": [{"variant_id": vid["Shoes"], "qty": 0}]}, "items")
+        await bad({"items": [{"variant_id": vid["Shoes"], "qty": 999}]}, "items")
         await bad(
-            {"items": [{"id": pid["Elsewhere"], "qty": 1}]}, "items"
+            {"items": [{"variant_id": vid["Elsewhere"], "qty": 1}]}, "items"
         )  # another shop's product
         await bad(
-            {"items": [{"id": pid["Shoes"], "qty": 6}]}, "stock", 409
+            {"items": [{"variant_id": vid["Shoes"], "qty": 6}]}, "stock", 409
         )  # more than in stock
         await bad({"zone_id": None}, "zone")  # zone mandatory once zones exist
         await bad({"zone_id": 424242}, "zone")
@@ -374,7 +391,7 @@ async def _api():
             assert (
                 await s.scalars(select(Order))
             ).first() is None  # nothing was created by the failures
-            assert (await s.get(Product, pid["Shoes"])).stock == 5
+            assert (await s.get(Product, pid["Shoes"])).total_stock == 5
 
         # ---- cash on delivery: price comes from the server (client "price" is ignored), seller is notified
         st, d = await call(
@@ -384,7 +401,7 @@ async def _api():
                 **base,
                 "lat": 9.01,
                 "lng": 38.76,
-                "items": [{"id": pid["Shoes"], "qty": 2, "price": 1}],
+                "items": [{"variant_id": vid["Shoes"], "qty": 2, "price": 1}],
             },
         )
         assert (
@@ -401,7 +418,7 @@ async def _api():
                 o.delivery_zone,
                 float(o.delivery_fee),
             ) == ("placed", "cod", "Bole", 50.0)
-            assert (await s.get(Product, pid["Shoes"])).stock == 3
+            assert (await s.get(Product, pid["Shoes"])).total_stock == 3
             assert (
                 await s.scalar(select(User).where(User.telegram_id == BUYER))
             ).phone == "+251922334455"
@@ -410,7 +427,7 @@ async def _api():
         st, d = await call(
             "POST",
             "/api/checkout",
-            body={**base, "method": 1, "items": [{"id": pid["Radio 100%"], "qty": 1}]},
+            body={**base, "method": 1, "items": [{"variant_id": vid["Radio 100%"], "qty": 1}]},
         )
         assert st == 200 and d["next"] == "pay" and d["order"]["total"] == 250.0
         assert any("Pay" in t_ and "251911223344" in t_ for t_ in tg.texts(BUYER))
@@ -434,7 +451,7 @@ async def _api():
             await call(
                 "POST",
                 "/api/checkout",
-                body={**base, "items": [{"id": pid["Radio 100%"], "qty": 1}]},
+                body={**base, "items": [{"variant_id": vid["Radio 100%"], "qty": 1}]},
             )
         )[1]["error"] == "stock"  # 1 left was reserved
 
@@ -484,7 +501,7 @@ async def _api():
         assert d["reviews"][0]["rating"] == 5 and d["reviews"][0]["name"] == "Tester"
         assert (await call("GET", f"/api/shops/{sid}"))[1]["shop"]["rating"] == 5.0
         async with session_factory() as s:
-            stock_before = (await s.get(Product, pid["Shoes"])).stock
+            stock_before = (await s.get(Product, pid["Shoes"])).total_stock
         st, d = await call(
             "POST",
             "/api/checkout",
@@ -500,7 +517,7 @@ async def _api():
         async with session_factory() as s:
             assert (
                 await s.get(Product, pid["Shoes"])
-            ).stock == stock_before - 1  # reserved while waiting for payment
+            ).total_stock == stock_before - 1  # reserved while waiting for payment
         assert (await call("POST", f"/api/orders/{d['order']['id']}/cancel"))[0] == 200
         async with session_factory() as s:
             assert (
@@ -560,10 +577,10 @@ async def _api():
             "error"
         ] == "shop_not_found"
         assert (
-            await client.get(f"/api/photo/{pid['Shoes']}")
+            await client.get(f"/api/photos/{shoes_photo}")
         ).status == 200  # (cached copy) ... but a fresh process would 404:
         webapp_api._photo_cache.clear()
-        assert (await client.get(f"/api/photo/{pid['Shoes']}")).status == 404
+        assert (await client.get(f"/api/photos/{shoes_photo}")).status == 404
 
         # ---- checkout rate limit (5/min per user)
         limiter["test"] = True

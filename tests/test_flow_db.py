@@ -21,6 +21,7 @@ async def _run():
     from sqlalchemy.exc import IntegrityError
     from app.core.db import Base, engine, init_db, session_factory
     from app.models import Payment, Product, Shop, ShopPaymentAccount, User
+    from tests.factories import make_product
     from app.payments import registry
     from app.payments.base import FetchError, Receipt
     from app.services import cart, orders
@@ -38,11 +39,11 @@ async def _run():
         s.add(shop); await s.flush()
         tele = ShopPaymentAccount(shop_id=shop.id, provider="telebirr", account_number="251911223344", holder_name="Abebe Kebede Tadesse")
         bank = ShopPaymentAccount(shop_id=shop.id, provider="other", label="Awash", account_number="01320123456", holder_name="Abebe Kebede")
-        prod = Product(shop_id=shop.id, title="Shoes", price=Decimal("1500"), stock=5)
+        prod = make_product(shop_id=shop.id, title="Shoes", price=Decimal("1500"), stock=5)
         s.add_all([tele, bank, prod]); await s.flush()
 
         async def new_order(account):
-            await cart.add(s, buyer.id, prod)
+            await cart.add(s, buyer.id, prod.variants[0])
             return await orders.place_order(s, buyer, buyer.phone, "Bole", None, None, account)
 
         def fake(receiver="Abebe Kebede Tadesse", acct="2519****3344", amount="1500", fail=None):
@@ -54,7 +55,7 @@ async def _run():
         # 1. online order reserves stock and waits for payment
         o1 = await new_order(tele)
         assert (o1.status, o1.payment_status) == ("awaiting_payment", "awaiting") and o1.payment_deadline
-        assert prod.stock == 4
+        assert prod.total_stock == 4
 
         # 2. wrong receiver is rejected; retry with a good receipt verifies (same reference reusable after reject)
         registry.FETCHERS["telebirr"] = fake(acct="2519****9999")
@@ -86,10 +87,10 @@ async def _run():
 
         # 6. unpaid orders expire and stock is restored
         o4 = await new_order(tele)
-        stock_before = prod.stock
+        stock_before = prod.total_stock
         o4.payment_deadline = utcnow() - timedelta(minutes=1)
         expired = await pay.expire_unpaid(s)
-        assert [e[2] for e in expired] == [o4.code] and o4.status == "cancelled" and prod.stock == stock_before + 1
+        assert [e[2] for e in expired] == [o4.code] and o4.status == "cancelled" and prod.total_stock == stock_before + 1
         assert o3.status == "awaiting_payment"  # orders under seller review are NOT expired
 
         # 7. DB-level guard: two active payments can never share (provider, reference)

@@ -17,8 +17,9 @@ def test_full_journey():
 
 async def _journey():
     from sqlalchemy import select
+
     from app.core.db import Base, engine, init_db, session_factory
-    from app.models import Order, Product, Report, Review, SellerVerification, Shop
+    from app.models import Order, Product, Report, SellerVerification, Shop
     from tests.harness import Tg
 
     await (
@@ -54,9 +55,28 @@ async def _journey():
     await tg.say(SELLER, "🏪 Sell / My shop")
     assert "Plan:" in tg.last(SELLER) and tg.find_button(SELLER, "Get verified")
     await tg.press(SELLER, "Add product")
+    await tg.click(SELLER, "pdone")  # Done before any photo: refused
+    assert any("at least one photo" in a for a in tg.alerts())
     await tg.photo(SELLER, caption="Shoes | 1500 | 5")
+    # an album arrives as separate updates handled at the same time; none may be lost, and it is acknowledged once
+    n_acks = sum("Got it" in x for x in tg.texts(SELLER))
+    await asyncio.gather(
+        *(tg.photo(SELLER, media_group_id="album1") for _ in range(3))
+    )
+    assert sum("Got it" in x for x in tg.texts(SELLER)) == n_acks + 1
+    await tg.press(SELLER, "Done")
+    assert "new or used" in tg.last(SELLER)
+    await tg.press(SELLER, "Used")
+    assert "Brand" in tg.last(SELLER)
+    await tg.say(SELLER, "  Nike   Air ")  # typed brand, spaces tidied
     await tg.press(SELLER, "Fashion")
     assert "saved" in tg.last(SELLER)
+    async with session_factory() as s:
+        shoes = await s.scalar(select(Product).where(Product.title == "Shoes"))
+        files = [ph.file_id for ph in shoes.photos]
+        assert (shoes.brand, shoes.condition, shoes.options) == ("Nike Air", "used", [])
+        assert [(v.option_values, v.price, v.stock) for v in shoes.variants] == [({}, 1500, 5)]
+    assert len(files) == 4 and len(set(files)) == 4  # the captioned photo is the cover, then the album
 
     # ---------------- seller verification: reject (with reason), resubmit, approve ----------------
     async def submit_verification():
@@ -100,8 +120,16 @@ async def _journey():
     assert "Verified seller" in tg.last(BUYER)
     await tg.say(BUYER, "🛍 Shops")
     assert any("✔️" in b["text"] for b in tg._buttons(tg.session.calls[-1][1]))
-    await tg.press(BUYER, "All products")
-    await tg.press(BUYER, "Shoes")
+    await tg.press(BUYER, "All products")  # every product arrives as a full card, no extra tap
+    card = tg.last_call(BUYER, "SendPhoto")
+    assert card["photo"] == files[0] and "1/4" in str(card["reply_markup"])  # cover first
+    await tg.press(BUYER, "▶")  # the same message switches to the next photo
+    flip = tg.last_call(BUYER, "EditMessageMedia")
+    assert flip["media"]["media"] == files[1] and "2/4" in str(flip["reply_markup"])
+    assert "Shoes" in flip["media"]["caption"] and "Add to cart" in str(flip["reply_markup"])
+    await tg.press(BUYER, "◀")
+    await tg.press(BUYER, "◀")  # wraps around from the first photo to the last
+    assert tg.last_call(BUYER, "EditMessageMedia")["media"]["media"] == files[3]
     await tg.press(BUYER, "Add to cart")
     await tg.say(BUYER, "🛒 Cart")
     await tg.press(BUYER, "Checkout")

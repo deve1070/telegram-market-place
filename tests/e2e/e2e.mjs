@@ -108,13 +108,16 @@ try {
   click($$(".pcard").find(p => /Leather shoes/.test(p.textContent)));
   await waitFor(() => /Add to cart/.test(tg.main.text), "add to cart button");
   check("product page: native main button shows price", /1,500 ETB/.test(tg.main.text) && tg.main.enabled);
+  check("product page: every photo in a gallery with arrows and a 1/2 counter",
+    $$(".gstrip img").length === 2 && $$("[data-act=gal]").length === 2 && $(".gcount").textContent === "1/2" &&
+    /^\/api\/photos\/\d+$/.test($$(".gstrip img")[1].getAttribute("src")));
   click($$("[data-act=pqty]")[1]);
   await waitFor(() => /3,000 ETB/.test(tg.main.text), "qty 2 price");
   check("quantity stepper updates the total", true);
   await tapMain();
   await waitFor(() => $(".toast") && !/Add to cart/.test(tg.main.text) || $$(".pcard").length === 3, "back on shop page");
   check("added to cart: cart tab shows badge 2", $(".tabs .dot") && $(".tabs .dot").textContent === "2");
-  check("cart persisted to localStorage", JSON.parse(app.dom.window.localStorage.getItem("cart.v1")).items[0].qty === 2);
+  check("cart persisted to localStorage", JSON.parse(app.dom.window.localStorage.getItem("cart.v2")).items[0].qty === 2);
 
   // sold-out product can't be added
   click($$(".pcard").find(p => /Sold out lamp/.test(p.textContent)));
@@ -153,7 +156,7 @@ try {
   check("order placed (cash on delivery)", /We will message you in the chat/.test(text()) && /#M-\d+/.test(text()));
   const orders = (await api("/api/orders")).body.orders;
   check("server stored the order with delivery fee + server-side total", orders.length === 1 && orders[0].total === 3050 && orders[0].delivery_zone === "Bole" && orders[0].status === "placed");
-  check("cart was emptied", JSON.parse(app.dom.window.localStorage.getItem("cart.v1")).items.length === 0);
+  check("cart was emptied", JSON.parse(app.dom.window.localStorage.getItem("cart.v2")).items.length === 0);
 
   // ---------------------------------------------------------------- 3. online payment hand-off
   await tapMain();                                       // Done -> orders tab
@@ -209,6 +212,25 @@ try {
   const dl = await openApp(initData(BUYER), "?shop=2");
   await dl.waitFor(() => /Quiet Corner/.test(dl.text()) && dl.$$(".pcard").length === 1, "deep link shop");
   check("deep link /app?shop=<id> opens that shop", true);
+  check("a product whose variants cost different amounts is listed 'from' its lowest price", /from\s*350/.test(dl.$(".pcard .price").textContent));
+
+  // options: nothing can be added until a roast is chosen; the sold-out roast can't be picked
+  dl.click(dl.$(".pcard"));
+  await dl.waitFor(() => /Choose options/.test(dl.tg.main.text), "options product page");
+  const roast = name => [...dl.$$("[data-act=pick]")].find(b => b.textContent === name);
+  check("product page: main button asks for a choice and is disabled", !dl.tg.main.enabled && roast("Light") && roast("Dark"));
+  check("sold-out variant is shown but can't be picked", roast("Dark").disabled && !roast("Light").disabled);
+  check("brand, condition and details are shown", /Yirga/.test(dl.text()) && /New/.test(dl.text()) && /Origin/.test(dl.$(".specs").textContent) && /Sidamo/.test(dl.$(".specs").textContent));
+  dl.click(roast("Light"));
+  await dl.waitFor(() => /Add to cart · 350 ETB/.test(dl.tg.main.text) && dl.tg.main.enabled, "light roast chosen");
+  check("choosing a variant sets its price and enables Add to cart", roast("Light").getAttribute("aria-pressed") === "true");
+  await dl.tapMain();
+  await dl.waitFor(() => dl.$(".tabs .dot"), "cart badge");
+  const dlCart = JSON.parse(dl.dom.window.localStorage.getItem("cart.v2"));
+  check("the cart line is the chosen variant", dlCart.items.length === 1 && dlCart.items[0].label === "Light" && Number.isInteger(dlCart.items[0].vid));
+  dl.click(dl.$$(".tabs button")[1]);
+  await dl.waitFor(() => /Checkout/.test(dl.tg.main.text), "cart view");
+  check("cart view names the variant", /Light/.test(dl.text()));
 
 
   // ---------------------------------------------------------------- 6. seller dashboard
@@ -259,6 +281,8 @@ try {
   sa.click([...sa.$$("[data-act=sEdit]")].find(b => /E2E Lamp/.test(b.textContent)));
   await sa.waitFor(() => sa.$("#p-title") && sa.$("#p-title").value === "E2E Lamp", "edit form");
   check("edit form is prefilled; description kept verbatim (not interpreted as HTML)", sa.$("#p-price").value === "75.5" && sa.$("#p-desc").value === "Brass <b>lamp</b>");
+  check("photo manager: no photos yet, so a placeholder and an Add photos button that accepts several files",
+    !sa.$$("[data-act=sPhotoDel]").length && sa.$("[data-act=sPick]") && sa.$("#pfile").multiple);
   sa.type(sa.$("#p-stock"), "9");
   await sa.tapMain();
   await sa.waitFor(() => /9 in stock/.test(sa.text()), "stock updated");
@@ -271,6 +295,40 @@ try {
   sa.tg.back.handler();
   await sa.waitFor(() => /Hidden/.test(sa.text()), "hidden tag in list");
   check("hidden product is marked in the list", true);
+
+  // a product with options: sizes S and M, each with its own price and stock; M is switched off
+  await sa.tapMain();
+  await sa.waitFor(() => sa.$("#p-title"), "editor for a product with options");
+  const ep = path => sa.$(`[data-ep="${path}"]`);
+  const fill = (path, value) => { sa.type(ep(path), value); sa.type(ep(path), value, "change"); };
+  fill("title", "E2E Tee");
+  sa.type(ep("brand"), "Habesha");
+  sa.type(ep("condition"), "used", "change");
+  sa.type(sa.$("#p-cat"), "1", "change");   // Fashion: its suggested details appear as empty rows
+  check("choosing a category offers its suggested details", ep("attrs.0.k") && ep("attrs.0.k").value === "Material");
+  sa.type(ep("attrs.0.v"), "Cotton");
+  sa.click(ep("hasOptions"));
+  await sa.waitFor(() => ep("opts.0.name"), "option fields");
+  fill("opts.0.name", "Size");
+  fill("opts.0.text", "S, M, S");   // a repeated value counts once
+  await sa.waitFor(() => ep("rows.1.price"), "one row per size");
+  check("the variant table has one row per value", !ep("rows.2.price") && /S/.test(sa.$("#vtable").textContent) && /M/.test(sa.$("#vtable").textContent));
+  sa.type(ep("rows.0.price"), "100"); sa.type(ep("rows.0.stock"), "3");
+  sa.type(ep("rows.1.price"), "120"); sa.type(ep("rows.1.stock"), "2");
+  sa.click(ep("rows.1.active"));
+  await sa.tapMain();
+  await sa.waitFor(() => /E2E Tee/.test(sa.text()), "product with options saved");
+  const tee = (await api("/api/seller/products", SELLER)).body.items.find(p => p.title === "E2E Tee");
+  check("saved with brand, condition, details and one variant per size (M switched off)",
+    tee && tee.brand === "Habesha" && tee.condition === "used" && tee.attributes.Material === "Cotton" && !("Gender" in tee.attributes) &&
+    JSON.stringify(tee.options) === JSON.stringify([{ name: "Size", values: ["S", "M"] }]) &&
+    JSON.stringify(tee.variants.map(v => [v.label, v.price, v.stock, v.active])) === JSON.stringify([["S", 100, 3, true], ["M", 120, 2, false]]),
+    JSON.stringify(tee));
+  sa.click([...sa.$$("[data-act=sEdit]")].find(b => /E2E Tee/.test(b.textContent)));
+  await sa.waitFor(() => ep("rows.1.active"), "reopened editor");
+  check("reopening keeps the options, the table and the switched-off row", ep("opts.0.text").value === "S, M" && ep("rows.0.price").value === "100" && !ep("rows.1.active").checked);
+  sa.tg.back.handler();
+  await sa.waitFor(() => sa.$$("[data-act=sEdit]").length, "back to the list");
 
   // settings
   sa.click([...sa.$$("[data-act=sTab]")].find(b => /Settings/.test(b.textContent)));
@@ -394,6 +452,8 @@ try {
     const pmain = () => n.$(".pmain"), pback = () => n.$(".pback");
     check("…an on-page back button stands in for the native one", pback() && !pback().hidden);
     n.click(n.$(".pcard"));
+    await n.waitFor(() => [...n.$$("[data-act=pick]")].length, "roast choices");
+    n.click([...n.$$("[data-act=pick]")].find(b => b.textContent === "Light"));
     await n.waitFor(() => pmain() && !pmain().hidden && /Add to cart/.test(pmain().textContent), "stand-in main button");
     check("…and an on-page 'Add to cart' button replaces the native main button", true);
     n.click(pmain());
