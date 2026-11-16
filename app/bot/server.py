@@ -57,19 +57,16 @@ def create_app(
     webapp_api.register(app)
     seller_api.register(app)
 
-    if on_start:
-
-        async def _start(_app):
+    # One context for both, so the order is fixed: `on_start` (database setup and migrations) finishes before the
+    # background loop's first run. aiohttp runs cleanup_ctx before on_startup handlers added later (the dispatcher's
+    # startup, which registers the webhook), so this also completes before any update can arrive.
+    async def _lifecycle(_app):
+        if on_start:
             await on_start()
-
-        app.on_startup.append(_start)
-
-    if background:
-
-        async def _bg(_app):
-            task = asyncio.create_task(background(bot))
-            yield
+        task = asyncio.create_task(background(bot)) if background else None
+        yield
+        if task:
             task.cancel()
 
-        app.cleanup_ctx.append(_bg)
+    app.cleanup_ctx.append(_lifecycle)
     return app
