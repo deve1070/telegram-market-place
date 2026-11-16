@@ -305,3 +305,20 @@ class Report(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
     )
+
+
+class SavedAddress(Base):
+    """A buyer's remembered delivery address (and optional map pin), offered at the next checkout. Buyers can delete them."""
+
+    __tablename__ = "saved_addresses"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    address: Mapped[str] = mapped_column(Text)
+    lat: Mapped[float | None] = mapped_column(Float)
+    lng: Mapped[float | None] = mapped_column(Float)
+    is_default: Mapped[bool] = mapped_column(
+        default=False
+    )  # the most recently used address
+    used_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
+    )

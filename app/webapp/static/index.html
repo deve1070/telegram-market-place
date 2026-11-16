@@ -393,6 +393,14 @@
       .stars button.on {
         color: var(--saffron);
       }
+      .spin.sm {
+        display: inline-block;
+        width: 16px;
+        height: 16px;
+        border-width: 2px;
+        margin: 0 8px 0 0;
+        vertical-align: -3px;
+      }
       .empty {
         text-align: center;
         padding: 48px 8px;
@@ -701,8 +709,29 @@
             phoneHint: "0911 22 33 44",
             address: "Delivery address and landmark",
             addressHint: "Bole, near Edna Mall, 3rd floor",
-            location: "Add my location",
-            locationDone: "Location added",
+            deliverTo: "Deliver to",
+            newAddress: "Use a new address",
+            pinSaved: "pin saved",
+            removeAddr: "Remove",
+            removeAddrAsk: "Remove this saved address?",
+            saveAddr: "Save this address for next time",
+            locAdd: "Add my location",
+            locHint: "Optional. A pin helps the seller find you.",
+            locGetting: "Getting your location…",
+            locCancel: "Cancel",
+            locOk: "Location added",
+            locUpdate: "Update",
+            locRemove: "Remove",
+            locMap: "Check on map",
+            locRetry: "Try again",
+            locSettings: "Open settings",
+            locDismiss: "Dismiss",
+            e_loc_denied:
+              "Location is turned off for this app. Allow it in Telegram's settings, or just type your address.",
+            e_loc_timeout:
+              "Could not get your location in time. Try again, or type your address instead.",
+            e_loc_unavailable:
+              "This device cannot share a location here. Type your address instead.",
             zone: "Delivery area",
             payWith: "How would you like to pay?",
             cod: "Cash on delivery",
@@ -788,8 +817,15 @@
             remove: "አስወግድ",
             phone: "ስልክ ቁጥር",
             address: "የመላኪያ አድራሻና ምልክት",
-            location: "ቦታዬን ጨምር",
-            locationDone: "ቦታ ተጨምሯል",
+            deliverTo: "የሚላክበት",
+            newAddress: "አዲስ አድራሻ ተጠቀም",
+            removeAddr: "አስወግድ",
+            saveAddr: "ይህን አድራሻ ለቀጣይ አስቀምጥ",
+            locAdd: "ቦታዬን ጨምር",
+            locOk: "ቦታ ተጨምሯል",
+            locCancel: "ሰርዝ",
+            locUpdate: "አድስ",
+            locRemove: "አስወግድ",
             zone: "የመላኪያ ቦታ",
             payWith: "እንዴት መክፈል ይፈልጋሉ?",
             cod: "ሲደርስ በጥሬ ገንዘብ",
@@ -893,7 +929,12 @@
             method: null,
             lat: null,
             lng: null,
+            addrId: null,
+            save: true,
+            draft: null,
           },
+          addresses: [],
+          loc: { state: "idle", error: "", token: 0 },
           done: null,
           error: "",
           busy: false,
@@ -1165,8 +1206,7 @@
             );
             return `<div class="page"><h1>${t("checkout")}</h1>
       <div class="field"><label for="f-phone">${t("phone")}</label><input id="f-phone" data-bind="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="${t("phoneHint")}" value="${esc(f.phone)}"></div>
-      <div class="field"><label for="f-address">${t("address")}</label><textarea id="f-address" data-bind="address" placeholder="${t("addressHint")}">${esc(f.address)}</textarea>
-        <button class="ghost" data-act="loc" style="margin-top:8px">${f.lat != null ? "✓ " + t("locationDone") : t("location")}</button></div>
+      <div id="addrbox">${addrHtml()}</div>
       ${d.zones.length ? `<div class="field"><label for="f-zone">${t("zone")}</label><select id="f-zone" data-bind="zoneId"><option value="">—</option>${d.zones.map((z) => `<option value="${z.id}" ${String(f.zoneId) === String(z.id) ? "selected" : ""}>${esc(z.name)} (${z.fee ? moneyText(z.fee) : t("free")})</option>`).join("")}</select></div>` : ""}
       <h2>${t("payWith")}</h2>
       ${m.cod ? `<label class="opt"><input type="radio" name="pay" data-bind="method" value="cod" ${f.method === "cod" ? "checked" : ""}>${t("cod")}</label>` : ""}
@@ -1259,6 +1299,124 @@
     <div class="small muted">${o.delivery_zone ? esc(o.delivery_zone) + ": " + (o.delivery_fee ? moneyText(o.delivery_fee) : t("free")) : ""}</div>
     <div class="price">${t("total")} ${money(o.total)}</div><div style="display:grid;gap:8px;margin-top:10px">${actions.join("")}</div></div></div>`;
         }
+        /* ---------- delivery address + location ---------- */
+        const canOpenLocSettings = () =>
+          !!(tg && tg.LocationManager && tg.LocationManager.openSettings);
+        function locHtml() {
+          const st =
+            S.loc.state === "loading"
+              ? "loading"
+              : S.loc.state === "error"
+                ? "error"
+                : S.form.lat != null
+                  ? "set"
+                  : "idle";
+          if (st === "loading")
+            return `<span class="spin sm" role="status"></span>${t("locGetting")} <button class="ghost small" data-act="locCancel">${t("locCancel")}</button>`;
+          if (st === "set")
+            return `<div>✓ ${t("locOk")}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="ghost small" data-act="locMap">${t("locMap")}</button><button class="ghost small" data-act="locGet">${t("locUpdate")}</button><button class="ghost small" data-act="locClear">${t("locRemove")}</button></div>`;
+          if (st === "error")
+            return `<div class="err" role="alert" style="margin:0 0 8px">${t("e_loc_" + S.loc.error)}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost small" data-act="locGet">${t("locRetry")}</button>${S.loc.error === "denied" && canOpenLocSettings() ? `<button class="ghost small" data-act="locSettings">${t("locSettings")}</button>` : ""}<button class="ghost small" data-act="locCancel">${t("locDismiss")}</button></div>`;
+          return `<div class="muted small" style="margin-bottom:8px">${t("locHint")}</div><button class="ghost" data-act="locGet">📍 ${t("locAdd")}</button>`;
+        }
+        function addrHtml() {
+          const f = S.form,
+            list = S.addresses || [];
+          const saved = list
+            .map(
+              (
+                a,
+              ) => `<div class="opt"><input type="radio" id="ad-${a.id}" name="addr" data-bind="addr" value="${a.id}" ${String(f.addrId) === String(a.id) ? "checked" : ""}>
+    <label for="ad-${a.id}" class="grow">${esc(a.address)}${a.has_pin ? `<span class="muted small" style="display:block">📍 ${t("pinSaved")}</span>` : ""}</label>
+    <button class="ghost small" data-act="addrDel" data-id="${a.id}" aria-label="${t("removeAddr")}">✕</button></div>`,
+            )
+            .join("");
+          const other = list.length
+            ? `<div class="opt"><input type="radio" id="ad-new" name="addr" data-bind="addr" value="new" ${f.addrId === "new" ? "checked" : ""}><label for="ad-new" class="grow">${t("newAddress")}</label></div>`
+            : "";
+          const form =
+            f.addrId === "new"
+              ? `<div class="field"><label for="f-address">${t("address")}</label><textarea id="f-address" data-bind="address" placeholder="${t("addressHint")}">${esc(f.address)}</textarea></div>
+    <div class="field" id="locbox">${locHtml()}</div>
+    <label class="opt"><input type="checkbox" data-bind="save" ${f.save ? "checked" : ""}>${t("saveAddr")}</label>`
+              : "";
+          return `<h2 style="margin-top:6px">${t("deliverTo")}</h2>${saved}${other}${form}`;
+        }
+        function selectAddress(id) {
+          const f = S.form;
+          S.loc.token++;
+          S.loc.state = "idle";
+          S.loc.error = ""; // a pending location request must never land on another address
+          if (f.addrId === "new")
+            f.draft = { address: f.address, lat: f.lat, lng: f.lng };
+          const a =
+            id === "new"
+              ? null
+              : (S.addresses || []).find((x) => String(x.id) === String(id));
+          if (!a) {
+            const d = f.draft || { address: "", lat: null, lng: null };
+            f.addrId = "new";
+            f.address = d.address;
+            f.lat = d.lat;
+            f.lng = d.lng;
+            return;
+          }
+          f.addrId = a.id;
+          f.address = a.address;
+          f.lat = a.lat;
+          f.lng = a.lng;
+        }
+        const selectDefaultAddress = () =>
+          selectAddress((S.addresses || [])[0] ? S.addresses[0].id : "new");
+        const LOC_CODES = ["denied", "timeout", "unavailable"];
+        /* Telegram's own location component remembers the person's permission; plain browsers use the standard geolocation. */
+        function getPosition() {
+          return new Promise((resolve, reject) => {
+            const timer = setTimeout(() => reject({ code: "timeout" }), 15000);
+            const done = (fn, v) => {
+              clearTimeout(timer);
+              fn(v);
+            };
+            const browser = () => {
+              if (!navigator.geolocation)
+                return done(reject, { code: "unavailable" });
+              navigator.geolocation.getCurrentPosition(
+                (p) =>
+                  done(resolve, {
+                    lat: p.coords.latitude,
+                    lng: p.coords.longitude,
+                  }),
+                (err) =>
+                  done(reject, {
+                    code:
+                      err && err.code === 1
+                        ? "denied"
+                        : err && err.code === 3
+                          ? "timeout"
+                          : "unavailable",
+                  }),
+                { timeout: 12000, maximumAge: 60000, enableHighAccuracy: true },
+              );
+            };
+            const lm = tg && tg.LocationManager;
+            if (!lm) return browser();
+            try {
+              lm.init(() => {
+                if (!lm.isLocationAvailable) return browser();
+                if (lm.isAccessRequested && !lm.isAccessGranted)
+                  return done(reject, { code: "denied" });
+                lm.getLocation((loc) =>
+                  loc
+                    ? done(resolve, { lat: loc.latitude, lng: loc.longitude })
+                    : done(reject, { code: "denied" }),
+                );
+              });
+            } catch (e) {
+              browser();
+            }
+          });
+        }
+        const renderLoc = () => setHtml("locbox", locHtml());
         const deliveryFee = () => {
           const z =
             S.shop &&
@@ -1434,6 +1592,7 @@
               body.lat = f.lat;
               body.lng = f.lng;
             }
+            body.save_address = f.addrId === "new" ? f.save : true; // reusing a saved address just refreshes it
             const res = await api("/api/checkout", { method: "POST", body });
             S.cart = emptyCart();
             saveCart();
@@ -1441,6 +1600,15 @@
             S.orders = null;
             S.stack = [];
             S.view = "done";
+            Object.assign(S.form, {
+              addrId: null,
+              address: "",
+              lat: null,
+              lng: null,
+              draft: null,
+              save: true,
+            });
+            S.loc = { state: "idle", error: "", token: S.loc.token + 1 };
             try {
               W.HapticFeedback &&
                 W.HapticFeedback.notificationOccurred("success");
@@ -1532,17 +1700,71 @@
             saveCart();
             draw();
           },
-          loc: (el) => {
-            if (!navigator.geolocation) return toast(t("e_location"));
-            navigator.geolocation.getCurrentPosition(
-              (p) => {
-                S.form.lat = p.coords.latitude;
-                S.form.lng = p.coords.longitude;
-                el.textContent = "✓ " + t("locationDone");
-              },
-              () => toast(t("e_location")),
-              { timeout: 10000 },
-            );
+          locGet: async () => {
+            const token = ++S.loc.token;
+            S.loc.state = "loading";
+            S.loc.error = "";
+            renderLoc();
+            try {
+              const p = await getPosition();
+              if (token !== S.loc.token) return;
+              S.form.lat = p.lat;
+              S.form.lng = p.lng;
+              S.loc.state = "idle";
+              buzz();
+            } catch (e) {
+              if (token !== S.loc.token) return;
+              S.loc.state = "error";
+              S.loc.error = LOC_CODES.includes(e && e.code)
+                ? e.code
+                : "unavailable";
+            }
+            renderLoc();
+          },
+          locCancel: () => {
+            S.loc.token++;
+            S.loc.state = "idle";
+            S.loc.error = "";
+            renderLoc();
+          }, // late answers are ignored
+          locClear: () => {
+            S.loc.token++;
+            S.form.lat = null;
+            S.form.lng = null;
+            S.loc.state = "idle";
+            renderLoc();
+          },
+          locSettings: () => {
+            try {
+              tg.LocationManager.openSettings();
+            } catch (e) {
+              /* not available on this client */
+            }
+          },
+          link: (el) => {
+            const u = el.dataset.url;
+            if (!/^https:\/\//.test(u)) return;
+            if (/^https:\/\/t\.me\//.test(u) && W.openTelegramLink) W.openTelegramLink(u);
+            else if (W.openLink) W.openLink(u);
+            else window.open(u, "_blank");
+          },
+          locMap: () => {
+            const u = `https://www.google.com/maps?q=${S.form.lat},${S.form.lng}`;
+            if (W.openLink) W.openLink(u);
+            else window.open(u, "_blank");
+          },
+          addrDel: async (el) => {
+            if (!(await ask(t("removeAddrAsk")))) return;
+            const id = Number(el.dataset.id);
+            try {
+              S.addresses = (
+                await api(`/api/addresses/${id}`, { method: "DELETE" })
+              ).addresses;
+              if (String(S.form.addrId) === String(id)) selectDefaultAddress();
+              setHtml("addrbox", addrHtml());
+            } catch (e) {
+              fail(e);
+            }
           },
           received: async (el) => {
             try {
@@ -1661,6 +1883,11 @@
         app.addEventListener("change", (e) => {
           const el = e.target;
           if (el.dataset.bind === "method") S.form.method = el.value;
+          if (el.dataset.bind === "save") S.form.save = el.checked;
+          if (el.dataset.bind === "addr") {
+            selectAddress(el.value);
+            setHtml("addrbox", addrHtml());
+          }
           if (el.dataset.bind === "zoneId") {
             S.form.zoneId = el.value || null;
             refreshTotals();

@@ -429,6 +429,9 @@ async def checkout(request, session, user):
         raise ApiError(400, "zone")
     except orders.ShopUnavailable:
         raise ApiError(410, "shop_unavailable")
+    saved = None
+    if body.get("save_address", True) is not False:
+        saved, _created = await addresses.save_address(session, user, address, lat, lng)
     await session.commit()  # the order exists before anyone is notified about it
 
     bot, lang = request.app[BOT_KEY], request["lang"]
@@ -453,7 +456,49 @@ async def checkout(request, session, user):
         {
             "ok": True,
             "next": "cod" if account is None else "pay",
+            "address_saved": saved is not None,
             "order": {"id": order.id, "code": order.code, "total": float(order.total)},
+        }
+    )
+
+
+# ---------------- saved addresses ----------------
+def address_json(a) -> dict:
+    return {
+        "id": a.id,
+        "address": a.address,
+        "lat": a.lat,
+        "lng": a.lng,
+        "has_pin": a.lat is not None,
+        "is_default": a.is_default,
+    }
+
+
+@authed
+async def my_addresses(request, session, user):
+    return web.json_response(
+        {
+            "addresses": [
+                address_json(a)
+                for a in await addresses.list_addresses(session, user.id)
+            ]
+        }
+    )
+
+
+@authed
+async def delete_address(request, session, user):
+    if not await addresses.delete_address(
+        session, user, _path_id(request.match_info["aid"], "address_not_found")
+    ):
+        raise ApiError(404, "address_not_found")
+    return web.json_response(
+        {
+            "ok": True,
+            "addresses": [
+                address_json(a)
+                for a in await addresses.list_addresses(session, user.id)
+            ],
         }
     )
 
@@ -559,6 +604,8 @@ def register(app: web.Application) -> None:
     r.add_get("/api/shops/{sid}/reviews", shop_reviews)
     r.add_get("/api/products/{pid}", product_detail)
     r.add_post("/api/checkout", checkout)
+    r.add_get("/api/addresses", my_addresses)
+    r.add_delete("/api/addresses/{aid}", delete_address)
     r.add_get("/api/orders", my_orders)
     r.add_post("/api/orders/{oid}/received", order_received)
     r.add_post("/api/orders/{oid}/review", order_review)

@@ -51,6 +51,7 @@ async def set_lang(cb: CallbackQuery, state: FSMContext, session: AsyncSession, 
 
 
 @router.message(Command("cancel"))
+@router.message(F.text.in_(all_t("cancel")))  # the "❌ Cancel" reply-keyboard button, in any step
 async def cancel(message: Message, state: FSMContext, lang: str):
     await state.clear()
     await message.answer(t("cancelled", lang), reply_markup=main_menu(lang))

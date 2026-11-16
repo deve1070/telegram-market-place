@@ -108,7 +108,11 @@ async def _journey():
     await tg.say(BUYER, "0922334455")
     await tg.say(BUYER, "Bole, near Edna Mall")
     await tg.press(BUYER, "Cash on delivery")
-    assert "placed" in tg.last(BUYER) and "New order" in tg.last(SELLER)
+    assert (
+        "placed" in tg.texts(BUYER)[-2]
+        and "Address saved" in tg.last(BUYER)
+        and "New order" in tg.last(SELLER)
+    )  # order, then the "remembered" note
     for step in ("Accepted", "Packed", "Shipped"):
         await tg.press(SELLER, step)
     assert "Shipped" in tg.last(BUYER)
@@ -171,7 +175,9 @@ async def _journey():
     await tg.press(BUYER, "Add to cart")
     await tg.say(BUYER, "🛒 Cart")
     await tg.press(BUYER, "Checkout")
-    await tg.say(BUYER, "Bole again")
+    await tg.press(
+        BUYER, "Bole, near Edna Mall"
+    )  # the address from the first order is offered; no new typing needed
     await tg.press(BUYER, "Cash on delivery")
     assert "unavailable" in tg.alerts()[-1]
     assert (

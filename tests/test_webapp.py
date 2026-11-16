@@ -488,9 +488,15 @@ async def _api():
         st, d = await call(
             "POST",
             "/api/checkout",
-            body={**base, "method": 1, "items": [{"id": pid["Shoes"], "qty": 1}]},
+            body={
+                **base,
+                "method": 1,
+                "items": [{"variant_id": vid["Shoes"], "qty": 1}],
+                "address": "Not remembered street",
+                "save_address": False,
+            },
         )
-        assert st == 200
+        assert st == 200 and d["address_saved"] is False
         async with session_factory() as s:
             assert (
                 await s.get(Product, pid["Shoes"])
@@ -499,8 +505,49 @@ async def _api():
         async with session_factory() as s:
             assert (
                 await s.get(Product, pid["Shoes"])
-            ).stock == stock_before  # ... and given back on cancel
+            ).total_stock == stock_before  # ... and given back on cancel
             assert (await s.get(Order, d["order"]["id"])).status == "cancelled"
+
+        # ---- saved addresses: remembered after an order (once, with the pin), opt-out respected, private to the buyer
+        st, d = await call("GET", "/api/addresses")
+        assert st == 200 and [a["address"] for a in d["addresses"]] == [
+            "Bole, Edna Mall"
+        ]  # 3 orders, one address
+        assert (
+            d["addresses"][0]["has_pin"]
+            and d["addresses"][0]["is_default"]
+            and (d["addresses"][0]["lat"], d["addresses"][0]["lng"]) == (9.01, 38.76)
+        )
+        st, d = await call(
+            "POST",
+            "/api/checkout",
+            body={
+                **base,
+                "address": "Piassa, Hotel Ethiopia",
+                "items": [{"variant_id": vid["Shoes"], "qty": 1}],
+                "lat": 9.03,
+                "lng": 38.75,
+            },
+        )
+        assert st == 200 and d["address_saved"] is True
+        addrs = (await call("GET", "/api/addresses"))[1]["addresses"]
+        assert [a["address"] for a in addrs] == [
+            "Piassa, Hotel Ethiopia",
+            "Bole, Edna Mall",
+        ] and [a["is_default"] for a in addrs] == [True, False]
+        assert (await call("GET", "/api/addresses", OTHER))[1]["addresses"] == []
+        assert (await call("DELETE", f"/api/addresses/{addrs[0]['id']}", OTHER))[
+            0
+        ] == 404  # not someone else's address
+        assert (await call("DELETE", "/api/addresses/abc"))[0] == 404 and (
+            await call("GET", "/api/addresses", init="")
+        )[0] == 401
+        st, d = await call("DELETE", f"/api/addresses/{addrs[0]['id']}")
+        assert (
+            st == 200
+            and [a["address"] for a in d["addresses"]] == ["Bole, Edna Mall"]
+            and d["addresses"][0]["is_default"]
+        )
 
         # ---- suspended shops disappear and can't be ordered from
         async with session_factory() as s:

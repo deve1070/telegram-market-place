@@ -35,6 +35,7 @@ async function openApp(init, search = "", opts = {}) {
       w.scrollTo = () => {};
       w.fetch = (u, o) => (opts.fetchOverride ? opts.fetchOverride(u, o) : fetch(new URL(u, BASE), o));
       const m = tgState.main;
+      if (opts.geolocation) Object.defineProperty(w.navigator, "geolocation", { value: opts.geolocation, configurable: true });
       if (!opts.noSdk) w.Telegram = { WebApp: {
         initData: init, initDataUnsafe: {}, ready() {}, expand() {}, close() { tgState.closed = true; },
         showConfirm(msg, cb) { tgState.confirms.push(msg); cb(true); },
@@ -42,6 +43,7 @@ async function openApp(init, search = "", opts = {}) {
           onClick(fn) { m.handler = fn; }, offClick(fn) { if (m.handler === fn) m.handler = null; }, showProgress() {}, hideProgress() {} },
         BackButton: { show() { tgState.back.visible = true; }, hide() { tgState.back.visible = false; }, onClick(fn) { tgState.back.handler = fn; }, offClick() {} },
         HapticFeedback: { impactOccurred() {}, notificationOccurred() {} } } };
+      if (opts.locationManager && w.Telegram) w.Telegram.WebApp.LocationManager = opts.locationManager;
     },
   });
   const doc = dom.window.document;
@@ -130,7 +132,7 @@ try {
 
   await tapMain();                                       // -> checkout
   await waitFor(() => $("#f-phone"), "checkout form");
-  check("checkout: zone select, COD + Telebirr options", $$("#f-zone option").length === 3 && $$(".opt").length === 2 && $("input[value=cod]").checked);
+  check("checkout: zone select, COD + Telebirr options", $$("#f-zone option").length === 3 && $$("input[name=pay]").length === 2 && $("input[value=cod]").checked);
   check("online payment label hides the account number", !/251911223344/.test(text()));
 
   await tapMain();                                       // empty form -> validation, nothing sent
@@ -166,6 +168,11 @@ try {
   click($$(".tabs button")[1]); await waitFor(() => /Checkout/.test(tg.main.text), "cart");
   await tapMain(); await waitFor(() => $("#f-phone"), "checkout 2");
   check("phone is remembered from the previous order", $("#f-phone").value === "0922334455");
+  check("the address from the first order is offered and pre-selected (no location question asked again)",
+    $$("input[name=addr]").length === 2 && $("input[name=addr]").checked && /Bole, near Edna Mall/.test($("#addrbox").textContent) && !$("#f-address") && !$("[data-act=locGet]"));
+  $("#ad-new").checked = true; $("#ad-new").dispatchEvent(new app.dom.window.Event("change", { bubbles: true }));
+  await waitFor(() => $("#f-address"), "new address form");
+  check("choosing 'new address' reveals the form with the location control", !!$("[data-act=locGet]") && $("input[data-bind=save]").checked);
   type($("#f-address"), "Piassa"); type($("#f-zone"), "2", "change");
   click($("input[name=pay]:not([value=cod])")); $("input[name=pay]:not([value=cod])").checked = true;
   $("input[name=pay]:not([value=cod])").dispatchEvent(new app.dom.window.Event("change", { bubbles: true }));
@@ -222,7 +229,7 @@ try {
   check("order card offers the next step and cancel", /Accept order/.test(card().textContent) && /Cancel order/.test(card().textContent));
   for (const [button, status] of [["Accept order", "Accepted"], ["Mark as packed", "Packed"], ["Mark as shipped", "On the way"]]) {
     sa.click([...sa.$$(".order .btn")].find(b => b.textContent.trim() === button));
-    await sa.waitFor(() => (status === "On the way" ? !sa.$(".order") : sa.$(".order .status") && sa.$(".order .status").textContent === status), "status " + status);
+    await sa.waitFor(() => (status === "On the way" ? /No orders here/.test(sa.text()) : sa.$(".order .status") && sa.$(".order .status").textContent === status), "status " + status);
   }
   check("shipped order leaves the 'To do' list", /No orders here/.test(sa.text()));
   sa.click([...sa.$$("[data-act=sFilter]")].find(b => b.textContent === "On the way"));
@@ -298,6 +305,84 @@ try {
   check("buyer: only 3 tabs, ?view=seller does nothing, no seller script state", nb.$$(".tabs button").length === 3 && !nb.dom.window.__app.V.seller && /Shops/.test(nb.$("h1").textContent));
   check("buyer cannot call the seller API (403)", (await api("/api/seller/overview", BUYER)).status === 403);
 
+
+  // ---------------------------------------------------------------- 6b. delivery location + saved addresses (Mini App)
+  const shop2Checkout = async a => {
+    await a.waitFor(() => /Coffee beans/.test(a.text()), "shop 2 opened");
+    a.click(a.$(".pcard")); await a.waitFor(() => /Choose options/.test(a.tg.main.text), "product page");
+    a.click([...a.$$("[data-act=pick]")].find(b => b.textContent === "Light"));
+    await a.waitFor(() => /Add to cart/.test(a.tg.main.text), "roast chosen");
+    await a.tapMain(); await a.waitFor(() => a.$(".tabs .dot"), "cart badge");
+    a.click(a.$$(".tabs button")[1]); await a.waitFor(() => /Checkout/.test(a.tg.main.text), "cart");
+    await a.tapMain(); await a.waitFor(() => a.$("#f-phone"), "checkout form");
+  };
+  let pending = null;
+  const browserGeo = { getCurrentPosition(ok, err) { pending = { ok, err }; } };
+  const L1 = 3004;
+  const g1 = await openApp(initData(L1, { first: "Lemlem" }), "?shop=2", { geolocation: browserGeo });
+  await shop2Checkout(g1);
+  const hasBtn = (a, act) => !![...a.$$("[data-act=" + act + "]")].length;
+  check("location block starts idle with a clear hint and one button", /Optional/.test(g1.$("#locbox").textContent) && hasBtn(g1, "locGet") && !hasBtn(g1, "locCancel"));
+  g1.click(g1.$("[data-act=locGet]"));
+  await g1.waitFor(() => /Getting your location/.test(g1.$("#locbox").textContent), "loading state");
+  check("while waiting it says so and offers Cancel", hasBtn(g1, "locCancel") && !!g1.$("#locbox .spin"));
+  g1.click(g1.$("[data-act=locCancel]"));
+  check("Cancel returns to idle", /Optional/.test(g1.$("#locbox").textContent) && hasBtn(g1, "locGet"));
+  pending.ok({ coords: { latitude: 9.0, longitude: 38.7 } });                       // the phone answers AFTER the person cancelled
+  await sleep(150);
+  check("a late answer after Cancel is ignored (no surprise 'location added')", !/Location added/.test(g1.$("#locbox").textContent) && hasBtn(g1, "locGet"));
+  g1.click(g1.$("[data-act=locGet]")); pending.ok({ coords: { latitude: 9.02, longitude: 38.74 } });
+  await g1.waitFor(() => /Location added/.test(g1.$("#locbox").textContent), "location added");
+  check("success shows 'Location added' with Check on map, Update and Remove", hasBtn(g1, "locMap") && hasBtn(g1, "locGet") && hasBtn(g1, "locClear") && !/Add my location/.test(g1.$("#locbox").textContent));
+  g1.click(g1.$("[data-act=locClear]"));
+  check("Remove clears the location (and the 'ask' button is back)", /Optional/.test(g1.$("#locbox").textContent) && hasBtn(g1, "locGet"));
+  g1.click(g1.$("[data-act=locGet]")); pending.err({ code: 1 });
+  await g1.waitFor(() => /turned off for this app/.test(g1.$("#locbox").textContent), "denied message");
+  check("permission denied: explains how to fix it, offers Try again and Dismiss, no settings button without Telegram's API", hasBtn(g1, "locGet") && hasBtn(g1, "locCancel") && !hasBtn(g1, "locSettings"));
+  g1.click(g1.$("[data-act=locCancel]"));
+  g1.click(g1.$("[data-act=locGet]")); pending.err({ code: 3 });
+  await g1.waitFor(() => /in time/.test(g1.$("#locbox").textContent), "timeout message");
+  check("timeout has its own message", true);
+  g1.click(g1.$("[data-act=locGet]")); pending.ok({ coords: { latitude: 9.03, longitude: 38.75 } });
+  await g1.waitFor(() => /Location added/.test(g1.$("#locbox").textContent), "retry works");
+  g1.type(g1.$("#f-phone"), "0944000111"); g1.type(g1.$("#f-address"), "Kazanchis, behind the bank");
+  await g1.tapMain();
+  await g1.waitFor(() => /Order placed/.test(g1.text()), "order with pin placed");
+  const ord = (await api("/api/orders", L1)).body.orders[0];
+  const saved1 = (await api("/api/addresses", L1)).body.addresses;
+  check("the pin reached the order and the address was remembered with its pin", saved1.length === 1 && saved1[0].has_pin && saved1[0].lat === 9.03 && saved1[0].address === "Kazanchis, behind the bank");
+
+  // next visit: remembered, selected, no question; the buyer can remove it
+  const g1b = await openApp(initData(L1, { first: "Lemlem" }), "?shop=2", { geolocation: browserGeo });
+  await shop2Checkout(g1b);
+  check("next order: saved address pre-selected with its pin marker, no location control shown", /Kazanchis/.test(g1b.$("#addrbox").textContent) && /pin saved/.test(g1b.$("#addrbox").textContent) && !g1b.$("#f-address") && !hasBtn(g1b, "locGet"));
+  g1b.click(g1b.$("[data-act=addrDel]"));
+  await g1b.waitFor(() => g1b.$("#f-address"), "form after removing the only address");
+  check("removing the saved address works (asks to confirm) and falls back to the new-address form", g1b.tg.confirms.some(m => /Remove this saved address/.test(m)) && (await api("/api/addresses", L1)).body.addresses.length === 0);
+
+  // Telegram's own location component is used when present (remembers permission); the browser API must not be touched
+  let settingsOpened = false;
+  const mkLM = (granted, requested) => ({ isInited: false, isLocationAvailable: true, isAccessRequested: requested, isAccessGranted: granted,
+    init(cb) { this.isInited = true; cb(); }, getLocation(cb) { cb({ latitude: 9.5, longitude: 38.5 }); }, openSettings() { settingsOpened = true; } });
+  const noBrowser = { getCurrentPosition() { throw new Error("browser geolocation must not be used when Telegram's LocationManager exists"); } };
+  const g2 = await openApp(initData(3005, { first: "Meron" }), "?shop=2", { geolocation: noBrowser, locationManager: mkLM(true, true) });
+  await shop2Checkout(g2);
+  g2.click(g2.$("[data-act=locGet]"));
+  await g2.waitFor(() => /Location added/.test(g2.$("#locbox").textContent), "location via Telegram");
+  g2.type(g2.$("#f-phone"), "0955000222"); g2.type(g2.$("#f-address"), "Sarbet"); g2.$("input[data-bind=save]").checked = false; g2.$("input[data-bind=save]").dispatchEvent(new g2.dom.window.Event("change", { bubbles: true }));
+  await g2.tapMain();
+  await g2.waitFor(() => /Order placed/.test(g2.text()), "order placed via Telegram location");
+  const o2 = (await api("/api/orders", 3005)).body.orders[0];
+  check("Telegram's LocationManager supplied the pin (browser API untouched)", o2.id > 0);
+  check("unticking 'save this address' is respected (nothing remembered)", (await api("/api/addresses", 3005)).body.addresses.length === 0);
+  const g3 = await openApp(initData(3006, { first: "Nati" }), "?shop=2", { geolocation: noBrowser, locationManager: mkLM(false, true) });
+  await shop2Checkout(g3);
+  g3.click(g3.$("[data-act=locGet]"));
+  await g3.waitFor(() => /turned off for this app/.test(g3.$("#locbox").textContent), "denied via Telegram");
+  check("blocked in Telegram: message + 'Open settings' button that calls Telegram's settings", hasBtn(g3, "locSettings"));
+  g3.click(g3.$("[data-act=locSettings]"));
+  check("'Open settings' opens Telegram's location settings", settingsOpened === true);
+
   // ---------------------------------------------------------------- 7. when Telegram's own script cannot be loaded
   const noSdkApp = await (async () => {
     const theme = JSON.stringify({ bg_color: "#112233", text_color: "#eeeeee" });
@@ -336,7 +421,7 @@ try {
   await gone.waitFor(() => /Telegram bot/.test(gone.text()), "no login data");
   check("opened outside Telegram: explains how to open it (not blank)", gone.dom.window.__rendered === true);
 
-  const errs = [app, b2, dl, sa, nb, noSdkApp, warn, down, gone].flatMap(x => x.errors).filter(e => !/Not implemented|Could not load/.test(e));
+  const errs = [app, b2, dl, sa, nb, g1, g1b, g2, g3, noSdkApp, warn, down, gone].flatMap(x => x.errors).filter(e => !/Not implemented|Could not load/.test(e));
   check("no JavaScript errors in any session", errs.length === 0, errs.join(" | "));
 } catch (e) {
   failures++;

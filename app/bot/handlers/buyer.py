@@ -4,9 +4,12 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import (
     CallbackQuery,
+    InlineKeyboardButton,
+    InputMediaPhoto,
     KeyboardButton,
     Message,
     ReplyKeyboardMarkup,
+    ReplyKeyboardRemove,
     WebAppInfo,
 )
 from aiogram.utils.keyboard import InlineKeyboardBuilder
@@ -16,12 +19,22 @@ from app.bot.handlers import payments as pay_h
 from app.bot.handlers import reviews as reviews_h
 from app.bot.keyboards import main_menu
 from app.bot.notify import notify_new_order
-from app.bot.views import buyer_order_kb, order_text
+from app.bot.views import buyer_order_kb, item_name, order_text
 from app.core.config import settings
 from app.core.utils import esc, etb, norm_phone
-from app.i18n import t
-from app.models import DeliveryZone, ShopPaymentAccount, User
-from app.services import cart, catalog, delivery, orders, plans, reviews
+from app.i18n import all_t, t
+from app.models import DeliveryZone, ProductVariant, ShopPaymentAccount, User
+from app.services import (
+    addresses,
+    cart,
+    catalog,
+    delivery,
+    orders,
+    plans,
+    reviews,
+    shop_profile,
+    variants,
+)
 
 router = Router()
 
@@ -29,6 +42,7 @@ router = Router()
 class Checkout(StatesGroup):
     phone = State()
     location = State()
+    pick = State()  # choosing one of the saved addresses
     landmark = State()
     zone = State()
     confirm = State()
@@ -170,14 +184,11 @@ async def cb_clear(cb: CallbackQuery, session: AsyncSession, user: User, lang: s
 
 
 # ---------------- checkout (cash on delivery) ----------------
-def _kb(text: str, contact=False, location=False):
+def _phone_kb(lang: str):
     return ReplyKeyboardMarkup(
         keyboard=[
-            [
-                KeyboardButton(
-                    text=text, request_contact=contact, request_location=location
-                )
-            ]
+            [KeyboardButton(text=t("share_phone", lang), request_contact=True)],
+            [KeyboardButton(text=t("cancel", lang))],
         ],
         resize_keyboard=True,
         one_time_keyboard=True,
@@ -185,10 +196,47 @@ def _kb(text: str, contact=False, location=False):
 
 
 async def _ask_location(message: Message, lang: str):
-    await message.answer(
-        t("ask_location", lang) + "\n(/cancel)",
-        reply_markup=_kb(t("share_location", lang), location=True),
+    """Location is optional: the buyer can share a pin, skip it and type the address, or cancel the checkout."""
+    kb = ReplyKeyboardMarkup(
+        keyboard=[
+            [KeyboardButton(text=t("share_location", lang), request_location=True)],
+            [KeyboardButton(text=t("skip_location", lang))],
+            [KeyboardButton(text=t("cancel", lang))],
+        ],
+        resize_keyboard=True,
+        one_time_keyboard=True,
     )
+    await message.answer(t("ask_location", lang), reply_markup=kb)
+
+
+async def _address_book_kb(session: AsyncSession, user: User, lang: str):
+    b = InlineKeyboardBuilder()
+    for a in (await addresses.list_addresses(session, user.id))[:3]:
+        b.row(
+            InlineKeyboardButton(
+                text=f"{'📍 ' if a.lat is not None else ''}{a.address[:42]}",
+                callback_data=f"addr:{a.id}",
+            ),
+            InlineKeyboardButton(text="🗑", callback_data=f"addrdel:{a.id}"),
+        )
+    b.row(InlineKeyboardButton(text=t("addr_new", lang), callback_data="addr:new"))
+    b.row(InlineKeyboardButton(text=t("cancel", lang), callback_data="cancel_checkout"))
+    return b.as_markup()
+
+
+async def _start_address(
+    message: Message, state: FSMContext, session: AsyncSession, user: User, lang: str
+):
+    """Offer the buyer's saved addresses first; with none saved go straight to the (optional) location step."""
+    if await addresses.list_addresses(session, user.id):
+        await state.set_state(Checkout.pick)
+        return await message.answer(
+            t("addr_pick_title", lang),
+            reply_markup=await _address_book_kb(session, user, lang),
+        )
+    await state.update_data(lat=None, lng=None)
+    await state.set_state(Checkout.location)
+    await _ask_location(message, lang)
 
 
 @router.callback_query(F.data == "checkout")
@@ -199,26 +247,83 @@ async def cb_checkout(
         return await cb.answer(t("cart_empty", lang), show_alert=True)
     await cb.answer()
     if user.phone:
-        await state.set_state(Checkout.location)
-        await _ask_location(cb.message, lang)
+        await _start_address(cb.message, state, session, user, lang)
     else:
         await state.set_state(Checkout.phone)
         await cb.message.answer(
-            t("ask_phone", lang) + "\n(/cancel)",
-            reply_markup=_kb(t("share_phone", lang), contact=True),
+            t("ask_phone", lang), reply_markup=_phone_kb(lang)
         )
 
 
 @router.message(Checkout.phone)
-async def got_phone(message: Message, state: FSMContext, user: User, lang: str):
+async def got_phone(
+    message: Message, state: FSMContext, session: AsyncSession, user: User, lang: str
+):
     phone = norm_phone(
         message.contact.phone_number if message.contact else (message.text or "")
     )
     if not phone:
         return await message.answer(t("bad_phone", lang))
     user.phone = phone
+    await _start_address(message, state, session, user, lang)
+
+
+@router.callback_query(Checkout.pick, F.data == "addr:new")
+async def cb_addr_new(cb: CallbackQuery, state: FSMContext, lang: str):
+    await cb.answer()
+    await state.update_data(lat=None, lng=None)
     await state.set_state(Checkout.location)
-    await _ask_location(message, lang)
+    await _ask_location(cb.message, lang)
+
+
+@router.callback_query(Checkout.pick, F.data.regexp(r"^addr:\d+$"))
+async def cb_addr_use(
+    cb: CallbackQuery, state: FSMContext, session: AsyncSession, user: User, lang: str
+):
+    a = await addresses.get_address(session, user, int(cb.data.split(":")[1]))
+    if not a:
+        return await cb.answer()
+    await cb.answer()
+    await state.update_data(lat=a.lat, lng=a.lng)
+    await _after_address(cb.message, state, session, user, lang, a.address)
+
+
+@router.callback_query(Checkout.pick, F.data.regexp(r"^addrdel:\d+$"))
+async def cb_addr_delete(
+    cb: CallbackQuery, state: FSMContext, session: AsyncSession, user: User, lang: str
+):
+    removed = await addresses.delete_address(session, user, int(cb.data.split(":")[1]))
+    await cb.answer(t("addr_removed", lang) if removed else "")
+    if await addresses.list_addresses(session, user.id):
+        await cb.message.edit_reply_markup(
+            reply_markup=await _address_book_kb(session, user, lang)
+        )
+    else:
+        await cb.message.edit_text(t("addr_none_left", lang))
+        await state.update_data(lat=None, lng=None)
+        await state.set_state(Checkout.location)
+        await _ask_location(cb.message, lang)
+
+
+async def _ask_landmark(message: Message, state: FSMContext, lang: str, ack: str):
+    """`ack` is sent with ReplyKeyboardRemove so the "Share location" keyboard disappears. A message carries only
+    one keyboard, so the question follows separately with inline Change location / Cancel buttons."""
+    await state.set_state(Checkout.landmark)
+    await message.answer(ack, reply_markup=ReplyKeyboardRemove())
+    pinned = (await state.get_data()).get("lat") is not None
+    b = InlineKeyboardBuilder()
+    b.button(text=t("btn_change_location", lang), callback_data="loc_back")
+    b.button(text=t("cancel", lang), callback_data="cancel_checkout")
+    await message.answer(
+        t("ask_landmark" if pinned else "ask_address_only", lang),
+        reply_markup=b.as_markup(),
+    )
+
+
+@router.message(Checkout.location, F.text.in_(all_t("skip_location")))
+async def loc_skip(message: Message, state: FSMContext, lang: str):
+    await state.update_data(lat=None, lng=None)
+    await _ask_landmark(message, state, lang, t("loc_skipped", lang))
 
 
 @router.message(Checkout.location, F.location)
@@ -226,8 +331,24 @@ async def got_pin(message: Message, state: FSMContext, lang: str):
     await state.update_data(
         lat=message.location.latitude, lng=message.location.longitude
     )
-    await state.set_state(Checkout.landmark)
-    await message.answer(t("ask_landmark", lang))
+    await _ask_landmark(message, state, lang, t("loc_received", lang))
+
+
+@router.message(Checkout.landmark, F.location)
+async def got_pin_again(message: Message, state: FSMContext, lang: str):
+    """A second pin while the landmark is being asked replaces the first one."""
+    await state.update_data(
+        lat=message.location.latitude, lng=message.location.longitude
+    )
+    await _ask_landmark(message, state, lang, t("loc_updated", lang))
+
+
+@router.callback_query(Checkout.landmark, F.data == "loc_back")
+async def cb_loc_back(cb: CallbackQuery, state: FSMContext, lang: str):
+    await cb.answer()
+    await state.update_data(lat=None, lng=None)
+    await state.set_state(Checkout.location)
+    await _ask_location(cb.message, lang)
 
 
 async def _after_address(
@@ -250,8 +371,13 @@ async def _after_address(
             text=f"{z.name} — {etb(z.fee) if z.fee else t('free', lang)}",
             callback_data=f"zone:{z.id}",
         )
-    b.button(text=t("cancel", lang), callback_data="cancel_checkout")
     b.adjust(2)
+    b.row(
+        InlineKeyboardButton(
+            text=t("btn_change_address", lang), callback_data="chg_addr"
+        )
+    )
+    b.row(InlineKeyboardButton(text=t("cancel", lang), callback_data="cancel_checkout"))
     await state.set_state(Checkout.zone)
     await message.answer(t("choose_zone", lang), reply_markup=b.as_markup())
 
@@ -289,6 +415,15 @@ async def _confirm(
         else ""
     )
     await state.set_state(Checkout.confirm)
+    kb = await pay_h.methods_kb(session, shop, lang)
+    kb.inline_keyboard.insert(
+        len(kb.inline_keyboard) - 1,
+        [
+            InlineKeyboardButton(
+                text=t("btn_change_address", lang), callback_data="chg_addr"
+            )
+        ],
+    )
     await message.answer(
         t(
             "confirm_order",
@@ -301,7 +436,7 @@ async def _confirm(
         )
         + "\n\n"
         + t("pay_choose", lang),
-        reply_markup=await pay_h.methods_kb(session, shop, lang),
+        reply_markup=kb,
     )
 
 
@@ -309,6 +444,9 @@ async def _confirm(
 async def got_address_text(
     message: Message, state: FSMContext, session: AsyncSession, user: User, lang: str
 ):
+    await message.answer(
+        t("addr_noted", lang), reply_markup=ReplyKeyboardRemove()
+    )  # also hides the "Share location" keyboard
     await _after_address(message, state, session, user, lang, message.text.strip())
 
 
@@ -320,8 +458,16 @@ async def got_landmark(
 
 
 @router.callback_query(
-    StateFilter(Checkout.zone, Checkout.confirm), F.data == "cancel_checkout"
+    StateFilter(Checkout.pick, Checkout.zone, Checkout.confirm), F.data == "chg_addr"
 )
+async def cb_change_address(
+    cb: CallbackQuery, state: FSMContext, session: AsyncSession, user: User, lang: str
+):
+    await cb.answer()
+    await _start_address(cb.message, state, session, user, lang)
+
+
+@router.callback_query(StateFilter(Checkout), F.data == "cancel_checkout")
 async def cb_cancel_checkout(cb: CallbackQuery, state: FSMContext, lang: str):
     await state.clear()
     await cb.message.answer(t("cancelled", lang), reply_markup=main_menu(lang))
@@ -376,6 +522,9 @@ async def cb_pay(
         await state.clear()
         return await cb.answer(t("cart_empty", lang), show_alert=True)
     await cb.answer()
+    _saved, new_address = await addresses.save_address(
+        session, user, data.get("address", ""), data.get("lat"), data.get("lng")
+    )
     if account is None:  # cash on delivery: seller is notified right away
         await state.clear()
         await cb.message.answer(
@@ -384,6 +533,8 @@ async def cb_pay(
         await notify_new_order(bot, session, order)
     else:  # pay first, then send the reference; seller hears about it once payment is verified
         await pay_h.send_instructions(cb.message, state, order, account, lang)
+    if new_address:
+        await cb.message.answer(t("addr_saved_note", lang))
 
 
 # ---------------- orders ----------------
