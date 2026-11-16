@@ -12,7 +12,7 @@
   "pick_category": "Choose a category:",
   "all_items": "📋 All products",
   "no_products": "No products here yet.",
-  "product_card": "<b>{title}</b>\n{details}\n{desc}\n\n💰 {price}\n📦 In stock: {stock}",
+  "product_card": "<b>{title}</b>\n{details}{desc}\n\n💰 {price}\n📦 In stock: {stock}",
   "add_to_cart": "🛒 Add to cart",
   "added": "Added to cart ✅",
   "out_of_stock": "Out of stock",
@@ -232,5 +232,7 @@
   "variant_sold_out": "sold out",
   "ask_condition": "Is it new or used?",
   "ask_brand": "Brand? Type it, or tap Skip.",
-  "product_saved_more": "✅ Product saved and live!\nTo add sizes/colors with their own price and stock, or details like model and warranty, edit it in the dashboard."
+  "product_saved_more": "✅ Product saved and live!\nTo add sizes/colors with their own price and stock, or details like model and warranty, edit it in the dashboard.",
+  "btn_more_products": "⬇️ Show more products",
+  "more_products_hint": "There are more products."
 }

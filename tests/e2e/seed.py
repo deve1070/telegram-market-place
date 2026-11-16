@@ -66,6 +66,7 @@ async def main():
                     shop_id=shop.id,
                     category_id=2,
                     title="Old radio",
+                    description="Restored 1970s valve radio. " * 15,  # long: starts folded in the list
                     price=Decimal("200"),
                     stock=1,
                 ),

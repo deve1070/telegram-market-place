@@ -43,13 +43,13 @@ async def get_shop_by_owner(session: AsyncSession, user_id: int):
 
 
 async def list_products(session: AsyncSession, shop_id: int, category_id: int | None = None,
-                        include_hidden: bool = False, limit: int = 30):
+                        include_hidden: bool = False, limit: int = 30, offset: int = 0):
     q = select(Product).where(Product.shop_id == shop_id)
     if not include_hidden:
         q = q.where(Product.status == "active")
     if category_id:
         q = q.where(Product.category_id == category_id)
-    return (await session.scalars(q.order_by(Product.id.desc()).limit(limit))).all()
+    return (await session.scalars(q.order_by(Product.id.desc()).limit(limit).offset(offset))).all()
 
 
 async def get_product(session: AsyncSession, product_id: int):

@@ -11,7 +11,7 @@
  "pick_category": "ምድብ ይምረጡ፦",
  "all_items": "📋 ሁሉም ምርቶች",
  "no_products": "እዚህ እስካሁን ምርት የለም።",
- "product_card": "<b>{title}</b>\n{details}\n{desc}\n\n💰 {price}\n📦 በክምችት፦ {stock}",
+ "product_card": "<b>{title}</b>\n{details}{desc}\n\n💰 {price}\n📦 በክምችት፦ {stock}",
  "add_to_cart": "🛒 ወደ ቅርጫት ጨምር",
  "added": "ወደ ቅርጫት ተጨምሯል ✅",
  "out_of_stock": "ተሽጦ አልቋል",
@@ -128,5 +128,7 @@
  "variant_sold_out": "ተሽጧል",
  "ask_condition": "አዲስ ነው ወይስ ያገለገለ?",
  "ask_brand": "ብራንድ? ይጻፉ ወይም ዝለል ይጫኑ።",
- "product_saved_more": "✅ ምርቱ ተመዝግቧል!\nመጠን/ቀለም በራሳቸው ዋጋና ክምችት፣ ወይም እንደ ሞዴልና ዋስትና ያሉ ዝርዝሮችን ለመጨመር በዳሽቦርዱ ያስተካክሉ።"
+ "product_saved_more": "✅ ምርቱ ተመዝግቧል!\nመጠን/ቀለም በራሳቸው ዋጋና ክምችት፣ ወይም እንደ ሞዴልና ዋስትና ያሉ ዝርዝሮችን ለመጨመር በዳሽቦርዱ ያስተካክሉ።",
+ "btn_more_products": "⬇️ ተጨማሪ ምርቶች አሳይ",
+ "more_products_hint": "ተጨማሪ ምርቶች አሉ።"
 }
