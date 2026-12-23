@@ -40,6 +40,7 @@ from app.services import (
     members,
     orders,
     plans,
+    questions,
     reviews,
     shop_profile,
 )
@@ -666,6 +667,24 @@ async def order_pay(request, session, user):
     return web.json_response({"ok": True})
 
 
+# ---------------- ask the seller ----------------
+@authed
+async def ask_seller(request, session, user):
+    """The buyer's question goes to the shop's members in Telegram; answers arrive in the buyer's bot chat."""
+    body = await _json(request)
+    p = await catalog.visible_product(session, _int(body.get("product_id"), "product_not_found"))
+    if not p:
+        raise ApiError(404, "product_not_found")
+    if await members.is_member(session, p.shop_id, user.id):
+        raise ApiError(409, "own_shop")
+    shop = await session.get(Shop, p.shop_id)
+    try:
+        await questions.buyer_writes(request.app[BOT_KEY], session, user, shop, str(body.get("text") or ""), p)
+    except questions.Refused as e:
+        raise ApiError(409 if e.code != "empty" else 400, "q_" + e.code)
+    return web.json_response({"ok": True})
+
+
 def register(app: web.Application) -> None:
     r = app.router
     r.add_get("/app", page)
@@ -680,6 +699,7 @@ def register(app: web.Application) -> None:
     r.add_get("/api/shops/{sid}/reviews", shop_reviews)
     r.add_get("/api/products/{pid}", product_detail)
     r.add_post("/api/checkout", checkout)
+    r.add_post("/api/questions", ask_seller)
     r.add_get("/api/addresses", my_addresses)
     r.add_delete("/api/addresses/{aid}", delete_address)
     r.add_get("/api/orders", my_orders)

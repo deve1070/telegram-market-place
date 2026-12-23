@@ -139,6 +139,12 @@ try {
   click($$(".pcard").find(p => /Leather shoes/.test(p.textContent)));
   await waitFor(() => /Add to cart/.test(tg.main.text), "add to cart button");
   check("product page: native main button shows price", /1,500 ETB/.test(tg.main.text) && tg.main.enabled);
+  click($("[data-act=askOpen]"));
+  await waitFor(() => $("#f-ask"), "question box");
+  $("#f-ask").value = "Do you have size 43?";
+  click($("[data-act=askSend]"));
+  await waitFor(() => [...$$(".toast")].some(x => /answer will arrive in the bot chat/.test(x.textContent)), "question sent");
+  check("product page: Ask the seller sends the question and closes the box", !$("#f-ask") && $("[data-act=askOpen]"));
   check("product page: every photo in a gallery with arrows and a 1/2 counter",
     $$(".gstrip img").length === 2 && $$("[data-act=gal]").length === 2 && $(".gcount").textContent === "1/2" &&
     /^\/api\/photos\/\d+$/.test($$(".gstrip img")[1].getAttribute("src")));

@@ -834,6 +834,14 @@
             from: "from",
             chooseOptions: "Choose options",
             productGone: "This product is no longer available.",
+            askSeller: "Ask the seller",
+            askHint: "e.g. Is it available in size 42?",
+            askSent: "Sent. The seller's answer will arrive in the bot chat.",
+            send: "Send",
+            cancelBtn: "Cancel",
+            e_q_blocked: "This shop isn't taking questions from you.",
+            e_q_too_many: "You've sent many messages to this shop. Please wait a while.",
+            e_own_shop: "This is your own shop.",
             layout: "Layout",
             since: "selling here since {d}",
             deliveredN: "{n} orders delivered",
@@ -962,6 +970,14 @@
             from: "ጀምሮ",
             chooseOptions: "አማራጭ ይምረጡ",
             productGone: "ይህ ምርት ከአሁን በኋላ የለም።",
+            askSeller: "ሻጩን ይጠይቁ",
+            askHint: "ለምሳሌ በ42 ቁጥር አለ?",
+            askSent: "ተልኳል። የሻጩ መልስ በቦቱ ቻት ይደርስዎታል።",
+            send: "ላክ",
+            cancelBtn: "ሰርዝ",
+            e_q_blocked: "ይህ ሱቅ ከእርስዎ ጥያቄ አይቀበልም።",
+            e_q_too_many: "ለዚህ ሱቅ ብዙ መልዕክቶች ልከዋል። እባክዎ ትንሽ ይጠብቁ።",
+            e_own_shop: "ይህ የራስዎ ሱቅ ነው።",
             layout: "አቀማመጥ",
             since: "ከ{d} ጀምሮ እዚህ ይሸጣል",
             deliveredN: "{n} ትዕዛዞች ደርሰዋል",
@@ -1344,6 +1360,13 @@
             )
             .join("");
         }
+        /* ask the seller: the question goes to the shop in Telegram; the answer arrives in the buyer's bot chat */
+        function askHtml() {
+          if (!S.ask)
+            return `<button class="ghost" data-act="askOpen">💬 ${t("askSeller")}</button>`;
+          return `<div class="field"><label for="f-ask">${t("askSeller")}</label><textarea id="f-ask" maxlength="1000" placeholder="${t("askHint")}"></textarea></div>
+      <div style="display:flex;gap:8px"><button class="btn alt" data-act="askSend">${t("send")}</button><button class="ghost" data-act="askClose">${t("cancelBtn")}</button></div>`;
+        }
         /* opening a product: an option with only one offered value is chosen already */
         function preselect(p) {
           S.sel = {};
@@ -1449,6 +1472,7 @@
       <p class="muted small">${out ? t("soldOut") : `${stock} ${t("inStock")}`}${shop ? `, ${esc(shop.name)}` : ""}</p>
       ${optionsHtml(p)}
       ${p.description ? `<p>${esc(p.description)}</p>` : ""}
+      <div id="askbox">${askHtml()}</div>
       ${specs.length ? `<h2>${t("details")}</h2><table class="specs">${specs.map(([k, val]) => `<tr><td>${esc(k)}</td><td>${esc(val)}</td></tr>`).join("")}</table>` : ""}
       ${v && !out ? `<div class="stepper" role="group"><button data-act="pqty" data-d="-1" aria-label="−">−</button><span>${S.qty}</span><button data-act="pqty" data-d="1" aria-label="+">+</button></div>` : ""}</div>`;
           },
@@ -1994,6 +2018,7 @@
           product: (el) => {
             S.product = S.products.find((p) => p.id === Number(el.dataset.id));
             S.qty = 1;
+            S.ask = false;
             preselect(S.product);
             go("product");
           },
@@ -2015,6 +2040,32 @@
             const p = S.products.find((x) => x.id === Number(el.dataset.id));
             const v = p && p.variants.find((x) => x.stock > 0);
             if (v && (await addToCart(p, v, 1))) draw();
+          },
+          askOpen: () => {
+            S.ask = true;
+            setHtml("askbox", askHtml());
+            const f = document.getElementById("f-ask");
+            if (f) f.focus();
+          },
+          askClose: () => {
+            S.ask = false;
+            setHtml("askbox", askHtml());
+          },
+          askSend: async () => {
+            const f = document.getElementById("f-ask"),
+              text = f ? f.value.trim() : "";
+            if (!text) return;
+            try {
+              await api("/api/questions", {
+                method: "POST",
+                body: { product_id: S.product.id, text },
+              });
+            } catch (e) {
+              return fail(e);
+            }
+            S.ask = false;
+            setHtml("askbox", askHtml());
+            toast(t("askSent"));
           },
           pick: (el) => {
             const name = el.dataset.o;

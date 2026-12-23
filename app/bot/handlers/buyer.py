@@ -203,6 +203,7 @@ def _product_kb(p, idx: int, lang: str):
         b.row(InlineKeyboardButton(text=t("btn_choose_options", lang), callback_data=f"opts:{p.id}"))
     elif ready:  # no options: the product's only variant
         b.row(InlineKeyboardButton(text=t("add_to_cart", lang), callback_data=f"addv:{ready[0].id}"))
+    b.row(InlineKeyboardButton(text=t("q_btn_ask", lang), callback_data=f"ask:{p.id}"))
     return b.as_markup()
 
 

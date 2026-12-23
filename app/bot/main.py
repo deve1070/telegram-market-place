@@ -18,6 +18,7 @@ from app.bot.handlers import (
     delivery,
     payments,
     plans,
+    questions,
     reports,
     reviews,
     seller,
@@ -142,6 +143,7 @@ def build_dispatcher(storage=None) -> Dispatcher:
         plans.router,
         reviews.router,
         reports.router,
+        questions.router,
         buyer.router,
     )
     dp.errors.register(on_error)

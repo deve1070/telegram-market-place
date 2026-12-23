@@ -124,6 +124,34 @@ class ChannelPost(Base):
     )
 
 
+class Thread(Base):
+    """A buyer's conversation with one shop through the bot ("Ask the seller"). One per buyer and shop; it remembers
+    the product asked about last. Neither side sees the other's phone or username."""
+
+    __tablename__ = "threads"
+    __table_args__ = (UniqueConstraint("shop_id", "buyer_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
+    buyer_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    product_id: Mapped[int | None] = mapped_column(ForeignKey("products.id"), default=None)
+    blocked: Mapped[bool] = mapped_column(default=False)  # the shop stopped this buyer's questions
+    last_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
+    )
+
+
+class ThreadMessage(Base):
+    __tablename__ = "thread_messages"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    thread_id: Mapped[int] = mapped_column(ForeignKey("threads.id"), index=True)
+    from_shop: Mapped[bool]  # False = the buyer wrote it
+    sender_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    text: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
+    )
+
+
 class Category(Base):
     __tablename__ = "categories"
     id: Mapped[int] = mapped_column(primary_key=True)
