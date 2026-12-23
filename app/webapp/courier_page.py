@@ -9,7 +9,7 @@ from app.core.db import session_factory
 from app.core.utils import esc, etb
 from app.i18n import t
 from app.models import Shop, User
-from app.services import courier, orders
+from app.services import courier, members, orders
 from app.webapp.keys import BOT_KEY
 
 PAGE = """<!doctype html><html lang="{lang}"><head><meta charset="utf-8">
@@ -51,6 +51,11 @@ async def show(request: web.Request) -> web.Response:
     collect = (t("courier_collect", lang, amount=etb(o.total)) if o.payment_method == "cod" and o.payment_status != "paid"
                else t("courier_paid", lang))
     phone = esc(o.phone)
+    refuse = ""
+    if orders.can_refuse(o):  # cash on delivery and the buyer turned it down: the courier brings it back
+        refuse = (f'<form method="post" action="/c/{esc(request.match_info["token"])}/refused" '
+                  f'data-ask="{esc(t("courier_refused_ask", lang))}" onsubmit="return confirm(this.dataset.ask)">'
+                  f'<button class="alt" type="submit">{esc(t("courier_refused", lang))}</button></form>')
     map_link = (f'<a class="btn alt" href="https://www.google.com/maps?q={o.lat},{o.lng}" target="_blank" '
                 f'rel="noopener">{esc(t("courier_map", lang))}</a>') if o.lat is not None else ""
     body = f"""<h1>{esc(shop.name)}</h1><div class="muted">{esc(t('courier_order', lang, code=o.code))}</div>
@@ -59,7 +64,7 @@ async def show(request: web.Request) -> web.Response:
 {f'<div class="muted">{esc(o.delivery_zone)}</div>' if o.delivery_zone else ''}{map_link}
 <a class="btn alt" href="tel:{phone}">{esc(t('courier_call', lang))} {phone}</a></div>
 <div class="box"><b>{esc(t('courier_items', lang))}</b><ul>{lines}</ul></div>
-<form method="post"><button class="main" type="submit">{esc(t('courier_mark_delivered', lang))}</button></form>"""
+<form method="post"><button class="main" type="submit">{esc(t('courier_mark_delivered', lang))}</button></form>{refuse}"""
     return _page(lang, shop.name, body)
 
 
@@ -84,6 +89,27 @@ async def delivered(request: web.Request) -> web.Response:
     return _page(lang, shop.name, body)
 
 
+async def refused(request: web.Request) -> web.Response:
+    bot = request.app[BOT_KEY]
+    async with session_factory() as s:
+        o = await courier.order_for(s, request.match_info["token"])
+        if o is None:
+            return _gone()
+        lang, shop = await _lang(s, o)
+        if not await courier.mark_refused(s, o):
+            return _gone()
+        await s.commit()
+        await notify_buyer_status(bot, s, o)
+
+        async def send(chat_id: int, member_lang: str):
+            await bot.send_message(chat_id, t("refused_by_courier", member_lang, code=o.code))
+
+        await members.notify(bot, s, o.shop_id, send)
+    body = f"<h1>↩️ {esc(t('courier_refused_done', lang, code=o.code))}</h1><p class='muted'>{esc(shop.name)}</p>"
+    return _page(lang, shop.name, body)
+
+
 def register(app: web.Application) -> None:
     app.router.add_get("/c/{token}", show)
     app.router.add_post("/c/{token}", delivered)
+    app.router.add_post("/c/{token}/refused", refused)

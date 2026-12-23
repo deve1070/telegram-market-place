@@ -39,9 +39,11 @@ async def notify_buyer_status(bot: Bot, session: AsyncSession, order: Order) -> 
     """Tell the buyer their order moved to its current status (shared by the chat and the seller dashboard)."""
     buyer = await session.get(User, order.buyer_id)
     lang = buyer.language or "en"
+    text = t("order_update", lang, code=order.code, status=t(f"status_{order.status}", lang))
+    if order.status == "refused":
+        text += "\n\n" + t("refused_buyer_note", lang)
     try:
-        await bot.send_message(buyer.telegram_id, t("order_update", lang, code=order.code, status=t(f"status_{order.status}", lang)),
-                               reply_markup=buyer_order_kb(order, lang))
+        await bot.send_message(buyer.telegram_id, text, reply_markup=buyer_order_kb(order, lang))
     except Exception:
         log.warning("could not notify buyer %s about order %s", buyer.telegram_id, order.code, exc_info=True)
 

@@ -367,5 +367,18 @@
  "btn_refer": "🤝 Gurgurtaa affeeri",
  "referral_info": "🤝 <b>Gurgurtoota biroo affeeri</b>\nGeessituu kana qoodi. Gurgurtaan kan bane suuqii galmeessee karoora jalqabaa yeroo kaffalu, guyyaa {days} bilisa argatta (karoora keetti dabalama, ykn Bilisa irra yoo jirte Basic).\n{link}",
  "referral_welcome": "👋 {shop} si affeereera. Suuqii kee banuuf 🏪 Gurguri / Suuqii koo tuqi.",
- "referral_rewarded": "🎁 {shop}, gurgurtaan ati affeerte karoora kaffaleera. Guyyaa {days} dabalataa argatteetta: {plan} hanga {date}."
+ "referral_rewarded": "🎁 {shop}, gurgurtaan ati affeerte karoora kaffaleera. Guyyaa {days} dabalataa argatteetta: {plan} hanga {date}.",
+ "status_refused": "↩️ Yeroo geessamu didame",
+ "refused_buyer_note": "Suuqiin ajajni yeroo ga'u kaffalamu kun akka didame galmeesseera. Amma booda suuqiin kun geejjiba dura akka kaffaltu si gaafata.",
+ "cod_blocked": "💡 Ajajni duraan yeroo ga'u kaffalamu waan didameef, suuqiin kun geejjiba dura akka kaffaltu si gaafata.",
+ "btn_refused": "🚫 Bitaan dide",
+ "btn_refused_yes": "Eeyyee, bitaan dide",
+ "refused_confirm": "Ajaja {code}: bitaan dideera moo deebii hin kennine? Kuusaan ni deebi'a, bitaan kunis suuqii kee keessatti dura kaffaluu qaba. Booda yeroo ga'u kaffaluu irra deebiin hayyamuu dandeessa.",
+ "btn_allow_cod": "✅ Yeroo ga'u kaffaluu irra deebi'ii hayyami",
+ "cod_allowed": "Bitaan kun irra deebi'ee yeroo ga'u kaffaluu danda'a.",
+ "cod_already_allowed": "Bitaan kun duraanuu yeroo ga'u kaffaluu danda'a.",
+ "courier_refused": "🚫 Bitaan dide / deebii hin kennine",
+ "courier_refused_ask": "Bitaan ajaja dideera moo deebii hin kennine? Meeshaalee gara suuqiitti deebisuu qabda.",
+ "courier_refused_done": "Ajajni {code} akka didametti galmaa'eera. Maaloo meeshaalee gara suuqiitti deebisi.",
+ "refused_by_courier": "↩️ Ergamaan ajaja {code} akka bitaan didetti galmeesseera. Meeshaaleen deebi'aa jiru, kuusaanis suuqii keetti deebi'eera."
 }

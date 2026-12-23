@@ -384,6 +384,41 @@ async def cb_order_status(cb: CallbackQuery, session: AsyncSession, user: User, 
     await notify_buyer_status(bot, session, o)
 
 
+@router.callback_query(F.data.startswith("orefuse:"))
+async def cb_order_refused(cb: CallbackQuery, session: AsyncSession, user: User, lang: str):
+    """First tap: ask, because the buyer will have to pay first in this shop from now on."""
+    o = await orders.get_order(session, int(cb.data.split(":")[1]))
+    shop = await _my_active_shop(session, user)
+    if not (o and shop and o.shop_id == shop.id and orders.can_refuse(o)):
+        return await cb.answer()
+    b = InlineKeyboardBuilder()
+    b.button(text=t("btn_refused_yes", lang), callback_data=f"orefuse!:{o.id}")
+    await cb.message.answer(t("refused_confirm", lang, code=o.code), reply_markup=b.as_markup())
+    await cb.answer()
+
+
+@router.callback_query(F.data.startswith("orefuse!:"))
+async def cb_order_refused_yes(cb: CallbackQuery, session: AsyncSession, user: User, lang: str, bot: Bot):
+    o = await orders.get_order(session, int(cb.data.split(":")[1]))
+    shop = await _my_active_shop(session, user)
+    if not (o and shop and o.shop_id == shop.id) or not await orders.mark_refused(session, o):
+        return await cb.answer()
+    items = await orders.get_items(session, o.id)
+    await cb.message.edit_text(order_text(o, items, lang), reply_markup=seller_order_kb(o, lang))
+    await cb.answer()
+    await notify_buyer_status(bot, session, o)
+
+
+@router.callback_query(F.data.startswith("codok:"))
+async def cb_allow_cod(cb: CallbackQuery, session: AsyncSession, user: User, lang: str):
+    o = await orders.get_order(session, int(cb.data.split(":")[1]))
+    shop = await _my_active_shop(session, user)
+    if not (o and shop and o.shop_id == shop.id):
+        return await cb.answer()
+    lifted = await orders.allow_cod(session, shop.id, o.buyer_id)
+    await cb.answer(t("cod_allowed" if lifted else "cod_already_allowed", lang), show_alert=True)
+
+
 def _products_view(products, lang: str):
     b = InlineKeyboardBuilder()
     for p in products:

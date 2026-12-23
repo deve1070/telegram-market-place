@@ -200,6 +200,21 @@ class StockAlert(Base):
     )
 
 
+class CodBlock(Base):
+    """A buyer refused a cash-on-delivery order from this shop: until the shop removes this row, that buyer must pay
+    first there. It applies only in the shop that recorded it."""
+
+    __tablename__ = "cod_blocks"
+    __table_args__ = (UniqueConstraint("shop_id", "buyer_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"))
+    buyer_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"))  # the refused order
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
+    )
+
+
 class Category(Base):
     __tablename__ = "categories"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -341,7 +356,7 @@ class Order(Base):
     delivery_zone: Mapped[str | None] = mapped_column(
         String(60), default=None
     )  # snapshot of the zone name
-    status: Mapped[str] = mapped_column(String(16), default="placed")
+    status: Mapped[str] = mapped_column(String(16), default="placed")  # awaiting_payment|placed|accepted|packed|shipped|delivered|cancelled|refused
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
     )  # naive UTC

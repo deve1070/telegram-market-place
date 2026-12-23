@@ -237,6 +237,7 @@ async def order_json(session: AsyncSession, o: Order) -> dict:
         ],
         "next_status": orders.NEXT_STATUS.get(o.status),
         "can_cancel": o.status in orders.CANCELLABLE and o.status != "awaiting_payment",
+        "can_refuse": o.status == "shipped" and orders.can_refuse(o),
         "pending_payment": pending,
     }
 
@@ -327,7 +328,7 @@ FILTERS = {
     "todo": lambda: Order.status.in_(["placed", "accepted", "packed"]),
     "shipped": lambda: Order.status == "shipped",
     "payment": lambda: Order.payment_status == "review",
-    "done": lambda: Order.status.in_(["delivered", "cancelled"]),
+    "done": lambda: Order.status.in_(["delivered", "cancelled", "refused"]),
     "all": lambda: Order.id > 0,
 }
 
@@ -377,6 +378,25 @@ async def order_status(request, session, user, shop):
     await session.commit()
     await notify_buyer_status(request.app[BOT_KEY], session, o)
     return web.json_response({"ok": True, "order": await order_json(session, o)})
+
+
+@seller
+async def order_refused(request, session, user, shop):
+    """The courier came back with a cash-on-delivery order: stock back, and the buyer pays first here from now on."""
+    o = await _my_order(session, shop, request.match_info["oid"])
+    if not await orders.mark_refused(session, o):
+        raise ApiError(409, "bad_state")
+    await session.commit()
+    await notify_buyer_status(request.app[BOT_KEY], session, o)
+    return web.json_response({"ok": True, "order": await order_json(session, o)})
+
+
+@seller
+async def order_allow_cod(request, session, user, shop):
+    o = await _my_order(session, shop, request.match_info["oid"])
+    lifted = await orders.allow_cod(session, shop.id, o.buyer_id)
+    await session.commit()
+    return web.json_response({"ok": True, "lifted": lifted})
 
 
 async def _my_payment(
@@ -926,6 +946,8 @@ def register(app: web.Application) -> None:
     r.add_get("/api/seller/overview", overview)
     r.add_get("/api/seller/orders", list_orders)
     r.add_post("/api/seller/orders/{oid}/status", order_status)
+    r.add_post("/api/seller/orders/{oid}/refused", order_refused)
+    r.add_post("/api/seller/orders/{oid}/allow-cod", order_allow_cod)
     r.add_post("/api/seller/payments/{pid}/decide", payment_decide)
     r.add_get("/api/seller/payments/{pid}/screenshot", payment_screenshot)
     r.add_get("/api/seller/products", list_products)

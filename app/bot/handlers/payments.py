@@ -36,9 +36,10 @@ class AddAcct(StatesGroup):
 
 
 # =============== buyer: choose method / instructions ===============
-async def methods_kb(session: AsyncSession, shop: Shop, lang: str):
+async def methods_kb(session: AsyncSession, shop: Shop, buyer_id: int, lang: str):
+    """The ways this buyer can pay this shop. Cash on delivery is left out for a buyer who refused an order here."""
     b = InlineKeyboardBuilder()
-    if shop.accept_cod:
+    if shop.accept_cod and not await orders.cod_blocked(session, shop.id, buyer_id):
         b.button(text=t("pay_cod", lang), callback_data="pay:cod")
     for a in await pay.list_accounts(session, shop.id):
         b.button(text=f"💳 {pay.account_label(a)}", callback_data=f"pay:{a.id}")

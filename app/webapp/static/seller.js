@@ -59,7 +59,14 @@ Object.assign(TXT.en, {
   brand: "Brand", condition: "Condition", priceStock: "Price and stock", sku: "Code (optional)", available: "Available",
   hasOptions: "This product comes in options (e.g. sizes or colors)", optName: "Option name, e.g. Size", optValues: "Values separated by commas, e.g. S, M, L",
   addOption: "Add option", removeOption: "Remove option", variantsHint: "One row per combination, each with its own price and stock. Untick the ones you don't have.",
-  detailsTitle: "Details", detailsHint: "Shown to buyers as a table. Leave a value empty to skip it.", addDetail: "Add detail", detailName: "Name", detailValue: "Value"
+  detailsTitle: "Details", detailsHint: "Shown to buyers as a table. Leave a value empty to skip it.", addDetail: "Add detail", detailName: "Name", detailValue: "Value",
+  "sst_refused": "Refused",
+  "refusedBtn": "Buyer refused it",
+  "refusedAsk": "Did the buyer refuse the order or not answer? The stock goes back, and this buyer will have to pay first in your shop.",
+  "refusedNote": "This buyer now has to pay first in your shop.",
+  "allowCod": "Allow cash on delivery again",
+  "codAllowed": "This buyer can pay on delivery again.",
+  "codAlreadyAllowed": "This buyer can already pay on delivery.",
 });
 Object.assign(TXT.am, {
   sOverview: "አጠቃላይ", sOrders: "ትዕዛዞች", sProducts: "ምርቶች", sSettings: "ቅንብር", newOrders: "አዲስ ትዕዛዞች", toConfirm: "የሚረጋገጡ ክፍያዎች", ordersToday: "የዛሬ ትዕዛዞች", sales30: "የ30 ቀን ሽያጭ",
@@ -89,7 +96,14 @@ Object.assign(TXT.am, {
   hasOptions: "ይህ ምርት አማራጮች አሉት (ለምሳሌ መጠን ወይም ቀለም)", optName: "የአማራጭ ስም፣ ለምሳሌ መጠን", optValues: "እሴቶች በኮማ ተለያይተው፣ ለምሳሌ S, M, L",
   addOption: "አማራጭ ጨምር", removeOption: "አማራጭ አስወግድ", variantsHint: "ለእያንዳንዱ ጥምረት አንድ ረድፍ፣ በራሱ ዋጋና ክምችት። የሌሉዎትን ምልክት ያንሱ።",
   detailsTitle: "ዝርዝር", detailsHint: "ለገዢዎች በሰንጠረዥ ይታያል። ባዶ የተተወ አይታይም።", addDetail: "ዝርዝር ጨምር", detailName: "ስም", detailValue: "እሴት",
-  addPhotos: "ፎቶ ጨምር", photosHint: "እስከ {n} ፎቶ። የመጀመሪያው ዋና ፎቶ ነው።", makeCover: "ዋና ፎቶ አድርግ", removePhoto: "ፎቶ አስወግድ", tooManyPhotos: "አንድ ምርት ከ{n} በላይ ፎቶ ሊኖረው አይችልም።"
+  addPhotos: "ፎቶ ጨምር", photosHint: "እስከ {n} ፎቶ። የመጀመሪያው ዋና ፎቶ ነው።", makeCover: "ዋና ፎቶ አድርግ", removePhoto: "ፎቶ አስወግድ", tooManyPhotos: "አንድ ምርት ከ{n} በላይ ፎቶ ሊኖረው አይችልም።",
+  "sst_refused": "አልተቀበለም",
+  "refusedBtn": "ገዢው አልተቀበለም",
+  "refusedAsk": "ገዢው ትዕዛዙን አልተቀበለም ወይም አልመለሰም? ክምችቱ ይመለሳል፣ ይህ ገዢም በሱቅዎ መጀመሪያ መክፈል ይኖርበታል።",
+  "refusedNote": "ይህ ገዢ አሁን በሱቅዎ መጀመሪያ መክፈል አለበት።",
+  "allowCod": "ሲደርስ ክፍያን እንደገና ፍቀድ",
+  "codAllowed": "ይህ ገዢ እንደገና ሲደርስ መክፈል ይችላል።",
+  "codAlreadyAllowed": "ይህ ገዢ አስቀድሞ ሲደርስ መክፈል ይችላል።",
 });
 // Afaan Oromoo and Tigrinya: drafts that need review by a native speaker (see app/i18n.py)
 Object.assign(TXT.om, {
@@ -304,6 +318,13 @@ Object.assign(TXT.om, {
   "addDetail": "Bal'ina dabali",
   "detailName": "Maqaa",
   "detailValue": "Gatii",
+  "sst_refused": "Didame",
+  "refusedBtn": "Bitaan dide",
+  "refusedAsk": "Bitaan ajaja dideera moo deebii hin kennine? Kuusaan ni deebi'a, bitaan kunis suuqii kee keessatti dura kaffaluu qaba.",
+  "refusedNote": "Bitaan kun amma suuqii kee keessatti dura kaffaluu qaba.",
+  "allowCod": "Yeroo ga'u kaffaluu irra deebi'ii hayyami",
+  "codAllowed": "Bitaan kun irra deebi'ee yeroo ga'u kaffaluu danda'a.",
+  "codAlreadyAllowed": "Bitaan kun duraanuu yeroo ga'u kaffaluu danda'a.",
 });
 Object.assign(TXT.ti, {
   "sOverview": "ሓፈሻዊ",
@@ -517,6 +538,13 @@ Object.assign(TXT.ti, {
   "addDetail": "ዝርዝር ወስኽ",
   "detailName": "ሽም",
   "detailValue": "ዋጋ",
+  "sst_refused": "ተነጺጉ",
+  "refusedBtn": "ዓዳጊ ነጺጉዎ",
+  "refusedAsk": "ዓዳጊ ትእዛዝ ነጺጉ ድዩ ወይስ ኣይመለሰን? መኽዘን ይምለስ፣ እዚ ዓዳጊ ድማ ኣብ ድኳንኩም መጀመርታ ክኸፍል ኣለዎ።",
+  "refusedNote": "እዚ ዓዳጊ ሕጂ ኣብ ድኳንኩም መጀመርታ ክኸፍል ኣለዎ።",
+  "allowCod": "ምስ በጽሐ ክፍሊት እንደገና ፍቐድ",
+  "codAllowed": "እዚ ዓዳጊ እንደገና ምስ በጽሐ ክኸፍል ይኽእል።",
+  "codAlreadyAllowed": "እዚ ዓዳጊ ድሮ ምስ በጽሐ ክኸፍል ይኽእል።",
 });
 Object.assign(TXT.am, {
   "toPack": "የሚጠቀለሉ",
@@ -614,7 +642,7 @@ Object.assign(TXT.am, {
   "s_links": "ሊንኮቹን ያረጋግጡ፦ በዚያ ገጽ ያለዎትን የተጠቃሚ ስም (ለምሳሌ @my_shop)፣ ወይም ወደ ገጽዎ ያለውን ሊንክ ይስጡ።",
   "s_attributes": "አንድ ምርት ቢበዛ 20 ዝርዝሮች ሊኖሩት ይችላሉ።",
 });
-const STATUS_COLOR = { placed: "var(--clay)", shipped: "var(--saffron)", delivered: "var(--leaf)" };
+const STATUS_COLOR = { placed: "var(--clay)", shipped: "var(--saffron)", delivered: "var(--leaf)", refused: "var(--clay)" };
 const serr = e => { const k = "s_" + (e && e.message); const known = (TXT[X.lang] && TXT[X.lang][k]) || TXT.en[k]; return known ? t(k) : t("e_generic"); };
 const fail2 = e => { if (e && e.status === 401) return fail(e); toast(serr(e)); };
 
@@ -732,6 +760,8 @@ function orderCard(o) {
   const next = o.next_status ? `<button class="btn" data-act="sNext" data-id="${o.id}" data-s="${o.next_status}">${t("do_" + o.next_status)}</button>` : "";
   const cancel = o.can_cancel ? `<button class="btn danger" data-act="sCancel" data-id="${o.id}">${t("cancel")}</button>` : "";
   const courierBtn = ["accepted", "packed", "shipped"].includes(o.status) ? `<button class="btn alt" data-act="sCourier" data-id="${o.id}">🛵 ${t("courierLink")}</button>` : "";
+  const refuse = o.can_refuse ? `<button class="btn danger" data-act="sRefused" data-id="${o.id}">${t("refusedBtn")}</button>` : "";
+  const allowCod = o.status === "refused" ? `<p class="muted small" style="margin:0">${t("refusedNote")}</p><button class="btn alt" data-act="sAllowCod" data-id="${o.id}">${t("allowCod")}</button>` : "";
   return `<div class="order"><div class="band awning" ${awn(o.id)}></div><div class="in">
     <div class="top"><b>#${esc(o.code)}</b><span class="status" style="color:${STATUS_COLOR[o.status] || "inherit"}">${t("sst_" + o.status)}</span></div>
     <div class="muted small">${when(o.created_at)}</div>
@@ -739,7 +769,7 @@ function orderCard(o) {
     <div class="price">${money(o.total)}</div><div class="small muted">${o.delivery_zone ? esc(o.delivery_zone) + ", " : ""}${esc(o.payment_label || t("cod"))}${payState ? ", " + payState : ""}</div>
     <div style="margin-top:10px"><div>${esc(o.buyer)}</div><div class="small">${esc(o.address)}</div>
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><a class="ghost small" style="text-decoration:none;color:inherit" href="tel:${phone}">${t("call")} ${phone}</a>${loc}</div></div>
-    ${pp}<div style="display:grid;gap:8px;margin-top:12px">${next}${courierBtn}${cancel}</div></div></div>`;
+    ${pp}<div style="display:grid;gap:8px;margin-top:12px">${next}${courierBtn}${cancel}${refuse}${allowCod}</div></div></div>`;
 }
 
 function productList() {
@@ -1024,6 +1054,14 @@ Object.assign(A, {
     try { await api(`/api/seller/products/${T.edit.id}/post`, { method: "POST", body: {} }); buzz(); toast(t("posted")); } catch (e) { fail2(e); }
   },
   sUnlink: async () => { if (!(await ask(t("channelUnlinkAsk")))) return; try { applySettings(await api("/api/seller/channel", { method: "DELETE" })); draw(); } catch (e) { fail2(e); } },
+  sRefused: async el => {
+    if (!(await ask(t("refusedAsk")))) return;
+    try { await api(`/api/seller/orders/${el.dataset.id}/refused`, { method: "POST", body: {} }); } catch (e) { fail2(e); }
+    await afterOrderChange();
+  },
+  sAllowCod: async el => {
+    try { const r = await api(`/api/seller/orders/${el.dataset.id}/allow-cod`, { method: "POST", body: {} }); toast(t(r.lifted ? "codAllowed" : "codAlreadyAllowed")); } catch (e) { fail2(e); }
+  },
   sCourier: async el => {
     try {
       const r = await api(`/api/seller/orders/${el.dataset.id}/courier`, { method: "POST", body: {} });

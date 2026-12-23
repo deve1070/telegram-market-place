@@ -371,6 +371,7 @@ async def shop_detail(request, session, user):
         )
     ).all()
     accounts = await pay_svc.list_accounts(session, shop.id)
+    cod_blocked = await orders.cod_blocked(session, shop.id, user.id)
     return web.json_response(
         {
             "shop": shop_json(shop, featured),
@@ -385,7 +386,9 @@ async def shop_detail(request, session, user):
             "free_delivery_over": float(shop.free_delivery_over) if shop.free_delivery_over is not None else None,
             "by_distance": distance.enabled(shop),  # a buyer pin is then priced by distance, without a zone
             "methods": {
-                "cod": shop.accept_cod,
+                # a buyer who refused a cash-on-delivery order here must pay first in this shop
+                "cod": shop.accept_cod and not cod_blocked,
+                "cod_blocked": shop.accept_cod and cod_blocked,
                 "accounts": [
                     {"id": a.id, "label": pay_svc.account_label(a)} for a in accounts
                 ],
@@ -494,10 +497,7 @@ async def checkout(request, session, user):
 
     method = body.get("method")
     account = None
-    if method == "cod":
-        if not shop.accept_cod:
-            raise ApiError(400, "method")
-    else:
+    if method != "cod":
         account = await session.get(ShopPaymentAccount, _int(method, "method"))
         if not account or account.shop_id != shop.id or not account.active:
             raise ApiError(400, "method")
@@ -530,6 +530,8 @@ async def checkout(request, session, user):
         raise ApiError(409, "stock", product=str(e))
     except orders.BadPaymentMethod:
         raise ApiError(400, "method")
+    except orders.CodNotAllowed:
+        raise ApiError(409, "cod_blocked")
     except orders.BadDeliveryZone:
         raise ApiError(400, "zone")
     except orders.ShopUnavailable:
@@ -627,9 +629,7 @@ async def order_received(request, session, user):
     o = await _my_order(session, user, request.match_info["oid"])
     if o.status != "shipped":
         raise ApiError(409, "bad_state")
-    await orders.set_status(session, o, "delivered")
-    if o.payment_method == "cod":
-        o.payment_status = "paid"
+    await orders.mark_delivered(session, o)
     await session.commit()
     await notify_shop_delivered(request.app[BOT_KEY], session, o)
     return web.json_response({"ok": True})

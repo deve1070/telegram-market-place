@@ -2,11 +2,13 @@ import secrets
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.models import (
+    CodBlock,
     DeliveryZone,
     Order,
     OrderItem,
@@ -20,6 +22,8 @@ from app.services import cart, discounts, distance
 # seller-driven transitions; buyer confirms "delivered"
 NEXT_STATUS = {"placed": "accepted", "accepted": "packed", "packed": "shipped"}
 CANCELLABLE = {"awaiting_payment", "placed", "accepted"}
+# a cash-on-delivery order the buyer can refuse at the door: it may already be with a courier
+REFUSABLE = {"accepted", "packed", "shipped"}
 
 
 class OutOfStock(ValueError):
@@ -28,6 +32,10 @@ class OutOfStock(ValueError):
 
 class BadPaymentMethod(ValueError):
     pass
+
+
+class CodNotAllowed(ValueError):
+    """The buyer refused a cash-on-delivery order from this shop before: they must pay first here."""
 
 
 class BadDeliveryZone(ValueError):
@@ -95,6 +103,11 @@ async def place_order(
         raise ShopUnavailable()
     if account is not None and (account.shop_id != shop_id or not account.active):
         raise BadPaymentMethod()
+    if account is None:  # cash on delivery
+        if not shop.accept_cod:
+            raise BadPaymentMethod()
+        if await cod_blocked(session, shop_id, user.id):
+            raise CodNotAllowed()
     try:  # a buyer pin and a shop with distance pricing: the fee comes from the distance, no zone needed
         by_distance = distance.quote(shop, lat, lng)
     except distance.TooFar as e:
@@ -206,11 +219,58 @@ async def list_shop_orders(session: AsyncSession, shop_id: int, limit: int = 15)
     ).all()
 
 
+async def _give_back(session: AsyncSession, order: Order) -> None:
+    """The order won't happen: its stock goes back and its discount code's use is returned."""
+    for it in await get_items(session, order.id):
+        v = await session.get(ProductVariant, it.variant_id)
+        v.stock += it.qty  # variants are never deleted, so the one the stock came from still exists
+    if order.discount_code:
+        await discounts.release(session, order.shop_id, order.discount_code)
+
+
 async def set_status(session: AsyncSession, order: Order, status: str) -> None:
     if status == "cancelled" and order.status in CANCELLABLE:
-        for it in await get_items(session, order.id):  # restock
-            v = await session.get(ProductVariant, it.variant_id)
-            v.stock += it.qty  # variants are never deleted, so the one the stock came from still exists
-        if order.discount_code:
-            await discounts.release(session, order.shop_id, order.discount_code)
+        await _give_back(session, order)
     order.status = status
+
+
+async def mark_delivered(session: AsyncSession, order: Order) -> None:
+    """The buyer has the order (they confirmed it, or the courier did). Cash on delivery counts as paid."""
+    order.status = "delivered"
+    if order.payment_method == "cod":
+        order.payment_status = "paid"
+
+
+def can_refuse(order: Order) -> bool:
+    return order.payment_method == "cod" and order.payment_status != "paid" and order.status in REFUSABLE
+
+
+async def mark_refused(session: AsyncSession, order: Order) -> bool:
+    """The buyer refused a cash-on-delivery order at the door. The goods come back with the courier, so the stock
+    goes back, and the buyer must pay first in this shop until the shop allows cash on delivery again.
+    False if the order can't be refused (not cash on delivery, already paid, or not out for delivery)."""
+    if not can_refuse(order):
+        return False
+    await _give_back(session, order)
+    order.status = "refused"
+    await session.execute(
+        pg_insert(CodBlock)
+        .values(shop_id=order.shop_id, buyer_id=order.buyer_id, order_id=order.id, created_at=utcnow())
+        .on_conflict_do_nothing(index_elements=["shop_id", "buyer_id"])
+    )
+    return True
+
+
+async def cod_blocked(session: AsyncSession, shop_id: int, buyer_id: int) -> bool:
+    return bool(await session.scalar(
+        select(CodBlock.id).where(CodBlock.shop_id == shop_id, CodBlock.buyer_id == buyer_id)))
+
+
+async def allow_cod(session: AsyncSession, shop_id: int, buyer_id: int) -> bool:
+    """The shop lifts a buyer's block. False if there was none."""
+    res = await session.execute(delete(CodBlock).where(CodBlock.shop_id == shop_id, CodBlock.buyer_id == buyer_id))
+    return res.rowcount > 0
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)

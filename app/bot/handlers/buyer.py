@@ -585,7 +585,9 @@ async def _confirm(
     if shop.free_delivery_over is not None and fee:
         delivery_line += t("free_delivery_from", lang, amount=etb(shop.free_delivery_over)) + "\n"
     await state.set_state(Checkout.confirm)
-    kb = await pay_h.methods_kb(session, shop, lang)
+    kb = await pay_h.methods_kb(session, shop, user.id, lang)
+    if shop.accept_cod and await orders.cod_blocked(session, shop.id, user.id):
+        delivery_line += t("cod_blocked", lang) + "\n"
     kb.inline_keyboard.insert(
         len(kb.inline_keyboard) - 1,
         [
@@ -721,6 +723,8 @@ async def cb_pay(
         return await cb.answer(f"{e}: {t('out_of_stock', lang)}", show_alert=True)
     except orders.BadPaymentMethod:
         return await cb.answer(t("no_methods", lang), show_alert=True)
+    except orders.CodNotAllowed:
+        return await cb.answer(t("cod_blocked", lang), show_alert=True)
     except orders.ShopUnavailable:
         await state.clear()
         await cart.clear(session, user.id)
@@ -766,9 +770,7 @@ async def cb_received(
     o = await orders.get_order(session, int(cb.data.split(":")[1]))
     if not o or o.buyer_id != user.id or o.status != "shipped":
         return await cb.answer()
-    await orders.set_status(session, o, "delivered")
-    if o.payment_method == "cod":
-        o.payment_status = "paid"  # cash collected
+    await orders.mark_delivered(session, o)
     await cb.message.edit_text(t("received_thanks", lang))
     await cb.message.answer(
         t("rate_prompt", lang), reply_markup=reviews_h.rating_kb(o.id)

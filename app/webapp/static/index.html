@@ -967,6 +967,8 @@
               "The server sent an unexpected answer. If you test through a free tunnel, open its address once in a browser and tap through the warning page.",
             e_http_502: "The shop server is not reachable right now.",
             e_http_500: "The shop server had a problem. Try again in a moment.",
+            "st_refused": "Refused at delivery",
+            "e_cod_blocked": "This shop asks you to pay before delivery, because an earlier cash-on-delivery order was refused.",
           },
           am: {
             shops: "ሱቆች",
@@ -1075,6 +1077,8 @@
             st_cancelled: "ተሰርዟል",
             payReview: "ሻጩ ክፍያዎን እያረጋገጠ ነው",
             myShop: "ሱቄ",
+            "st_refused": "ሲደርስ አልተቀበለም",
+            "e_cod_blocked": "ቀደም ሲል ሲደርስ የሚከፈል ትዕዛዝ ስላልተቀበሉ ይህ ሱቅ ከመላኪያ በፊት እንዲከፍሉ ይጠይቃል።",
           },
         };
         /* Afaan Oromoo and Tigrinya are drafts written without a native speaker: have them reviewed before
@@ -1217,6 +1221,8 @@
           "e_bad_response": "Sarvarichi deebii hin eegamne erge. Tunnel bilisaa irraa yoo qorattu, teessoo isaa al tokko browser keessatti baniitii fuula akeekkachiisaa darbi.",
           "e_http_502": "Sarvarri suuqii ammaaf hin argamu.",
           "e_http_500": "Sarvarri suuqii rakkoo qaba. Yeroo muraasa booda yaali.",
+          "st_refused": "Yeroo geessamu didame",
+          "e_cod_blocked": "Ajajni duraan yeroo ga'u kaffalamu waan didameef, suuqiin kun geejjiba dura akka kaffaltu si gaafata.",
         };
         TXT.ti = {
           "shops": "ድኳናት",
@@ -1356,6 +1362,8 @@
           "e_bad_response": "ሰርቨር ዘይተጸበናዮ መልሲ ሰዲዱ። ብነጻ ታነል እንተፈቲንኩም፣ ኣድራሻኡ ሓንሳብ ኣብ ብራውዘር ክፈቱ እሞ ገጽ መጠንቀቕታ ሕለፉ።",
           "e_http_502": "ሰርቨር ድኳን ሕጂ ኣይርከብን።",
           "e_http_500": "ሰርቨር ድኳን ጸገም ኣጋጢምዎ። ድሕሪ ቅሩብ ፈትኑ።",
+          "st_refused": "ኣብ ምብጻሕ ተነጺጉ",
+          "e_cod_blocked": "ቀደም ምስ በጽሐ ዝኽፈል ትእዛዝ ስለ ዝተነጸገ፣ እዚ ድኳን ቅድሚ ምብጻሕ ክትከፍሉ ይሓትት።",
         };
         Object.assign(TXT.am, {
           "phoneHint": "0911 22 33 44",
@@ -1899,6 +1907,7 @@
       <div id="zonebox">${zoneHtml()}</div>
       <h2>${t("payWith")}</h2>
       ${m.cod ? `<label class="opt"><input type="radio" name="pay" data-bind="method" value="cod" ${f.method === "cod" ? "checked" : ""}>${t("cod")}</label>` : ""}
+      ${m.cod_blocked ? `<p class="muted small">${t("e_cod_blocked")}</p>` : ""}
       ${m.accounts.map((a) => `<label class="opt"><input type="radio" name="pay" data-bind="method" value="${a.id}" ${String(f.method) === String(a.id) ? "checked" : ""}>${esc(a.label)}</label>`).join("")}
       <div id="codebox">${codeHtml()}</div>
       <div class="sum" id="sum">${sumHtml()}</div><div class="err" id="err" role="alert">${esc(S.error)}</div></div>`;

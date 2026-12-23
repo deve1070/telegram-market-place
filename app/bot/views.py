@@ -6,7 +6,7 @@ from app.core.utils import esc, etb
 from app.core.config import settings
 from app.i18n import t
 from app.payments.base import PROVIDERS
-from app.services.orders import CANCELLABLE, NEXT_STATUS
+from app.services.orders import CANCELLABLE, NEXT_STATUS, can_refuse
 
 
 def payment_line(order, lang: str) -> str:
@@ -59,8 +59,14 @@ def seller_order_kb(order, lang: str):
     courier = order.status in ("accepted", "packed", "shipped") and bool(settings.public_url)
     if courier:  # a link the seller forwards to whoever delivers
         b.button(text=t("btn_courier", lang), callback_data=f"cour:{order.id}")
+    refuse = order.status == "shipped" and can_refuse(order)  # the courier came back with it
+    if refuse:
+        b.button(text=t("btn_refused", lang), callback_data=f"orefuse:{order.id}")
+    if order.status == "refused":
+        b.button(text=t("btn_allow_cod", lang), callback_data=f"codok:{order.id}")
     b.adjust(1)
-    return b.as_markup() if (nxt or order.status in CANCELLABLE or courier) else None
+    shown = nxt or order.status in CANCELLABLE or courier or refuse or order.status == "refused"
+    return b.as_markup() if shown else None
 
 
 def buyer_order_kb(order, lang: str):

@@ -38,7 +38,12 @@ async def order_for(session: AsyncSession, token: str) -> Order | None:
 
 
 async def mark_delivered(session: AsyncSession, o: Order) -> None:
-    await orders.set_status(session, o, "delivered")
-    if o.payment_method == "cod":
-        o.payment_status = "paid"  # the courier collected the cash
+    await orders.mark_delivered(session, o)
     o.courier_token, o.courier_expires_at = None, None  # the link stops working
+
+
+async def mark_refused(session: AsyncSession, o: Order) -> bool:
+    if not await orders.mark_refused(session, o):
+        return False
+    o.courier_token, o.courier_expires_at = None, None
+    return True

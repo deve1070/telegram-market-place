@@ -366,5 +366,18 @@
   "btn_refer": "🤝 Invite a seller",
   "referral_info": "🤝 <b>Invite other sellers</b>\nShare this link. When a seller who opens it registers a shop and pays for their first plan, you get {days} days free (added to your plan, or Basic if you're on Free).\n{link}",
   "referral_welcome": "👋 {shop} invited you. To open your own shop, tap 🏪 Sell / My shop.",
-  "referral_rewarded": "🎁 {shop}, a seller you invited, paid for a plan. You get {days} more days: {plan} until {date}."
+  "referral_rewarded": "🎁 {shop}, a seller you invited, paid for a plan. You get {days} more days: {plan} until {date}.",
+  "status_refused": "↩️ Refused at delivery",
+  "refused_buyer_note": "The shop recorded that this cash-on-delivery order was refused. From now on, this shop asks you to pay before delivery.",
+  "cod_blocked": "💡 This shop asks you to pay before delivery, because an earlier cash-on-delivery order was refused.",
+  "btn_refused": "🚫 Buyer refused it",
+  "btn_refused_yes": "Yes, the buyer refused it",
+  "refused_confirm": "Order {code}: did the buyer refuse it or not answer? The stock goes back, and this buyer will have to pay first in your shop. You can allow cash on delivery again later.",
+  "btn_allow_cod": "✅ Allow cash on delivery again",
+  "cod_allowed": "This buyer can pay on delivery again.",
+  "cod_already_allowed": "This buyer can already pay on delivery.",
+  "courier_refused": "🚫 Buyer refused / no answer",
+  "courier_refused_ask": "The buyer refused the order or did not answer? You bring the items back to the shop.",
+  "courier_refused_done": "Order {code} marked as refused. Please bring the items back to the shop.",
+  "refused_by_courier": "↩️ The courier marked order {code} as refused by the buyer. The items are coming back, and the stock is back in your shop."
 }
