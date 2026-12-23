@@ -371,9 +371,14 @@ try {
   check("photo manager: no photos yet, so a placeholder and an Add photos button that accepts several files",
     !sa.$$("[data-act=sPhotoDel]").length && sa.$("[data-act=sPick]") && sa.$("#pfile").multiple);
   sa.type(sa.$("#p-stock"), "9");
+  // a flash sale: an old price and an end time in local time (the field shows what was saved)
+  const ends = new Date(Date.now() + 3 * 3600e3 + 2 * 3600e3).toISOString().slice(0, 16);  // UTC+3, two hours ahead
+  sa.type(sa.$("#p-was"), "90"); sa.type(sa.$("#p-ends"), ends);
   await sa.tapMain();
   await sa.waitFor(() => /9 in stock/.test(sa.text()), "stock updated");
-  check("stock edit saved", true);
+  const lamp = (await api("/api/shops/1/products")).body.items.find(p => p.title === "E2E Lamp");
+  check("stock edit saved; flash sale end shown to buyers in Ethiopian time",
+    lamp.compare_at === 90 && lamp.sale_ends === `${ends.slice(8, 10)}/${ends.slice(5, 7)} ${ends.slice(11, 16)}`);
   sa.click([...sa.$$("[data-act=sEdit]")].find(b => /E2E Lamp/.test(b.textContent)));
   await sa.waitFor(() => sa.$("[data-act=sToggle]"), "hide button");
   sa.click(sa.$("[data-act=sToggle]"));

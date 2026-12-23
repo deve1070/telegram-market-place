@@ -307,6 +307,8 @@ class Product(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     views: Mapped[int] = mapped_column(default=0)  # times buyers opened it (chat card or app page)
     views_at_summary: Mapped[int] = mapped_column(default=0)  # `views` when the last weekly summary was made
+    # a flash sale: when this passes, every variant's old price (compare_at_price) becomes its price again
+    sale_ends_at: Mapped[datetime | None] = mapped_column(DateTime, default=None)  # naive UTC
     # loaded together with the product (one extra query per batch), in display order; the first one is the cover
     photos: Mapped[list["ProductPhoto"]] = relationship(
         lazy="selectin",

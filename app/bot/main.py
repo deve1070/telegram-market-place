@@ -32,7 +32,7 @@ from app.bot.middlewares.throttle import ThrottleMiddleware
 from app.core.config import settings
 from app.core.db import init_db, session_factory
 from app.i18n import t
-from app.services import alerts, backup, insights
+from app.services import alerts, backup, flash_sales, insights
 from app.services import broadcasts as broadcasts_svc
 from app.services import channels as channels_svc
 from app.services import payments as pay_svc
@@ -83,6 +83,13 @@ async def send_plan_notices(bot: Bot) -> None:
 
 
 # Run once a minute, in this order. Each task is separate: one that fails is logged and the others still run.
+async def end_flash_sales(bot: Bot) -> None:
+    """Flash sales whose time is up go back to their old prices (before the channel posts are synced)."""
+    async with session_factory() as s:
+        await flash_sales.end_due(s)
+        await s.commit()
+
+
 async def sync_channel_posts(bot: Bot) -> None:
     """Edit channel posts whose product changed (sold out, back in stock, new price, hidden)."""
     async with session_factory() as s:
@@ -115,7 +122,7 @@ async def seller_insights(bot: Bot) -> None:
         await s.commit()
 
 
-BACKGROUND_TASKS = [expire_unpaid_orders, send_plan_notices, sync_channel_posts, buyer_messages, customer_messages,
+BACKGROUND_TASKS = [expire_unpaid_orders, send_plan_notices, end_flash_sales, sync_channel_posts, buyer_messages, customer_messages,
                     seller_insights, backup.daily_backup]
 
 

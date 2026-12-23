@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.utils import esc, etb
 from app.i18n import t
 from app.models import ChannelPost, Product, Shop, ShopChannel, User
-from app.services import social_proof
+from app.services import flash_sales, social_proof
 from app.services.catalog import product_link
 from app.services.entitlements import NotInPlan, effective_plan
 
@@ -97,6 +97,9 @@ def render(product: Product, shop: Shop, lang: str, bot_username: str, sold: int
     price = (f"<s>{etb(product.compare_from)}</s> " if product.compare_from else "") + etb(product.price_from)
     price = t("price_from", lang, price=price) if product.price_varies else price
     lines = [title, head, f"💰 {price}" if in_stock else t("post_sold_out", lang)]
+    ends = flash_sales.label(product, lang) if in_stock else ""
+    if ends:
+        lines.append(ends)
     proof = social_proof.line(sold, shop, lang)
     if proof:
         lines.append(proof)

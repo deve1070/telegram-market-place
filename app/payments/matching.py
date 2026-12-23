@@ -4,9 +4,9 @@ import re
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 
+from app.core.localtime import EAT
 from app.payments.base import Outcome, Receipt, VerifyResult
 
-EAT = timezone(timedelta(hours=3))  # Ethiopia has no DST
 TIME_TOLERANCE = timedelta(minutes=10)
 
 

@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.bot.handlers import payments as pay_h
 from app.bot.handlers import reviews as reviews_h
 from app.bot.notify import notify_new_order, notify_order_delivered
+from app.core import localtime
 from app.core.config import settings
 from app.core.db import session_factory
 from app.core.utils import esc, norm_phone
@@ -41,6 +42,7 @@ from app.services import (
     delivery,
     discounts,
     distance,
+    flash_sales,
     friends,
     insights,
     members,
@@ -196,6 +198,7 @@ def product_json(p: Product, sold: int = 0) -> dict:
         "photos": [ph.id for ph in p.photos],  # display order, first = cover; served by /api/photos/{id}
         "category_id": p.category_id,
         "sold": list(shown) if shown else None,
+        "sale_ends": localtime.short(p.sale_ends_at) if p.sale_ends_at and flash_sales.on_sale(p) else None,
     }
 
 

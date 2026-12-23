@@ -35,6 +35,7 @@ from app.services import (
     delivery,
     discounts,
     distance,
+    flash_sales,
     friends,
     orders,
     plans,
@@ -203,9 +204,10 @@ def _product_text(p, lang: str, proof: str = "", limit: int | None = None) -> st
 
 
 async def _proof(session: AsyncSession, p, lang: str) -> str:
-    """The product's "sold" count and its shop's stars, for the card."""
+    """The lines under the card: a flash sale's end time, the "sold" count and the shop's stars."""
     sold = (await social_proof.sold_counts(session, [p.id])).get(p.id, 0)
-    return social_proof.line(sold, await catalog.get_shop(session, p.shop_id), lang)
+    lines = [flash_sales.label(p, lang), social_proof.line(sold, await catalog.get_shop(session, p.shop_id), lang)]
+    return "\n".join(x for x in lines if x)
 
 
 def _product_kb(p, idx: int, lang: str):

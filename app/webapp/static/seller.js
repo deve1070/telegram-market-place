@@ -96,6 +96,9 @@ Object.assign(TXT.en, {
   "partnerCopied": "Link copied. Send it to the creator: it shows them the same numbers.",
   "s_code_partner": "The creator's name can be at most 60 characters.",
   "s_code_commission": "Commission needs a creator's name and must be above 0, at most 50%.",
+  "saleEnds": "Sale ends (optional)",
+  "saleEndsHint": "Needs an old price. At this time (Ethiopian time) the old price becomes the price again, and your channel post updates.",
+  "s_sale_ends_at": "The sale end must be in the next 30 days, and the product needs an old price.",
 });
 Object.assign(TXT.am, {
   sOverview: "አጠቃላይ", sOrders: "ትዕዛዞች", sProducts: "ምርቶች", sSettings: "ቅንብር", newOrders: "አዲስ ትዕዛዞች", toConfirm: "የሚረጋገጡ ክፍያዎች", ordersToday: "የዛሬ ትዕዛዞች", sales30: "የ30 ቀን ሽያጭ",
@@ -162,6 +165,9 @@ Object.assign(TXT.am, {
   "partnerCopied": "ሊንኩ ተቀድቷል። ለፈጣሪው ይላኩ፦ ተመሳሳይ ቁጥሮችን ያሳያቸዋል።",
   "s_code_partner": "የፈጣሪው ስም ቢበዛ 60 ፊደላት ሊሆን ይችላል።",
   "s_code_commission": "ኮሚሽን የፈጣሪ ስም ይፈልጋል፣ ከ0 በላይ እና ቢበዛ 50% መሆን አለበት።",
+  "saleEnds": "ቅናሹ የሚያበቃው (አማራጭ)",
+  "saleEndsHint": "የቀድሞ ዋጋ ያስፈልጋል። በዚህ ሰዓት (በኢትዮጵያ ሰዓት) የቀድሞው ዋጋ እንደገና ዋጋ ይሆናል፣ የቻናል ልጥፍዎም ይዘመናል።",
+  "s_sale_ends_at": "የቅናሹ ማብቂያ በሚቀጥሉት 30 ቀናት ውስጥ መሆን አለበት፣ ምርቱም የቀድሞ ዋጋ ያስፈልገዋል።",
 });
 // Afaan Oromoo and Tigrinya: drafts that need review by a native speaker (see app/i18n.py)
 Object.assign(TXT.om, {
@@ -412,6 +418,9 @@ Object.assign(TXT.om, {
   "partnerCopied": "Geessituun garagalfameera. Uumaaf ergi: lakkoofsota walfakkaatan isaanitti agarsiisa.",
   "s_code_partner": "Maqaan uumaa yoo baay'ate qubee 60 ta'uu danda'a.",
   "s_code_commission": "Komishiniin maqaa uumaa barbaada, 0 ol fi yoo baay'ate 50% ta'uu qaba.",
+  "saleEnds": "Hir'isni kan xumuramu (dirqama miti)",
+  "saleEndsHint": "Gatii durii barbaada. Yeroo kanatti (sa'aatii Itoophiyaa) gatiin durii deebi'ee gatii ta'a, maxxansi chaanaalii keessanis ni haaromfama.",
+  "s_sale_ends_at": "Xumurri hir'isaa guyyoota 30 itti aanan keessa ta'uu qaba, oomishichis gatii durii barbaada.",
 });
 Object.assign(TXT.ti, {
   "sOverview": "ሓፈሻዊ",
@@ -661,6 +670,9 @@ Object.assign(TXT.ti, {
   "partnerCopied": "ሊንክ ተቐዲሑ። ንፈጣሪ ስደዱዎ፦ ተመሳሳሊ ቁጽርታት የርእዮም።",
   "s_code_partner": "ሽም ፈጣሪ እንተበዝሐ 60 ፊደላት ክኸውን ይኽእል።",
   "s_code_commission": "ኮሚሽን ሽም ፈጣሪ የድልዮ፣ ካብ 0 ንላዕሊ ከምኡ'ውን እንተበዝሐ 50% ክኸውን ኣለዎ።",
+  "saleEnds": "ቅናሽ ዝውዳእ (ግዴታ ኣይኮነን)",
+  "saleEndsHint": "ናይ ቀደም ዋጋ የድሊ። በዚ ሰዓት (ሰዓት ኢትዮጵያ) ናይ ቀደም ዋጋ ደጊሙ ዋጋ ይኸውን፣ ናይ ቻነል ልጥፍኹም'ውን ይሕደስ።",
+  "s_sale_ends_at": "መወዳእታ ቅናሽ ኣብ ዝመጽእ 30 መዓልቲ ክኸውን ኣለዎ፣ እቲ ፍርያት'ውን ናይ ቀደም ዋጋ የድልዮ።",
 });
 Object.assign(TXT.am, {
   "toPack": "የሚጠቀለሉ",
@@ -1055,7 +1067,7 @@ function priceStockHtml(e) {
     <div class="field" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px"><div><label for="p-price" class="muted small">${t("price")}</label><input id="p-price" type="text" inputmode="decimal" data-ep="single.price" value="${esc(e.single.price)}"></div>
       <div><label for="p-stock" class="muted small">${t("stockLabel")}</label><input id="p-stock" type="text" inputmode="numeric" data-ep="single.stock" value="${esc(e.single.stock)}"></div>
       <div><label for="p-sku" class="muted small">${t("sku")}</label><input id="p-sku" type="text" data-ep="single.sku" value="${esc(e.single.sku)}" maxlength="40"></div></div>
-    <div class="field"><label for="p-was" class="muted small">${t("oldPrice")}</label><input id="p-was" type="text" inputmode="decimal" data-ep="single.compare_at" value="${esc(e.single.compare_at)}" placeholder="${t("oldPriceHint")}"></div>`;
+    <div class="field"><label for="p-was" class="muted small">${t("oldPrice")}</label><input id="p-was" type="text" inputmode="decimal" data-ep="single.compare_at" value="${esc(e.single.compare_at)}" placeholder="${t("oldPriceHint")}"></div>${saleEndHtml(e)}`;
   const opts = e.opts.map((o, i) => `<div class="field" style="display:grid;grid-template-columns:1fr 2fr auto;gap:8px;align-items:end">
       <input type="text" aria-label="${t("optName")}" placeholder="${t("optName")}" data-ep="opts.${i}.name" data-redraw="sync" value="${esc(o.name)}" maxlength="30">
       <input type="text" aria-label="${t("optValues")}" placeholder="${t("optValues")}" data-ep="opts.${i}.text" data-redraw="sync" value="${esc(o.text)}">
@@ -1068,8 +1080,11 @@ function priceStockHtml(e) {
       <td><input type="checkbox" aria-label="${t("available")}" data-ep="rows.${i}.active" ${r.active ? "checked" : ""}></td></tr>`).join("");
   return `<h2>${t("priceStock")}</h2>${toggle}${opts}
     ${e.opts.length < MAX_OPTIONS ? `<button class="ghost small" data-act="sOptAdd">${t("addOption")}</button>` : ""}
-    ${e.rows.length ? `<p class="muted small">${t("variantsHint")}</p><div style="overflow-x:auto"><table class="specs" id="vtable"><tr><td></td><td class="small">${t("price")}</td><td class="small">${t("oldPrice")}</td><td class="small">${t("stockLabel")}</td><td class="small">${t("sku")}</td><td class="small">${t("available")}</td></tr>${rows}</table></div>` : ""}`;
+    ${e.rows.length ? `<p class="muted small">${t("variantsHint")}</p><div style="overflow-x:auto"><table class="specs" id="vtable"><tr><td></td><td class="small">${t("price")}</td><td class="small">${t("oldPrice")}</td><td class="small">${t("stockLabel")}</td><td class="small">${t("sku")}</td><td class="small">${t("available")}</td></tr>${rows}</table></div>${saleEndHtml(e)}` : ""}`;
 }
+/* a flash sale: when it ends, the old prices become the prices again (local time) */
+const saleEndHtml = e => `<div class="field"><label for="p-ends" class="muted small">${t("saleEnds")}</label>
+  <input id="p-ends" type="datetime-local" data-ep="saleEnds" value="${esc(e.saleEnds || "")}"><p class="muted small" style="margin:4px 0 0">${t("saleEndsHint")}</p></div>`;
 function detailsHtml(e) {
   return `<h2>${t("detailsTitle")}</h2><p class="muted small">${t("detailsHint")}</p>
     ${e.attrs.map((a, i) => `<div class="field" style="display:grid;grid-template-columns:1fr 1.4fr auto;gap:8px">
@@ -1093,7 +1108,7 @@ function editorFrom(p) {
     hasOptions: !!(p && p.options.length),
     single: single ? { price: String(single.price), compare_at: single.compare_at == null ? "" : String(single.compare_at), stock: String(single.stock), sku: single.sku || "" } : { price: "", compare_at: "", stock: "1", sku: "" },
     opts: p ? p.options.map(o => ({ name: o.name, text: o.values.join(", ") })) : [],
-    known: p ? p.variants : [], rows: [],
+    known: p ? p.variants : [], rows: [], saleEnds: p && p.sale_ends_at ? p.sale_ends_at : "",
   };
   if (p) e.rows = p.variants.filter(v => Object.keys(v.values).length).map(v => ({ values: v.values, price: String(v.price), compare_at: v.compare_at == null ? "" : String(v.compare_at), stock: String(v.stock), sku: v.sku || "", active: v.active }));
   syncRows(e);
@@ -1107,7 +1122,8 @@ function bodyOf(e) {
     ? e.rows.map(r => ({ values: r.values, price: num(r.price), compare_at: num(r.compare_at || ""), stock: String(r.stock).trim() === "" ? "x" : r.stock, sku: r.sku, active: r.active }))
     : [{ values: {}, price: num(e.single.price), compare_at: num(e.single.compare_at || ""), stock: String(e.single.stock).trim() === "" ? "x" : e.single.stock, sku: e.single.sku, active: true }];
   return { title: e.title, description: e.description, category_id: e.category_id === "" ? null : Number(e.category_id), brand: e.brand,
-           condition: e.condition, attributes: Object.fromEntries(e.attrs.filter(a => a.k.trim()).map(a => [a.k.trim(), a.v])), options, variants };
+           condition: e.condition, attributes: Object.fromEntries(e.attrs.filter(a => a.k.trim()).map(a => [a.k.trim(), a.v])), options, variants,
+           sale_ends_at: e.saleEnds || null };
 }
 
 /* ---------- photos: saved ones (ids) first, then the ones waiting to be uploaded ---------- */

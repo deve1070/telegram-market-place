@@ -27,8 +27,9 @@ from app.models import (
     User,
 )
 from app.payments.base import PROVIDERS
+from app.core import localtime
 from app.core.config import settings
-from app.services import broadcasts, entitlements, friends
+from app.services import broadcasts, entitlements, flash_sales, friends
 from app.services import (
     catalog,
     channels,
@@ -126,6 +127,8 @@ def product_json(p: Product) -> dict:
             {**base.variant_json(v), "sku": v.sku, "active": v.active}
             for v in p.variants
         ],
+        # local time, as a datetime-local input takes it
+        "sale_ends_at": localtime.to_local(p.sale_ends_at).strftime("%Y-%m-%dT%H:%M") if p.sale_ends_at else None,
     }
 
 
@@ -157,6 +160,25 @@ def _variant_rows(raw) -> list[dict]:
             }
         )
     return rows
+
+
+async def _apply_sale_end(session: AsyncSession, shop: Shop, p: Product, b: dict) -> None:
+    """"sale_ends_at": "2026-12-25T20:00" in local time ends the flash sale then; "" or null: no end time."""
+    if "sale_ends_at" in b:
+        raw = b["sale_ends_at"]
+        if raw in (None, ""):
+            ends = None
+        else:
+            try:
+                ends = localtime.from_local(datetime.strptime(str(raw)[:16], "%Y-%m-%dT%H:%M"))
+            except ValueError:
+                raise ApiError(400, "sale_ends_at")
+            await _require(session, shop, "promotions")
+        try:
+            flash_sales.set_end(p, ends)
+        except flash_sales.Invalid:
+            raise ApiError(400, "sale_ends_at")
+    flash_sales.keep_consistent(p)
 
 
 def _sets_sale(b: dict) -> bool:
@@ -259,9 +281,7 @@ async def overview(request, session, user, shop):
             or 0
         )
 
-    eat_midnight = (_now() + timedelta(hours=3)).replace(
-        hour=0, minute=0, second=0, microsecond=0
-    ) - timedelta(hours=3)  # Ethiopian "today"
+    eat_midnight = localtime.local_midnight_utc()  # Ethiopian "today"
     live = Order.status.notin_(["cancelled", "awaiting_payment"])
     sales = (
         await session.scalar(
@@ -502,6 +522,7 @@ async def create_product(request, session, user, shop):
     if _sets_sale(b):
         await _require(session, shop, "promotions")
     _apply_details(p, b)
+    await _apply_sale_end(session, shop, p, b)
     session.add(p)
     await session.flush()
     return web.json_response({"ok": True, "product": product_json(p)})
@@ -518,6 +539,7 @@ async def update_product(request, session, user, shop):
     if _sets_sale(b):
         await _require(session, shop, "promotions")
     _apply_details(p, b)
+    await _apply_sale_end(session, shop, p, b)
     if "category_id" in b:
         p.category_id = await _category(session, b["category_id"])
     if "status" in b:

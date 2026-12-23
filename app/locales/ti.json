@@ -422,5 +422,6 @@
  "partner_owed": "ገና ዝኽፈል",
  "partner_note": "ካብ ነዚ ኮድ ዝተጠቕሙ ዝበጽሑ ትእዛዛት ዝተቖጽረ። ድኳን'ውን ተመሳሳሊ ቁጽርታት ይርኢ።",
  "proof_sold": "🔥 {n} ተሸይጡ",
- "proof_sold_plus": "🔥 ልዕሊ {n} ተሸይጡ"
+ "proof_sold_plus": "🔥 ልዕሊ {n} ተሸይጡ",
+ "sale_ends": "⏰ ቅናሽ ዝውዳእ {when}"
 }

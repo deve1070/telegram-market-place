@@ -974,6 +974,7 @@
             "e_friend_not_allowed": "Invites open after your first order from this shop arrives.",
             "soldN": "{n} sold",
             "soldPlus": "{n}+ sold",
+            "saleEnds": "Sale ends {d}",
           },
           am: {
             shops: "ሱቆች",
@@ -1089,6 +1090,7 @@
             "e_friend_not_allowed": "ግብዣዎች ከዚህ ሱቅ የመጀመሪያ ትዕዛዝዎ ሲደርስ ይከፈታሉ።",
             "soldN": "{n} ተሽጧል",
             "soldPlus": "ከ{n} በላይ ተሽጧል",
+            "saleEnds": "ቅናሹ የሚያበቃው {d}",
           },
         };
         /* Afaan Oromoo and Tigrinya are drafts written without a native speaker: have them reviewed before
@@ -1238,6 +1240,7 @@
           "e_friend_not_allowed": "Affeerraan erga ajajni kee jalqabaa suuqii kana irraa ga'ee booda banama.",
           "soldN": "{n} gurgurameera",
           "soldPlus": "{n}+ gurgurameera",
+          "saleEnds": "Hir'isni {d} xumurama",
         };
         TXT.ti = {
           "shops": "ድኳናት",
@@ -1384,6 +1387,7 @@
           "e_friend_not_allowed": "ዕድመታት ቀዳማይ ትእዛዝኩም ካብዚ ድኳን ምስ በጽሐ ይኽፈቱ።",
           "soldN": "{n} ተሸይጡ",
           "soldPlus": "ልዕሊ {n} ተሸይጡ",
+          "saleEnds": "ቅናሽ ዝውዳእ {d}",
         };
         Object.assign(TXT.am, {
           "phoneHint": "0911 22 33 44",
@@ -1739,7 +1743,8 @@
         const was = (old) => (old ? `<s class="muted small">${moneyText(old)}</s> ` : "");
         /* "🔥 12 sold" / "🔥 50+ sold" (the server leaves it out below 3) */
         const soldHtml = (p) =>
-          p.sold ? `<div class="muted small">🔥 ${t(p.sold[1] ? "soldPlus" : "soldN", { n: p.sold[0] })}</div>` : "";
+          (p.sale_ends ? `<div class="small" style="color:var(--clay)">⏰ ${t("saleEnds", { d: esc(p.sale_ends) })}</div>` : "") +
+          (p.sold ? `<div class="muted small">🔥 ${t(p.sold[1] ? "soldPlus" : "soldN", { n: p.sold[0] })}</div>` : "");
         const priceHtml = (p) =>
           p.price_varies
             ? `<small>${t("from")}</small> ${was(p.compare_at)}${money(p.price)}`
