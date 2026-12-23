@@ -63,6 +63,7 @@ class Shop(Base):
         DateTime, default=None
     )  # naive UTC
     plan_reminded: Mapped[bool] = mapped_column(default=False)
+    featured_until: Mapped[datetime | None] = mapped_column(DateTime, default=None)  # bought featured placement
     # public profile: pictures are Telegram file_ids like product photos
     logo_file_id: Mapped[str | None] = mapped_column(String(255), default=None)
     cover_file_id: Mapped[str | None] = mapped_column(String(255), default=None)
@@ -563,11 +564,13 @@ class Plan(Base):
 
 
 class SubscriptionInvoice(Base):
-    """A seller's request to buy a plan: where to pay, how much. Proofs are stored in `payments` (invoice_id)."""
+    """A seller's request to buy a plan, or featured placement on its own (kind "boost", plan_key ""): where to
+    pay, how much. Proofs are stored in `payments` (invoice_id)."""
 
     __tablename__ = "subscription_invoices"
     id: Mapped[int] = mapped_column(primary_key=True)
     shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(8), default="plan")  # plan | boost
     plan_key: Mapped[str] = mapped_column(String(12))
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     days: Mapped[int] = mapped_column(default=30)

@@ -429,5 +429,10 @@
  "btn_poster": "🖨 ዝሕተም ፖስተር",
  "qr_hint": "ዓደግቲ ነዚ QR ኮድ ብካሜራ ስልኮም ክቃንዉ ከለዉ ድኳንኩም ኣብ ቴሌግራም ይኽፈት። ንመሸጣ ቦታኹም፣ ጠረጴዛ ድኳን ወይ ከረጺት መብጽሒ ሕተምዎ።",
  "poster_scan": "ብቴሌግራም ንምእዛዝ ቃንዉ",
- "poster_print": "ሕተም"
+ "poster_print": "ሕተም",
+ "btn_boost": "🌟 ን{days} መዓልቲ ቀዳማይ — {price}",
+ "boost_offer": "🌟 <b>ቀዳማይ ቦታ</b>፦ ድኳንኩም ኣብ ዝርዝር ድኳናት ን{days} መዓልቲ ቀዳማይ ይርአ፣ ብ{price}፣ ውጥንኩም ከይቀየርኩም።",
+ "boost_running": "🌟 ክሳብ {date} ቀዳማይ እዩ። ደጊምኩም እንተገዚእኩም መዓልትታት ይውሰኹ።\n",
+ "boost_instructions": "💳 ን<b>ቀዳማይ ቦታ</b> ({days} መዓልቲ) <b>{amount} ክፈሉ</b> ናብ፦\n{provider}\n<code>{number}</code>\n👤 {holder}\n\nድሕሪኡ <b>መወከሲ ምልውዋጥ</b> ስደዱለይ (ወይ መወከሲ ኣብ መግለጺ ዘለዎ ስክሪንሾት)።\nካብዚ ገጽ ንምውጻእ /cancel።",
+ "boost_activated": "✅ 🌟 ድኳንኩም ክሳብ {date} ቀዳማይ ይርአ። የቐንየልና!"
 }

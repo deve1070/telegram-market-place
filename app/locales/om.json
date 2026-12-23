@@ -429,5 +429,10 @@
  "btn_poster": "🖨 Poostara maxxanfamu",
  "qr_hint": "Bittoonni koodii QR kana kaameraa bilbila isaaniitiin yoo sakatta'an, suuqiin keessan Telegram irratti banama. Iddoo gurgurtaa, minjaala suuqii ykn korojoo geejjibaaf maxxansaa.",
  "poster_scan": "Telegram irratti ajajuuf sakatta'aa",
- "poster_print": "Maxxansi"
+ "poster_print": "Maxxansi",
+ "btn_boost": "🌟 Guyyaa {days} dursa — {price}",
+ "boost_offer": "🌟 <b>Bakka duraa</b>: suuqiin keessan tarree suuqiilee keessatti guyyaa {days}f jalqaba mul'ata, {price}n, karoora keessan osoo hin jijjiirin.",
+ "boost_running": "🌟 Hanga {date} dursa. Irra deebiin bituun guyyoota ni dabala.\n",
+ "boost_instructions": "💳 <b>Bakka duraa</b>f (guyyaa {days}) <b>{amount} kaffalaa</b>:\n{provider}\n<code>{number}</code>\n👤 {holder}\n\nSana booda <b>lakkoofsa daldalaa</b> naaf ergaa (ykn suuraa iskiriinii lakkoofsa ibsa irratti qabu).\nFuula kana irraa ba'uuf /cancel.",
+ "boost_activated": "✅ 🌟 Suuqiin keessan hanga {date} jalqaba mul'ata. Galatoomaa!"
 }

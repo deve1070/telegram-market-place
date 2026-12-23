@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import false, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -31,6 +31,36 @@ DEFAULT_PLANS = [
     ("basic", "Basic", 300, 100, False, 1, 30, True, True, 1),
     ("pro", "Pro", 800, UNLIMITED, True, 3, UNLIMITED, True, True, 3),
 ]
+
+
+BOOST = "boost"  # the key under which featured placement is bought on its own
+
+
+@dataclass(frozen=True)
+class Offer:
+    """Something a seller can pay the platform for: a plan (30 days) or featured placement (settings.boost_days)."""
+    kind: str  # plan | boost
+    key: str  # the plan's key, or BOOST
+    amount: Decimal
+    days: int
+    plan: Plan | None = None
+
+
+async def offer(session: AsyncSession, key: str) -> Offer | None:
+    if key == BOOST:
+        return Offer("boost", BOOST, Decimal(settings.boost_price), settings.boost_days) if settings.boost_price > 0 else None
+    plan = await get_plan(session, key)
+    return Offer("plan", plan.key, plan.price, PLAN_DAYS, plan) if plan and plan.price > 0 else None
+
+
+def featured_until(shop: Shop) -> datetime | None:
+    """The end of bought featured placement, if it is running."""
+    return shop.featured_until if shop.featured_until and shop.featured_until > utcnow() else None
+
+
+async def can_boost(session: AsyncSession, shop: Shop) -> bool:
+    """Offered unless switched off, or the shop's plan already lists it first."""
+    return settings.boost_price > 0 and not (await effective_plan(session, shop)).featured
 
 
 @dataclass(frozen=True)
@@ -100,22 +130,13 @@ async def can_add_product(session: AsyncSession, shop: Shop) -> tuple[bool, int,
 
 
 async def featured_ids(session: AsyncSession) -> set[int]:
-    keys = (
-        await session.scalars(select(Plan.key).where(Plan.featured.is_(True)))
-    ).all()
-    if not keys:
-        return set()
-    return set(
-        (
-            await session.scalars(
-                select(Shop.id).where(
-                    Shop.status == "active",
-                    Shop.plan_key.in_(keys),
-                    Shop.plan_expires_at > utcnow(),
-                )
-            )
-        ).all()
-    )
+    """Shops listed first: on a plan with featured placement, or having bought it on its own."""
+    keys = (await session.scalars(select(Plan.key).where(Plan.featured.is_(True)))).all()
+    now = utcnow()
+    on_plan = Shop.plan_key.in_(keys) & (Shop.plan_expires_at > now) if keys else false()
+    return set((await session.scalars(
+        select(Shop.id).where(Shop.status == "active", or_(on_plan, Shop.featured_until > now))
+    )).all())
 
 
 def activate(shop: Shop, plan: Plan, days: int = PLAN_DAYS) -> datetime:
@@ -136,13 +157,14 @@ def activate(shop: Shop, plan: Plan, days: int = PLAN_DAYS) -> datetime:
 
 # ---------- buying a plan ----------
 async def create_invoice(
-    session: AsyncSession, shop: Shop, plan: Plan, acct: PlatformAccount
+    session: AsyncSession, shop: Shop, what: Offer, acct: PlatformAccount
 ) -> SubscriptionInvoice:
     inv = SubscriptionInvoice(
         shop_id=shop.id,
-        plan_key=plan.key,
-        amount=plan.price,
-        days=PLAN_DAYS,
+        kind=what.kind,
+        plan_key=what.key if what.kind == "plan" else "",
+        amount=what.amount,
+        days=what.days,
         provider=acct.provider,
         label=acct.label,
         account_number=acct.number,
@@ -246,10 +268,14 @@ REFERRAL_DAYS = 30
 
 
 async def invoice_paid(session: AsyncSession, inv: SubscriptionInvoice) -> Shop | None:
-    """A plan invoice is paid: start/extend the plan. On the shop's first paid plan, the shop that referred it gets
-    REFERRAL_DAYS: added to its running paid plan, or as Basic if it is on Free. Returns that referrer, if any."""
+    """An invoice is paid. Featured placement starts, or is extended from its current end. A plan starts or is
+    extended; on the shop's first paid plan, the shop that referred it gets REFERRAL_DAYS: added to its running
+    paid plan, or as Basic if it is on Free. Returns that referrer, if any."""
     inv.status = "paid"
     shop = await session.get(Shop, inv.shop_id)
+    if inv.kind == "boost":
+        shop.featured_until = (featured_until(shop) or utcnow()) + timedelta(days=inv.days)
+        return None
     activate(shop, await get_plan(session, inv.plan_key), inv.days)
     if shop.referred_by_shop_id is None or shop.referral_rewarded:
         return None

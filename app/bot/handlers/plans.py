@@ -86,11 +86,19 @@ async def cb_plan(cb: CallbackQuery, session: AsyncSession, user: User, lang: st
             b.button(
                 text=f"⬆️ {p.name} — {etb(p.price)}", callback_data=f"planbuy:{p.key}"
             )
+    boost = ""
+    if await plans.can_boost(session, shop):
+        b.button(text=t("btn_boost", lang, days=settings.boost_days, price=etb(settings.boost_price)),
+                 callback_data=f"planbuy:{plans.BOOST}")
+        until = plans.featured_until(shop)
+        boost = "\n\n" + (t("boost_running", lang, date=_fmt_date(until)) if until else "") + t(
+            "boost_offer", lang, days=settings.boost_days, price=etb(settings.boost_price))
     b.adjust(1)
     text = (
         (await plan_status_line(session, shop, lang))
         + "\n\n"
         + t("plans_title", lang, plans="\n".join(plan_row(p, lang) for p in all_plans))
+        + boost
     )
     await cb.message.answer(text, reply_markup=b.as_markup())
     await cb.answer()
@@ -101,11 +109,11 @@ async def _start_invoice(
     state: FSMContext,
     session: AsyncSession,
     shop: Shop,
-    plan,
+    what: plans.Offer,
     acct,
     lang: str,
 ):
-    inv = await plans.create_invoice(session, shop, plan, acct)
+    inv = await plans.create_invoice(session, shop, what, acct)
     await state.set_state(PlanProof.waiting)
     await state.update_data(invoice_id=inv.id)
     name = (
@@ -115,11 +123,11 @@ async def _start_invoice(
     )
     await message.answer(
         t(
-            "plan_instructions",
+            "plan_instructions" if what.kind == "plan" else "boost_instructions",
             lang,
-            amount=f"<b>{etb(plan.price)}</b>",
-            plan=esc(plan.name),
-            days=plans.PLAN_DAYS,
+            amount=f"<b>{etb(what.amount)}</b>",
+            plan=esc(what.plan.name) if what.plan else "",
+            days=what.days,
             provider=esc(name),
             number=esc(acct.number),
             holder=esc(acct.holder),
@@ -127,15 +135,23 @@ async def _start_invoice(
     )
 
 
+async def paid_text(session: AsyncSession, inv: SubscriptionInvoice, shop: Shop, lang: str) -> str:
+    """What the seller is told once an invoice is paid."""
+    if inv.kind == "boost":
+        return t("boost_activated", lang, date=_fmt_date(shop.featured_until))
+    plan = await plans.get_plan(session, inv.plan_key)
+    return t("plan_activated", lang, plan=esc(plan.name), date=_fmt_date(shop.plan_expires_at))
+
+
 @router.callback_query(F.data.startswith("planbuy:"))
 async def cb_planbuy(
     cb: CallbackQuery, state: FSMContext, session: AsyncSession, user: User, lang: str
 ):
-    shop, plan = (
+    shop, what = (
         await _my_shop(session, user),
-        await plans.get_plan(session, cb.data.split(":")[1]),
+        await plans.offer(session, cb.data.split(":")[1]),
     )
-    if not shop or not plan or plan.price <= 0:
+    if not shop or not what or (what.kind == "boost" and not await plans.can_boost(session, shop)):
         return await cb.answer()
     accounts = plans.platform_accounts()
     if not accounts:
@@ -143,7 +159,7 @@ async def cb_planbuy(
     await cb.answer()
     if len(accounts) == 1:
         return await _start_invoice(
-            cb.message, state, session, shop, plan, accounts[0], lang
+            cb.message, state, session, shop, what, accounts[0], lang
         )
     b = InlineKeyboardBuilder()
     for a in accounts:
@@ -154,7 +170,7 @@ async def cb_planbuy(
         )
         b.button(
             text=f"{name} ···{a.number[-4:]}",
-            callback_data=f"planacct:{plan.key}:{a.idx}",
+            callback_data=f"planacct:{what.key}:{a.idx}",
         )
     b.adjust(1)
     await cb.message.answer(t("plan_pick_account", lang), reply_markup=b.as_markup())
@@ -165,13 +181,13 @@ async def cb_planacct(
     cb: CallbackQuery, state: FSMContext, session: AsyncSession, user: User, lang: str
 ):
     _, key, idx = cb.data.split(":")
-    shop, plan = await _my_shop(session, user), await plans.get_plan(session, key)
+    shop, what = await _my_shop(session, user), await plans.offer(session, key)
     accounts = plans.platform_accounts()
-    if not shop or not plan or plan.price <= 0 or not 0 <= int(idx) < len(accounts):
+    if not shop or not what or not 0 <= int(idx) < len(accounts):
         return await cb.answer()
     await cb.answer()
     await _start_invoice(
-        cb.message, state, session, shop, plan, accounts[int(idx)], lang
+        cb.message, state, session, shop, what, accounts[int(idx)], lang
     )
 
 
@@ -226,16 +242,8 @@ async def got_plan_proof(
 
     await state.clear()
     if res.kind == "verified":
-        plan = await plans.get_plan(session, inv.plan_key)
         await notify_referrer(bot, session, res.referrer, shop)
-        return await message.answer(
-            t(
-                "plan_activated",
-                lang,
-                plan=esc(plan.name),
-                date=_fmt_date(shop.plan_expires_at),
-            )
-        )
+        return await message.answer(await paid_text(session, inv, shop, lang))
     await message.answer(t("plan_review", lang))
     await _ask_admins(bot, session, inv, shop, res.payment, res.reason, user)
 
@@ -264,13 +272,14 @@ async def _ask_admins(
     reason: str,
     owner: User,
 ):
-    plan = await plans.get_plan(session, inv.plan_key)
+    bought = (f"Featured placement, {inv.days} days" if inv.kind == "boost"
+              else f"Plan: {esc((await plans.get_plan(session, inv.plan_key)).name)}")
     b = InlineKeyboardBuilder()
     b.button(text="✅ Approve", callback_data=f"planok:{payment.id}")
     b.button(text="❌ Reject", callback_data=f"planno:{payment.id}")
     text = (
         f"💎 <b>Plan payment to confirm</b>\nShop: {esc(shop.name)} (@{esc(shop.slug)}) · owner {esc(owner.name)}\n"
-        f"Plan: {esc(plan.name)} · expected {etb(inv.amount)} via {PROVIDERS[inv.provider].label}\n"
+        f"{bought} · expected {etb(inv.amount)} via {PROVIDERS[inv.provider].label}\n"
         f"Reference: <code>{esc(payment.reference)}</code>\nAuto-check: {esc(reason)}"
     )
     for admin_id in settings.admin_id_set:
@@ -311,22 +320,8 @@ async def cb_admin_plan(cb: CallbackQuery, session: AsyncSession, bot: Bot):
     await cb.answer()
     owner = await session.get(User, shop.owner_id)
     lang = owner.language or "en"
-    plan = await plans.get_plan(
-        session,
-        shop.plan_key
-        if approve
-        else (await session.get(SubscriptionInvoice, payment.invoice_id)).plan_key,
-    )
-    msg = (
-        t(
-            "plan_activated",
-            lang,
-            plan=esc(plan.name),
-            date=_fmt_date(shop.plan_expires_at),
-        )
-        if approve
-        else t("plan_denied", lang)
-    )
+    inv = await session.get(SubscriptionInvoice, payment.invoice_id)
+    msg = await paid_text(session, inv, shop, lang) if approve else t("plan_denied", lang)
     try:
         await bot.send_message(owner.telegram_id, msg)
     except Exception:

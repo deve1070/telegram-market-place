@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     # where SELLERS pay the platform for plans. Format: provider|number|holder name[|bank label] ; separated
     # e.g. telebirr|0911223344|Abebe Kebede;other|1000123456789|Abebe Kebede|Awash Bank
     platform_accounts: str = ""
+    # featured placement bought on its own: the shop is listed first for BOOST_DAYS (0 price = not offered)
+    boost_price: int = 200
+    boost_days: int = 7
 
     # --- trust & safety ---
     kyc_keep_documents: bool = False  # False: ID/selfie photo references are erased as soon as an admin decides

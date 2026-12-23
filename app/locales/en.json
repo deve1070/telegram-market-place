@@ -428,5 +428,10 @@
   "btn_poster": "🖨 Printable poster",
   "qr_hint": "Buyers scan this QR code with their phone camera and your shop opens in Telegram. Print it for your stall, shop counter or delivery bags.",
   "poster_scan": "Scan to order on Telegram",
-  "poster_print": "Print"
+  "poster_print": "Print",
+  "btn_boost": "🌟 Featured {days} days — {price}",
+  "boost_offer": "🌟 <b>Featured placement</b>: your shop is listed first in the shop directory for {days} days, for {price}, without changing your plan.",
+  "boost_running": "🌟 Featured until {date}. Buying again adds the days.\n",
+  "boost_instructions": "💳 <b>Pay {amount}</b> for <b>featured placement</b> ({days} days) to:\n{provider}\n<code>{number}</code>\n👤 {holder}\n\nThen send me the <b>transaction reference</b> (or a screenshot with the reference as caption).\n/cancel to leave this screen.",
+  "boost_activated": "✅ 🌟 Your shop is listed first until {date}. Thank you!"
 }

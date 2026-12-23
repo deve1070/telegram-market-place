@@ -34,6 +34,7 @@ precedence.
 | `REDIS_URL` | `${{Redis.REDIS_URL}}` |
 | `BACKUP_CHAT_ID` | optional, your numeric Telegram id: a database backup is sent to you every night (see 6) |
 | `PLATFORM_ACCOUNTS` | where sellers pay you for plans, e.g. `telebirr|0911223344|Your Name` |
+| `BOOST_PRICE`, `BOOST_DAYS` | optional: featured placement sold on its own, default 200 ETB for 7 days (`BOOST_PRICE=0` stops offering it) |
 
 The payment-check variables from `.env.example` (`TELEBIRR_RECEIPT_BASE`, `VERIFIER_PROXY`, …) work the same way.
 
