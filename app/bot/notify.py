@@ -7,25 +7,32 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.bot.views import buyer_order_kb, order_text, seller_order_kb
 from app.i18n import t
 from app.models import Order, User
-from app.services import catalog, orders
+from app.services import members, orders
 
 log = logging.getLogger(__name__)
 
 
 async def notify_new_order(bot: Bot, session: AsyncSession, order: Order) -> None:
-    """Tell the shop owner about an order that is ready for action (COD placed, or payment verified)."""
-    shop = await catalog.get_shop(session, order.shop_id)
-    owner = await session.get(User, shop.owner_id)
-    lang = owner.language or "en"
+    """Tell every shop member about an order that is ready for action (COD placed, or payment verified)."""
     key = "new_order_seller" if order.payment_method == "cod" else "new_paid_order"
     items = await orders.get_items(session, order.id)
-    try:
-        await bot.send_message(owner.telegram_id, f"{t(key, lang)}\n{order_text(order, items, lang)}",
+
+    async def send(chat_id: int, lang: str):
+        await bot.send_message(chat_id, f"{t(key, lang)}\n{order_text(order, items, lang)}",
                                reply_markup=seller_order_kb(order, lang))
         if order.lat is not None:
-            await bot.send_location(owner.telegram_id, order.lat, order.lng)
-    except Exception:
-        log.warning("could not notify seller %s about order %s", owner.telegram_id, order.code, exc_info=True)
+            await bot.send_location(chat_id, order.lat, order.lng)
+
+    await members.notify(bot, session, order.shop_id, send)
+
+
+async def notify_shop_delivered(bot: Bot, session: AsyncSession, order: Order) -> None:
+    """The buyer confirmed delivery: tell every shop member (shared by the chat and the Mini App)."""
+
+    async def send(chat_id: int, lang: str):
+        await bot.send_message(chat_id, t("order_update", lang, code=order.code, status=t("status_delivered", lang)))
+
+    await members.notify(bot, session, order.shop_id, send)
 
 
 async def notify_buyer_status(bot: Bot, session: AsyncSession, order: Order) -> None:

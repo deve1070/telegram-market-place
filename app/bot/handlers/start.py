@@ -9,7 +9,8 @@ from app.bot.handlers import buyer, seller
 from app.bot.keyboards import main_menu
 from app.i18n import LANGS, all_t, t
 from app.models import User
-from app.services import catalog
+from app.core.utils import esc
+from app.services import catalog, members
 
 router = Router()
 
@@ -22,11 +23,24 @@ def lang_kb():
 
 
 async def apply_payload(message: Message, session: AsyncSession, user: User, lang: str, payload: str | None):
-    """Deep link: t.me/<bot>?start=shop_<slug> opens that seller's storefront."""
+    """Deep links: t.me/<bot>?start=shop_<slug> opens that seller's storefront; staff_<token> joins a shop as staff."""
     if payload and payload.startswith("shop_"):
         shop = await catalog.get_shop_by_slug(session, payload[5:])
         if shop and shop.status == "active":
             await buyer.open_shop(message, session, user, lang, shop)
+    elif payload and payload.startswith("staff_"):
+        try:
+            shop = await members.accept_invite(session, payload[6:], user)
+        except members.InviteError as e:
+            return await message.answer(t("staff_invite_" + e.code, lang))
+        await message.answer(t("staff_joined", lang, shop=esc(shop.name)))
+        owner = await session.get(User, shop.owner_id)
+        try:
+            await message.bot.send_message(
+                owner.telegram_id, t("staff_joined_owner", owner.language or "en", name=esc(user.name), shop=esc(shop.name))
+            )
+        except Exception:
+            pass
 
 
 @router.message(CommandStart())

@@ -135,5 +135,22 @@
  "link_telegram": "📢 የቴሌግራም ቻናል",
  "link_instagram": "📸 ኢንስታግራም",
  "link_tiktok": "🎵 ቲክቶክ",
- "link_facebook": "👍 ፌስቡክ"
+ "link_facebook": "👍 ፌስቡክ",
+ "btn_staff": "👥 ሰራተኞች",
+ "btn_leave_shop": "🚪 ከዚህ ሱቅ ውጣ",
+ "btn_invite_staff": "➕ ረዳት ጋብዝ",
+ "staff_menu": "🏪 <b>{name}</b>፦ ይህን ሱቅ በማስተዳደር ያግዛሉ።",
+ "staff_title": "👥 <b>ሱቅዎን የሚያስተዳድሩ</b>\n{members}\n\nረዳቶች ትዕዛዞችን፣ ምርቶችን፣ የክፍያ ማረጋገጫዎችንና የገዢ ጥያቄዎችን ማስተናገድ ይችላሉ። የክፍያ አካውንቶች፣ ፕላን፣ ሰራተኞችና የሱቅ ቅንብሮች በእርስዎ እጅ ይቆያሉ።",
+ "staff_invite_link": "ይህን ሊንክ ለረዳትዎ ይላኩ። አንድ ጊዜ፣ ለ{hours} ሰዓት ይሰራል፦\n{link}",
+ "staff_removed": "ተወግዷል።",
+ "staff_removed_you": "ከአሁን በኋላ የ{shop} ሰራተኛ አይደሉም።",
+ "staff_left": "{name} ከሱቅዎ ሰራተኞች ወጥቷል።",
+ "staff_you_left": "ከ{shop} ወጥተዋል።",
+ "staff_joined": "✅ አሁን {shop}ን በማስተዳደር ያግዛሉ። ለመጀመር «🏪 መሸጥ / ሱቄ» ይክፈቱ።",
+ "staff_joined_owner": "👥 {name} የ{shop} ሰራተኛ ሆኖ ተቀላቅሏል።",
+ "staff_invite_invalid": "ይህ የግብዣ ሊንክ ትክክል አይደለም።",
+ "staff_invite_used": "ይህ የግብዣ ሊንክ ቀድሞ ተጠቅሟል። ከሱቁ ባለቤት አዲስ ይጠይቁ።",
+ "staff_invite_expired": "ይህ የግብዣ ሊንክ ጊዜው አልፏል። ከሱቁ ባለቤት አዲስ ይጠይቁ።",
+ "staff_invite_member": "ቀድሞ የአንድ ሱቅ አባል ስለሆኑ ሌላ መቀላቀል አይችሉም።",
+ "owner_only": "ይህን ማድረግ የሚችለው የሱቁ ባለቤት ብቻ ነው።"
 }

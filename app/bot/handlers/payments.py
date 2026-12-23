@@ -17,7 +17,7 @@ from app.core.utils import esc, etb, norm_phone
 from app.i18n import t
 from app.models import Order, Payment, Shop, ShopPaymentAccount, User
 from app.payments.base import PROVIDERS, extract_reference
-from app.services import catalog, orders
+from app.services import catalog, members, orders
 from app.services import payments as pay
 
 router = Router()
@@ -124,25 +124,22 @@ async def got_proof(message: Message, state: FSMContext, session: AsyncSession, 
 
 
 async def _ask_seller_to_confirm(bot: Bot, session: AsyncSession, order, payment: Payment, reason: str) -> bool:
-    shop = await catalog.get_shop(session, order.shop_id)
-    owner = await session.get(User, shop.owner_id)
-    lang = owner.language or "en"
-    notes = ", ".join(t(f"note_{r}", lang) for r in reason.split(",") if r)
-    b = InlineKeyboardBuilder()
-    b.button(text=t("btn_received", lang), callback_data=f"pconf:{payment.id}:ok")
-    b.button(text=t("btn_not_received", lang), callback_data=f"pconf:{payment.id}:no")
-    b.adjust(2)
-    text = t("seller_confirm_req", lang, code=order.code, amount=etb(order.total),
-             provider=esc(PROVIDERS[payment.provider].label), ref=esc(payment.reference), note=notes)
-    try:
+    """Every shop member is asked; the first answer counts. False if nobody could be reached."""
+
+    async def send(chat_id: int, lang: str):
+        notes = ", ".join(t(f"note_{r}", lang) for r in reason.split(",") if r)
+        b = InlineKeyboardBuilder()
+        b.button(text=t("btn_received", lang), callback_data=f"pconf:{payment.id}:ok")
+        b.button(text=t("btn_not_received", lang), callback_data=f"pconf:{payment.id}:no")
+        b.adjust(2)
+        text = t("seller_confirm_req", lang, code=order.code, amount=etb(order.total),
+                 provider=esc(PROVIDERS[payment.provider].label), ref=esc(payment.reference), note=notes)
         if payment.screenshot_file_id:
-            await bot.send_photo(owner.telegram_id, payment.screenshot_file_id, caption=text, reply_markup=b.as_markup())
+            await bot.send_photo(chat_id, payment.screenshot_file_id, caption=text, reply_markup=b.as_markup())
         else:
-            await bot.send_message(owner.telegram_id, text, reply_markup=b.as_markup())
-        return True
-    except Exception:
-        log.warning("could not reach seller %s for payment %s", owner.telegram_id, payment.id, exc_info=True)
-        return False
+            await bot.send_message(chat_id, text, reply_markup=b.as_markup())
+
+    return await members.notify(bot, session, order.shop_id, send) > 0
 
 
 # =============== seller: confirm / deny ===============
@@ -152,8 +149,8 @@ async def cb_seller_confirm(cb: CallbackQuery, session: AsyncSession, user: User
     p = await session.get(Payment, int(pid))
     o = await orders.get_order(session, p.order_id) if p else None
     shop = await catalog.get_shop(session, o.shop_id) if o else None
-    if not (p and o and shop and shop.owner_id == user.id and p.status == "pending_seller"):
-        return await cb.answer()
+    if not (p and o and shop and p.status == "pending_seller" and await members.is_member(session, shop.id, user.id)):
+        return await cb.answer()  # also when another member already answered
     ok = verdict == "ok"
     await pay.seller_decide(session, p, o, ok)
     note = "✅" if ok else "❌"
@@ -208,9 +205,10 @@ async def _accounts_view(session: AsyncSession, shop: Shop, lang: str):
     return text, b.as_markup()
 
 
-async def _my_shop(session: AsyncSession, user: User):
-    shop = await catalog.get_shop_by_owner(session, user.id)
-    return shop if shop and shop.status == "active" else None
+async def _my_shop(session: AsyncSession, user: User) -> Shop | None:
+    """The user's active shop if they own it: this is owner-only (staff can't change it)."""
+    m = await members.active_membership(session, user.id, owner_only=True)
+    return m.shop if m else None
 
 
 @router.callback_query(F.data == "s:pay")

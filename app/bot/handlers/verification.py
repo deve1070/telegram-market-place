@@ -14,7 +14,7 @@ from app.core.config import settings
 from app.core.utils import esc
 from app.i18n import t
 from app.models import SellerVerification, Shop, User
-from app.services import catalog, verification
+from app.services import catalog, members, verification
 
 router = Router()
 log = logging.getLogger(__name__)
@@ -43,8 +43,9 @@ class VerifyForm(StatesGroup):
 
 
 async def _my_shop(session: AsyncSession, user: User) -> Shop | None:
-    shop = await catalog.get_shop_by_owner(session, user.id)
-    return shop if shop and shop.status == "active" else None
+    """The user's active shop if they own it: this is owner-only (staff can't change it)."""
+    m = await members.active_membership(session, user.id, owner_only=True)
+    return m.shop if m else None
 
 
 # =============== seller flow ===============

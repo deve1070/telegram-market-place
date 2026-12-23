@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.bot.handlers import payments as pay_h
 from app.bot.handlers import reviews as reviews_h
 from app.bot.keyboards import main_menu
-from app.bot.notify import notify_new_order
+from app.bot.notify import notify_new_order, notify_shop_delivered
 from app.bot.views import buyer_order_kb, item_name, order_text
 from app.core.config import settings
 from app.core.utils import esc, etb, norm_phone
@@ -675,17 +675,4 @@ async def cb_received(
         t("rate_prompt", lang), reply_markup=reviews_h.rating_kb(o.id)
     )
     await cb.answer()
-    shop = await catalog.get_shop(session, o.shop_id)
-    owner = await session.get(User, shop.owner_id)
-    try:
-        await bot.send_message(
-            owner.telegram_id,
-            t(
-                "order_update",
-                owner.language or "en",
-                code=o.code,
-                status=t("status_delivered", owner.language or "en"),
-            ),
-        )
-    except Exception:
-        pass
+    await notify_shop_delivered(bot, session, o)

@@ -17,7 +17,7 @@ from app.core.utils import SLUG_RE, esc, etb, norm_phone
 from app.i18n import t
 from app.models import Product, ProductPhoto, Shop, User
 from app.bot.handlers.plans import plan_status_line
-from app.services import catalog, orders, photos, plans, variants, verification
+from app.services import catalog, members, orders, photos, plans, variants, verification
 
 router = Router()
 
@@ -51,10 +51,11 @@ def _num(text: str, integer=False):
 
 # ---------------- entry ----------------
 async def sell_entry(message: Message, state: FSMContext, session: AsyncSession, user: User, lang: str):
-    shop = await catalog.get_shop_by_owner(session, user.id)
-    if not shop:
+    m = await members.get_membership(session, user.id)
+    if not m:
         await state.set_state(RegShop.name)
         return await message.answer(t("sell_intro", lang) + "\n(/cancel)")
+    shop = m.shop
     if shop.status != "active":
         return await message.answer(t("shop_pending", lang))
     b = InlineKeyboardBuilder()
@@ -64,13 +65,20 @@ async def sell_entry(message: Message, state: FSMContext, session: AsyncSession,
     b.button(text=t("my_products", lang), callback_data="s:prods")
     b.button(text=t("shop_orders", lang), callback_data="s:orders")
     b.button(text=t("btn_review", lang), callback_data="s:review")
-    b.button(text=t("btn_payments", lang), callback_data="s:pay")
-    b.button(text=t("btn_zones", lang), callback_data="s:zones")
+    if m.is_owner:  # money, plan, staff and settings are the owner's
+        b.button(text=t("btn_payments", lang), callback_data="s:pay")
+        b.button(text=t("btn_zones", lang), callback_data="s:zones")
     b.button(text=t("btn_my_reviews", lang), callback_data="s:reviews")
-    b.button(text=t("btn_plan", lang), callback_data="s:plan")
-    b.button(text=t("btn_verify", lang), callback_data="s:verify")
+    if m.is_owner:
+        b.button(text=t("btn_plan", lang), callback_data="s:plan")
+        b.button(text=t("btn_verify", lang), callback_data="s:verify")
+        b.button(text=t("btn_staff", lang), callback_data="s:staff")
     b.button(text=t("share_link", lang), callback_data="s:link")
+    if not m.is_owner:
+        b.button(text=t("btn_leave_shop", lang), callback_data="s:leave")
     b.adjust(*((1, 2) if settings.webapp_url else (2,)))
+    if not m.is_owner:
+        return await message.answer(t("staff_menu", lang, name=esc(shop.name)), reply_markup=b.as_markup())
     vstatus = await verification.status_for_shop(session, shop)
     vline = f"\n{t('verify_line_' + vstatus, lang)}" if vstatus != "none" else ""
     await message.answer(f"{t('seller_menu', lang, name=esc(shop.name))}\n{await plan_status_line(session, shop, lang)}{vline}",
@@ -129,8 +137,75 @@ async def reg_city(message: Message, state: FSMContext, session: AsyncSession, u
 
 # ---------------- seller menu ----------------
 async def _my_active_shop(session: AsyncSession, user: User):
-    shop = await catalog.get_shop_by_owner(session, user.id)
-    return shop if shop and shop.status == "active" else None
+    """The active shop the user works for, as owner or staff."""
+    m = await members.active_membership(session, user.id)
+    return m.shop if m else None
+
+
+# ---------------- staff (owner only) ----------------
+async def _staff_view(session: AsyncSession, shop: Shop, lang: str):
+    rows = await members.list_members(session, shop.id)
+    b = InlineKeyboardBuilder()
+    lines = []
+    for u, role in rows:
+        lines.append(f"{'👑' if role == 'owner' else '👤'} {esc(u.name or str(u.telegram_id))}")
+        if role == "staff":
+            b.button(text=f"❌ {u.name or u.telegram_id}"[:60], callback_data=f"strm:{u.id}")
+    b.button(text=t("btn_invite_staff", lang), callback_data="stinv")
+    b.adjust(1)
+    return t("staff_title", lang, members="\n".join(lines)), b.as_markup()
+
+
+@router.callback_query(F.data == "s:staff")
+async def cb_staff(cb: CallbackQuery, session: AsyncSession, user: User, lang: str):
+    m = await members.active_membership(session, user.id, owner_only=True)
+    if not m:
+        return await cb.answer(t("owner_only", lang), show_alert=True)
+    text, kb = await _staff_view(session, m.shop, lang)
+    await cb.message.answer(text, reply_markup=kb)
+    await cb.answer()
+
+
+@router.callback_query(F.data == "stinv")
+async def cb_staff_invite(cb: CallbackQuery, session: AsyncSession, user: User, lang: str, bot: Bot):
+    m = await members.active_membership(session, user.id, owner_only=True)
+    if not m:
+        return await cb.answer(t("owner_only", lang), show_alert=True)
+    token = await members.create_invite(session, m.shop)
+    link = f"https://t.me/{(await bot.me()).username}?start=staff_{token}"
+    await cb.message.answer(t("staff_invite_link", lang, link=link, hours=int(members.INVITE_VALID.total_seconds() // 3600)))
+    await cb.answer()
+
+
+@router.callback_query(F.data.regexp(r"^strm:\d+$"))
+async def cb_staff_remove(cb: CallbackQuery, session: AsyncSession, user: User, lang: str, bot: Bot):
+    m = await members.active_membership(session, user.id, owner_only=True)
+    uid = int(cb.data.split(":")[1])
+    if not m or not await members.remove_staff(session, m.shop.id, uid):
+        return await cb.answer()
+    gone = await session.get(User, uid)
+    try:
+        await bot.send_message(gone.telegram_id, t("staff_removed_you", gone.language or "en", shop=esc(m.shop.name)))
+    except Exception:
+        pass
+    text, kb = await _staff_view(session, m.shop, lang)
+    await cb.message.edit_text(text, reply_markup=kb)
+    await cb.answer(t("staff_removed", lang))
+
+
+@router.callback_query(F.data == "s:leave")
+async def cb_staff_leave(cb: CallbackQuery, session: AsyncSession, user: User, lang: str, bot: Bot):
+    m = await members.get_membership(session, user.id)
+    if not m or m.is_owner:
+        return await cb.answer()
+    await members.remove_staff(session, m.shop.id, user.id)
+    owner = await session.get(User, m.shop.owner_id)
+    try:
+        await bot.send_message(owner.telegram_id, t("staff_left", owner.language or "en", name=esc(user.name)))
+    except Exception:
+        pass
+    await cb.message.answer(t("staff_you_left", lang, shop=esc(m.shop.name)))
+    await cb.answer()
 
 
 @router.callback_query(F.data == "s:link")

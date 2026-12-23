@@ -366,6 +366,18 @@ try {
   await sa.waitFor(() => sa.$("#sf-city"), "settings");
   check("settings: shop details, zones, accounts listed", sa.$("#sf-city").value === "Addis Ababa" && /Bole/.test(sa.text()) && /Telebirr/.test(sa.text()),
     JSON.stringify({ city: sa.$("#sf-city").value, text: sa.text().slice(0, 300) }));
+  check("settings: staff listed (owner and helper), helper removable, owner not", /Helper Hana/.test(sa.text()) && sa.$$("[data-act=sStaffDel]").length === 1);
+  sa.click(sa.$("[data-act=sInvite]"));
+  await sa.waitFor(() => /start=staff_/.test(sa.text()), "invite link");
+  check("settings: the owner gets a one-time invite link to send a helper", /works once, for 48 hours/.test(sa.text()) && sa.$("[data-act=sInviteCopy]"));
+
+  // a helper (staff) gets the dashboard without Settings
+  const hp = await openApp(initData(2002, { first: "Hana" }));
+  await hp.waitFor(() => hp.$$(".tabs button").length === 4, "helper sees the seller tab");
+  hp.click(hp.$$(".tabs button")[3]);
+  await hp.waitFor(() => hp.$$("[data-act=sTab]").length, "helper dashboard");
+  check("staff dashboard: overview, orders and products, but no Settings",
+    hp.$$("[data-act=sTab]").length === 3 && ![...hp.$$("[data-act=sTab]")].some(b => /Settings/.test(b.textContent)));
   sa.type(sa.$("#sf-city"), "Bahir Dar"); sa.click(sa.$("[data-act=sSaveInfo]"));
   let city = ""; for (let i = 0; i < 60 && city !== "Bahir Dar"; i++) { city = (await api("/api/seller/settings", SELLER)).body.shop.city; if (city !== "Bahir Dar") await sleep(50); }
   check("shop details saved", city === "Bahir Dar", city);

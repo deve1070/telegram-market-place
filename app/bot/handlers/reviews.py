@@ -13,7 +13,7 @@ from app.bot.keyboards import main_menu
 from app.core.utils import esc
 from app.i18n import t
 from app.models import Review, User
-from app.services import catalog, orders, reviews
+from app.services import catalog, members, orders, reviews
 
 router = Router()
 log = logging.getLogger(__name__)
@@ -32,14 +32,10 @@ def rating_kb(order_id: int):
 
 
 async def _notify_seller(bot: Bot, session: AsyncSession, order, key: str, **kw):
-    shop = await catalog.get_shop(session, order.shop_id)
-    owner = await session.get(User, shop.owner_id)
-    try:
-        await bot.send_message(
-            owner.telegram_id, t(key, owner.language or "en", code=order.code, **kw)
-        )
-    except Exception:
-        log.warning("could not notify seller about review", exc_info=True)
+    async def send(chat_id: int, lang: str):
+        await bot.send_message(chat_id, t(key, lang, code=order.code, **kw))
+
+    await members.notify(bot, session, order.shop_id, send)
 
 
 @router.callback_query(F.data.startswith("rateform:"))
@@ -146,9 +142,10 @@ async def cb_shop_reviews(cb: CallbackQuery, session: AsyncSession, lang: str):
 async def cb_my_reviews(
     cb: CallbackQuery, session: AsyncSession, user: User, lang: str
 ):
-    shop = await catalog.get_shop_by_owner(session, user.id)
-    if not shop or shop.status != "active":
+    m = await members.active_membership(session, user.id)
+    if not m:
         return await cb.answer(t("not_active", lang), show_alert=True)
+    shop = m.shop
     rows = await reviews.list_reviews(session, shop.id, 10)
     head = t(
         "reviews_title",

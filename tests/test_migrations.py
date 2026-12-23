@@ -58,10 +58,19 @@ async def _run():
             await c.run_sync(to_baseline)
             await c.execute(text("DROP TABLE alembic_version"))
             await c.execute(text("INSERT INTO categories (name_en, name_am) VALUES ('Kept', 'Kept')"))
+            await c.execute(text("INSERT INTO users (telegram_id, name) VALUES (1, 'Owner')"))
+            await c.execute(text(
+                "INSERT INTO shops (owner_id, slug, name, description, phone, city, status, verified, accept_cod,"
+                " rating_avg, rating_count, plan_key, plan_reminded, address, hours, policy, links)"
+                " VALUES (1, 'old', 'Old', '', '+251911000000', 'A', 'active', false, true, 0, 0, 'free', false,"
+                " '', '', '', '{}')"
+            ))
         await init_db()
         async with engine.connect() as c:
             rev, diff = await c.run_sync(state)
             kept = (await c.execute(text("SELECT name_en FROM categories"))).scalars().all()
+            owners = (await c.execute(text("SELECT shop_id, user_id, role FROM shop_members"))).all()
         assert BASELINE <= rev == head and diff == [] and kept == ["Kept"]  # recorded, data untouched
+        assert [tuple(r) for r in owners] == [(1, 1, "owner")]  # existing owners became their shops' members
     finally:
         await engine.dispose()

@@ -34,7 +34,9 @@ Object.assign(TXT.en, {
   s_options: "Check the options: each needs a name and at least one value, with no value twice (at most 2 options, 12 values each).",
   s_variants: "Fill in a price and stock for the product.", s_variant_values: "A row of the table doesn't match the options. Check the option values.",
   s_variant_duplicate: "Two rows have the same combination.", s_variant_none_active: "At least one combination must be available.",
-  s_condition: "Pick the condition.", s_links: "Check the links: give your username on that site (e.g. @my_shop), or a link to your page there.",
+  s_condition: "Pick the condition.", s_owner_only: "Only the shop owner can do this.",
+  staffTitle: "Staff", staffHint: "Helpers can handle orders, products and payment confirmations. Payment accounts, plan, staff and these settings stay with you.",
+  inviteStaff: "Invite a helper", inviteLink: "Send this link to your helper. It works once, for {h} hours:", staffRemoveAsk: "Remove this helper from your shop?", s_links: "Check the links: give your username on that site (e.g. @my_shop), or a link to your page there.",
   profile: "Shop profile", profileHint: "Buyers see this on your shop page and in the bot.", logo: "Logo", cover: "Cover picture",
   addPic: "Choose picture", changePic: "Change picture", shopAddress: "Shop address", hours: "Opening hours", hoursHint: "e.g. Mon–Sat 9:00–19:00",
   policy: "Delivery and returns", policyHint: "e.g. Delivery in Addis within 24 h. Returns within 3 days.",
@@ -52,6 +54,8 @@ Object.assign(TXT.am, {
   do_accepted: "ትዕዛዙን ተቀበል", do_packed: "ተጠቅልሏል በል", do_shipped: "ተልኳል በል", call: "ደውል", got: "ገንዘቡ ደርሶኛል", notGot: "አልደረሰኝም", cancel: "ትዕዛዝ ሰርዝ",
   addProduct: "ምርት ጨምር", save: "አስቀምጥ", saved: "ተቀምጧል", price: "ዋጋ (ብር)", pname: "ስም", descr: "መግለጫ", category: "ምድብ", stockLabel: "ክምችት",
   zones: "የመላኪያ ዞኖች", accounts: "የክፍያ አካውንቶች", add: "ጨምር", del: "ሰርዝ", copy: "ሊንክ ቅዳ", copied: "ሊንክ ተቀድቷል", codTitle: "ሲደርስ በጥሬ ገንዘብ",
+  staffTitle: "ሰራተኞች", staffHint: "ረዳቶች ትዕዛዞችን፣ ምርቶችንና የክፍያ ማረጋገጫዎችን ማስተናገድ ይችላሉ። የክፍያ አካውንቶች፣ ፕላን፣ ሰራተኞችና እነዚህ ቅንብሮች በእርስዎ እጅ ይቆያሉ።",
+  inviteStaff: "ረዳት ጋብዝ", inviteLink: "ይህን ሊንክ ለረዳትዎ ይላኩ። አንድ ጊዜ፣ ለ{h} ሰዓት ይሰራል፦", staffRemoveAsk: "ይህን ረዳት ከሱቅዎ ያስወግዱ?",
   profile: "የሱቅ መገለጫ", profileHint: "ገዢዎች ይህን በሱቅዎ ገጽና በቦቱ ላይ ያያሉ።", logo: "ሎጎ", cover: "የሽፋን ምስል",
   addPic: "ምስል ምረጥ", changePic: "ምስል ቀይር", shopAddress: "የሱቅ አድራሻ", hours: "የስራ ሰዓት", hoursHint: "ለምሳሌ ሰኞ–ቅዳሜ 3:00–1:00",
   policy: "መላኪያና መመለሻ", policyHint: "ለምሳሌ በአዲስ አበባ በ24 ሰዓት ውስጥ ይደርሳል። በ3 ቀን ውስጥ መመለስ ይቻላል።",
@@ -68,7 +72,7 @@ const fail2 = e => { if (e && e.status === 401) return fail(e); toast(serr(e)); 
 
 /* ---------- state ---------- */
 S.sel = { tab: "overview", ov: null, orders: null, ofilter: "todo", omore: false, opage: 0, products: null, quota: null, pq: "", pmore: false, ppage: 0,
-  settings: null, edit: null, queue: [], busy: false,   // queue: photos picked but not uploaded yet [{file, url}]
+  settings: null, edit: null, queue: [], busy: false, invite: null,   // queue: photos picked but not uploaded yet [{file, url}]
   sf: { aprov: "telebirr", anum: "", aholder: "", alabel: "", zname: "", zfee: "", name: "", description: "", city: "", phone: "" } };
 const T = S.sel;
 const when = iso => new Date(iso).toLocaleString(X.lang === "am" ? "am-ET" : "en-GB", { dateStyle: "short", timeStyle: "short" });
@@ -111,7 +115,9 @@ hooks.seller = () => loadTab(T.tab);
 
 /* ---------- views ---------- */
 const spin = () => `<span class="spin" role="status"></span>`;
-const subtabs = () => `<div class="cats" role="tablist" style="margin-top:12px">${[["overview", "sOverview"], ["orders", "sOrders"], ["products", "sProducts"], ["settings", "sSettings"]].map(([k, label]) =>
+/* staff run orders and products; money, plan, staff and shop settings are the owner's, so staff get no Settings tab */
+const isOwner = () => (S.me && S.me.seller_role) === "owner";
+const subtabs = () => `<div class="cats" role="tablist" style="margin-top:12px">${[["overview", "sOverview"], ["orders", "sOrders"], ["products", "sProducts"], ...(isOwner() ? [["settings", "sSettings"]] : [])].map(([k, label]) =>
   `<button class="cat" role="tab" data-act="sTab" data-v="${k}" aria-pressed="${T.tab === k}">${t(label)}${k === "orders" && T.ov && T.ov.todo.new ? ` <b style="color:${T.tab === k ? "inherit" : "var(--clay)"}">${T.ov.todo.new}</b>` : ""}</button>`).join("")}</div>`;
 const shopHead = () => {
   const s = (T.ov && T.ov.shop) || (T.settings && T.settings.shop) || { name: "" };
@@ -226,6 +232,9 @@ function settingsHtml() {
     <div class="field"><input type="${prov.wallet ? "tel" : "text"}" inputmode="numeric" placeholder="${prov.wallet ? t("walletNumber") : t("number")}" aria-label="${t("number")}" data-sf="anum" data-scope="sf" value="${esc(f.anum)}"></div>
     <div class="field"><input type="text" placeholder="${t("holder")}" aria-label="${t("holder")}" data-sf="aholder" data-scope="sf" value="${esc(f.aholder)}" maxlength="100"></div>
     <button class="btn alt" data-act="sAcctAdd">${t("add")}</button>
+    <h2>${t("staffTitle")}</h2><p class="muted small">${t("staffHint")}</p>
+    ${d.staff.map(m => `<div class="line"><div class="grow">${m.role === "owner" ? "👑" : "👤"} ${esc(m.name)}</div>${m.role === "staff" ? `<button class="ghost small" data-act="sStaffDel" data-id="${m.id}">${t("del")}</button>` : ""}</div>`).join("")}
+    ${T.invite ? `<p class="small" style="word-break:break-all">${t("inviteLink", { h: T.invite.hours })}<br>${esc(T.invite.link)}</p><button class="btn alt" data-act="sInviteCopy">${t("copy")}</button>` : `<button class="btn alt" data-act="sInvite">${t("inviteStaff")}</button>`}
     ${d.share_link ? `<h2>${t("shareLink")}</h2><p class="small" style="word-break:break-all">${esc(d.share_link)}</p><button class="btn alt" data-act="sCopy">${t("copy")}</button>` : ""}`;
 }
 
@@ -432,6 +441,9 @@ Object.assign(A, {
     const p = T.edit, status = p.status === "hidden" ? "active" : "hidden";
     try { const r = await api(`/api/seller/products/${p.id}`, { method: "PATCH", body: { status } }); p.status = r.product.status; T.products = null; draw(); loadProducts(false); } catch (e) { fail2(e); }
   },
+  sInvite: async () => { try { T.invite = await api("/api/seller/staff/invite", { method: "POST", body: {} }); draw(); } catch (e) { fail2(e); } },
+  sInviteCopy: async () => { try { await navigator.clipboard.writeText(T.invite.link); toast(t("copied")); } catch (e) { toast(T.invite.link); } },
+  sStaffDel: async el => { if (!(await ask(t("staffRemoveAsk")))) return; try { applySettings(await api(`/api/seller/staff/${el.dataset.id}`, { method: "DELETE" })); toast(t("saved")); draw(); } catch (e) { fail2(e); } },
   sSaveProfile: async () => {
     const f = T.sf, links = Object.fromEntries(LINK_KINDS.map(k => [k, f["l_" + k]]));
     try { applySettings(await api("/api/seller/shop", { method: "PATCH", body: { address: f.address, hours: f.hours, policy: f.policy, links } })); toast(t("saved")); draw(); } catch (e) { fail2(e); }

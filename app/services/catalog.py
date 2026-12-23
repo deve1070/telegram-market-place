@@ -38,10 +38,6 @@ async def get_shop_by_slug(session: AsyncSession, slug: str):
     return await session.scalar(select(Shop).where(Shop.slug == slug))
 
 
-async def get_shop_by_owner(session: AsyncSession, user_id: int):
-    return await session.scalar(select(Shop).where(Shop.owner_id == user_id))
-
-
 async def list_products(session: AsyncSession, shop_id: int, category_id: int | None = None,
                         include_hidden: bool = False, limit: int = 30, offset: int = 0):
     q = select(Product).where(Product.shop_id == shop_id)

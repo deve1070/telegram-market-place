@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.utils import esc, etb
 from app.i18n import t
 from app.models import DeliveryZone, Shop, User
-from app.services import catalog, delivery
+from app.services import catalog, delivery, members
 
 router = Router()
 
@@ -35,8 +35,9 @@ def _fee(text: str) -> Decimal | None:
 
 
 async def _my_shop(session: AsyncSession, user: User) -> Shop | None:
-    shop = await catalog.get_shop_by_owner(session, user.id)
-    return shop if shop and shop.status == "active" else None
+    """The user's active shop if they own it: this is owner-only (staff can't change it)."""
+    m = await members.active_membership(session, user.id, owner_only=True)
+    return m.shop if m else None
 
 
 async def _view(session: AsyncSession, shop: Shop, lang: str):

@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bot.handlers import payments as pay_h
 from app.bot.handlers import reviews as reviews_h
-from app.bot.notify import notify_new_order
+from app.bot.notify import notify_new_order, notify_shop_delivered
 from app.core.config import settings
 from app.core.db import session_factory
 from app.core.utils import esc, norm_phone
@@ -37,6 +37,7 @@ from app.services import (
     cart,
     catalog,
     delivery,
+    members,
     orders,
     plans,
     reviews,
@@ -313,14 +314,15 @@ async def shop_image(request: web.Request) -> web.Response:
 # ---------------- browsing ----------------
 @authed
 async def me(request, session, user):
-    shop = await catalog.get_shop_by_owner(session, user.id)
+    m = await members.active_membership(session, user.id)
     return web.json_response(
         {
             "id": user.id,
             "name": user.name,
             "phone": user.phone,
             "language": request["lang"],
-            "is_seller": bool(shop and shop.status == "active"),
+            "is_seller": m is not None,
+            "seller_role": m.role if m else None,  # owner | staff
         }
     )
 
@@ -612,20 +614,7 @@ async def order_received(request, session, user):
     if o.payment_method == "cod":
         o.payment_status = "paid"
     await session.commit()
-    shop = await catalog.get_shop(session, o.shop_id)
-    owner = await session.get(User, shop.owner_id)
-    try:
-        await request.app[BOT_KEY].send_message(
-            owner.telegram_id,
-            t(
-                "order_update",
-                owner.language or "en",
-                code=o.code,
-                status=t("status_delivered", owner.language or "en"),
-            ),
-        )
-    except Exception:
-        log.warning("could not tell the seller about delivery", exc_info=True)
+    await notify_shop_delivered(request.app[BOT_KEY], session, o)
     return web.json_response({"ok": True})
 
 

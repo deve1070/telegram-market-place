@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 
 from sqlalchemy import (
+    event,
     BigInteger,
     DateTime,
     Float,
@@ -15,6 +16,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base
@@ -64,6 +66,30 @@ class Shop(Base):
     policy: Mapped[str] = mapped_column(Text, default="")  # delivery and returns note
     links: Mapped[dict] = mapped_column(JSONB, default=dict)  # {"telegram": "handle", ...}, see services.shop_profile
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class ShopMember(Base):
+    """A person who works for a shop. The owner (who registered it) has role "owner"; invited helpers are "staff".
+    A user belongs to at most one shop."""
+
+    __tablename__ = "shop_members"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), unique=True)
+    role: Mapped[str] = mapped_column(String(8))  # owner | staff
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
+    )
+
+
+class StaffInvite(Base):
+    """A one-time link the owner sends to a helper: t.me/<bot>?start=staff_<token>."""
+
+    __tablename__ = "staff_invites"
+    token: Mapped[str] = mapped_column(String(32), primary_key=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime)  # naive UTC
+    used_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), default=None)
 
 
 class Category(Base):
@@ -407,3 +433,15 @@ class JobRun(Base):
     __tablename__ = "job_runs"
     name: Mapped[str] = mapped_column(String(40), primary_key=True)
     last_run_at: Mapped[datetime] = mapped_column(DateTime)  # naive UTC
+
+
+@event.listens_for(Shop, "after_insert")
+def _owner_is_member(mapper, connection, shop: Shop) -> None:
+    """Every shop has its owner as a member, however the shop is created. A user belongs to at most one shop, so an
+    owner of an earlier shop stays that shop's member (only possible for admin-made or test shops)."""
+    connection.execute(
+        pg_insert(ShopMember.__table__)
+        .values(shop_id=shop.id, user_id=shop.owner_id, role="owner",
+                created_at=datetime.now(timezone.utc).replace(tzinfo=None))
+        .on_conflict_do_nothing(index_elements=["user_id"])
+    )

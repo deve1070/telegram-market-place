@@ -239,5 +239,22 @@
   "link_telegram": "📢 Telegram channel",
   "link_instagram": "📸 Instagram",
   "link_tiktok": "🎵 TikTok",
-  "link_facebook": "👍 Facebook"
+  "link_facebook": "👍 Facebook",
+  "btn_staff": "👥 Staff",
+  "btn_leave_shop": "🚪 Leave this shop",
+  "btn_invite_staff": "➕ Invite a helper",
+  "staff_menu": "🏪 <b>{name}</b>: you help run this shop.",
+  "staff_title": "👥 <b>People who run your shop</b>\n{members}\n\nHelpers can handle orders, products, payment confirmations and buyer questions. Payment accounts, plan, staff and shop settings stay with you.",
+  "staff_invite_link": "Send this link to your helper. It works once, for {hours} hours:\n{link}",
+  "staff_removed": "Removed.",
+  "staff_removed_you": "You are no longer staff at {shop}.",
+  "staff_left": "{name} left your shop staff.",
+  "staff_you_left": "You left {shop}.",
+  "staff_joined": "✅ You now help run {shop}. Open 🏪 Sell / My shop to start.",
+  "staff_joined_owner": "👥 {name} joined {shop} as staff.",
+  "staff_invite_invalid": "This invite link is not valid.",
+  "staff_invite_used": "This invite link was already used. Ask the shop owner for a new one.",
+  "staff_invite_expired": "This invite link has expired. Ask the shop owner for a new one.",
+  "staff_invite_member": "You already belong to a shop, so you can't join another one.",
+  "owner_only": "Only the shop owner can do this."
 }

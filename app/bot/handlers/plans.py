@@ -16,7 +16,7 @@ from app.core.utils import esc, etb
 from app.i18n import t
 from app.models import Payment, Shop, SubscriptionInvoice, User
 from app.payments.base import PROVIDERS, extract_reference
-from app.services import catalog, plans
+from app.services import catalog, members, plans
 
 router = Router()
 log = logging.getLogger(__name__)
@@ -32,8 +32,9 @@ def _fmt_date(dt) -> str:
 
 
 async def _my_shop(session: AsyncSession, user: User) -> Shop | None:
-    shop = await catalog.get_shop_by_owner(session, user.id)
-    return shop if shop and shop.status == "active" else None
+    """The user's active shop if they own it: this is owner-only (staff can't change it)."""
+    m = await members.active_membership(session, user.id, owner_only=True)
+    return m.shop if m else None
 
 
 def plan_row(p, lang: str) -> str:

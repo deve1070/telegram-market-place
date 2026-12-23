@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.services.members import is_member
 from app.models import Order, Product, Report, Review, SellerVerification, Shop, User
 from app.services import reviews as reviews_svc
 
@@ -24,7 +25,7 @@ async def create_report(
     session: AsyncSession, shop: Shop, reporter: User, reason: str
 ) -> tuple[bool, int]:
     """-> (created, distinct open reporters). created=False for a duplicate open report or an invalid reason."""
-    if reason not in REPORT_REASONS or shop.owner_id == reporter.id:
+    if reason not in REPORT_REASONS or await is_member(session, shop.id, reporter.id):  # not one's own shop
         return False, await open_reporter_count(session, shop.id)
     try:
         async with session.begin_nested():

@@ -26,7 +26,7 @@ from app.models import (
     User,
 )
 from app.payments.base import PROVIDERS
-from app.services import catalog, delivery, orders, photos, plans, shop_profile, variants
+from app.services import catalog, delivery, members, orders, photos, plans, shop_profile, variants
 from app.services import payments as pay_svc
 from app.webapp import api as base
 from app.webapp.api import ApiError, _int, _json, _path_id, authed
@@ -39,17 +39,28 @@ MAX_PRICE, MAX_STOCK = Decimal("10000000"), 100_000
 _upload_log: dict[int, list[float]] = {}
 
 
-def seller(fn):
-    """authed + 'caller owns an active shop'. The handler receives (request, session, user, shop)."""
-
+def _seller(fn, owner_only: bool):
     @authed
     async def wrapper(request: web.Request, session: AsyncSession, user: User):
-        shop = await catalog.get_shop_by_owner(session, user.id)
-        if not shop or shop.status != "active":
+        m = await members.get_membership(session, user.id)
+        if not m or m.shop.status != "active":
             raise ApiError(403, "not_a_seller")
-        return await fn(request, session, user, shop)
+        if owner_only and not m.is_owner:
+            raise ApiError(403, "owner_only")
+        request["role"] = m.role
+        return await fn(request, session, user, m.shop)
 
     return wrapper
+
+
+def seller(fn):
+    """authed + 'caller works for an active shop' (owner or staff). The handler gets (request, session, user, shop)."""
+    return _seller(fn, owner_only=False)
+
+
+def owner(fn):
+    """Like seller, but only the shop's owner: money, plan, staff and shop settings."""
+    return _seller(fn, owner_only=True)
 
 
 # ---------------- validation ----------------
@@ -581,6 +592,11 @@ async def _settings_json(
             "policy": shop.policy,
             "links": {k: (shop.links or {}).get(k, "") for k in shop_profile.LINK_SITES},
         },
+        "role": request.get("role", "owner"),
+        "staff": [
+            {"id": u.id, "name": u.name or str(u.telegram_id), "role": role}
+            for u, role in await members.list_members(session, shop.id)
+        ],
         "zones": [
             {"id": z.id, "name": z.name, "fee": float(z.fee)}
             for z in await delivery.list_zones(session, shop.id)
@@ -618,7 +634,7 @@ async def get_settings(request, session, user, shop):
     return web.json_response(await _settings_json(request, session, shop))
 
 
-@seller
+@owner
 async def update_shop(request, session, user, shop):
     b = await _json(request)
     if "name" in b:
@@ -652,7 +668,7 @@ async def update_shop(request, session, user, shop):
     return web.json_response(await _settings_json(request, session, shop))
 
 
-@seller
+@owner
 async def set_shop_image(request, session, user, shop):
     """POST /api/seller/shop/logo|cover with a picture; DELETE removes it."""
     column = base.SHOP_IMAGES[request.match_info["kind"]]
@@ -664,7 +680,7 @@ async def set_shop_image(request, session, user, shop):
     return web.json_response(await _settings_json(request, session, shop))
 
 
-@seller
+@owner
 async def add_zone(request, session, user, shop):
     b = await _json(request)
     await delivery.add_zone(
@@ -676,7 +692,7 @@ async def add_zone(request, session, user, shop):
     return web.json_response(await _settings_json(request, session, shop))
 
 
-@seller
+@owner
 async def delete_zone(request, session, user, shop):
     z = await session.get(
         DeliveryZone, _path_id(request.match_info["zid"], "zone_not_found")
@@ -687,7 +703,7 @@ async def delete_zone(request, session, user, shop):
     return web.json_response(await _settings_json(request, session, shop))
 
 
-@seller
+@owner
 async def add_account(request, session, user, shop):
     b = await _json(request)
     provider = b.get("provider")
@@ -716,7 +732,7 @@ async def add_account(request, session, user, shop):
     return web.json_response(await _settings_json(request, session, shop))
 
 
-@seller
+@owner
 async def delete_account(request, session, user, shop):
     a = await session.get(
         ShopPaymentAccount, _path_id(request.match_info["aid"], "account_not_found")
@@ -726,6 +742,23 @@ async def delete_account(request, session, user, shop):
     if not shop.accept_cod and len(await pay_svc.list_accounts(session, shop.id)) <= 1:
         raise ApiError(409, "need_account")
     a.active = False  # soft delete: existing orders still point at it
+    return web.json_response(await _settings_json(request, session, shop))
+
+
+# ---------------- staff (owner only) ----------------
+@owner
+async def staff_invite(request, session, user, shop):
+    token = await members.create_invite(session, shop)
+    username = (await request.app[BOT_KEY].me()).username
+    return web.json_response({"link": f"https://t.me/{username}?start=staff_{token}",
+                              "hours": int(members.INVITE_VALID.total_seconds() // 3600)})
+
+
+@owner
+async def staff_remove(request, session, user, shop):
+    uid = _path_id(request.match_info["uid"], "member_not_found")
+    if not await members.remove_staff(session, shop.id, uid):
+        raise ApiError(404, "member_not_found")
     return web.json_response(await _settings_json(request, session, shop))
 
 
@@ -751,6 +784,8 @@ def register(app: web.Application) -> None:
     r.add_delete("/api/seller/zones/{zid}", delete_zone)
     r.add_post("/api/seller/accounts", add_account)
     r.add_delete("/api/seller/accounts/{aid}", delete_account)
+    r.add_post("/api/seller/staff/invite", staff_invite)
+    r.add_delete("/api/seller/staff/{uid}", staff_remove)
 
 
 async def seller_script(request: web.Request) -> web.StreamResponse:
