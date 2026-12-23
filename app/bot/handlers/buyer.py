@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from aiogram import Bot, F, Router
 from aiogram.filters import StateFilter
 from aiogram.fsm.context import FSMContext
@@ -29,6 +31,7 @@ from app.services import (
     cart,
     catalog,
     delivery,
+    discounts,
     orders,
     plans,
     reviews,
@@ -46,6 +49,7 @@ class Checkout(StatesGroup):
     landmark = State()
     zone = State()
     confirm = State()
+    code = State()  # typing a discount code from the confirmation screen
 
 
 # ---------------- browsing ----------------
@@ -153,8 +157,10 @@ CAPTION_MAX = 1024  # Telegram's limit for a photo caption
 
 
 def price_label(p, lang: str) -> str:
-    """"1,500 ETB", or "from 1,200 ETB" when the variants cost different amounts."""
-    return t("price_from", lang, price=etb(p.price_from)) if p.price_varies else etb(p.price_from)
+    """"1,500 ETB", or "from 1,200 ETB" when the variants cost different amounts; a sale shows the old price
+    crossed out first."""
+    price = (f"<s>{etb(p.compare_from)}</s> " if p.compare_from else "") + etb(p.price_from)
+    return t("price_from", lang, price=price) if p.price_varies else price
 
 
 def _details(p, lang: str) -> str:
@@ -520,12 +526,22 @@ async def _confirm(
         if data.get("zone_id")
         else None
     )
-    fee = zone.fee if zone else 0
+    discount = Decimal(0)
+    if data.get("discount_code"):
+        try:
+            _dc, discount = await discounts.quote(session, shop.id, data["discount_code"], subtotal)
+        except discounts.BadCode:  # e.g. used up meanwhile: drop it, the buyer can enter another
+            await state.update_data(discount_code=None)
+    fee = discounts.delivery_fee(shop, zone.fee if zone else Decimal(0), subtotal - discount)
     delivery_line = (
         f"🚚 {esc(zone.name)} — {etb(fee) if fee else t('free', lang)}\n"
         if zone
         else ""
     )
+    if discount:
+        delivery_line = t("discount_line", lang, code=esc(data["discount_code"].upper()), amount=etb(discount)) + "\n" + delivery_line
+    if shop.free_delivery_over is not None and fee:
+        delivery_line += t("free_delivery_from", lang, amount=etb(shop.free_delivery_over)) + "\n"
     await state.set_state(Checkout.confirm)
     kb = await pay_h.methods_kb(session, shop, lang)
     kb.inline_keyboard.insert(
@@ -536,13 +552,17 @@ async def _confirm(
             )
         ],
     )
+    kb.inline_keyboard.insert(
+        len(kb.inline_keyboard) - 1,
+        [InlineKeyboardButton(text=t("btn_discount_code", lang), callback_data="dcode")],
+    )
     await message.answer(
         t(
             "confirm_order",
             lang,
             items=items,
             delivery=delivery_line,
-            total=etb(subtotal + fee),
+            total=etb(subtotal - discount + fee),
             address=esc(data.get("address", "")),
             phone=user.phone,
         )
@@ -550,6 +570,34 @@ async def _confirm(
         + t("pay_choose", lang),
         reply_markup=kb,
     )
+
+
+def _bad_code_text(reason: str, minimum, lang: str) -> str:
+    return t("code_" + reason, lang, amount=etb(minimum) if minimum is not None else "")
+
+
+@router.callback_query(Checkout.confirm, F.data == "dcode")
+async def cb_discount_code(cb: CallbackQuery, state: FSMContext, lang: str):
+    await state.set_state(Checkout.code)
+    await cb.message.answer(t("ask_discount_code", lang))
+    await cb.answer()
+
+
+@router.message(Checkout.code, F.text)
+async def got_discount_code(message: Message, state: FSMContext, session: AsyncSession, user: User, lang: str):
+    rows = await cart.get_items(session, user.id)
+    if not rows:
+        await state.clear()
+        return await message.answer(t("cart_empty", lang))
+    subtotal = sum(v.price * c.qty for c, v, _p in rows)
+    try:
+        _dc, off = await discounts.quote(session, rows[0][2].shop_id, message.text, subtotal)
+    except discounts.BadCode as e:
+        await message.answer(_bad_code_text(e.reason, e.minimum, lang))
+    else:
+        await state.update_data(discount_code=discounts.normalize(message.text))
+        await message.answer(t("code_applied", lang, amount=etb(off)))
+    await _confirm(message, state, session, user, lang)
 
 
 @router.message(Checkout.location, F.text)
@@ -617,7 +665,12 @@ async def cb_pay(
             data.get("lng"),
             account,
             zone,
+            data.get("discount_code"),
         )
+    except orders.BadDiscount as e:  # used up or expired since it was entered
+        await state.update_data(discount_code=None)
+        await cb.answer(_bad_code_text(e.reason, e.minimum, lang), show_alert=True)
+        return await _confirm(cb.message, state, session, user, lang)
     except orders.OutOfStock as e:
         await state.clear()
         return await cb.answer(f"{e}: {t('out_of_stock', lang)}", show_alert=True)

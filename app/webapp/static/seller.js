@@ -34,7 +34,11 @@ Object.assign(TXT.en, {
   s_options: "Check the options: each needs a name and at least one value, with no value twice (at most 2 options, 12 values each).",
   s_variants: "Fill in a price and stock for the product.", s_variant_values: "A row of the table doesn't match the options. Check the option values.",
   s_variant_duplicate: "Two rows have the same combination.", s_variant_none_active: "At least one combination must be available.",
-  s_condition: "Pick the condition.", s_no_channel: "Link your channel first (Settings → Channel).", s_hidden_product: "This product is hidden. Show it first, then post it.", s_post_failed: "The post couldn't be sent. Check the bot is still an admin of your channel.",
+  s_condition: "Pick the condition.", s_compare_at: "The old price must be above the price (leave it empty if there's no sale).", s_free_delivery_over: "Enter an amount, or leave it empty.",
+  s_code_code: "Codes are 3-20 letters, digits, - or _.", s_code_value: "Enter a discount above 0 (at most 90%).", s_code_min: "Check the minimum order.", s_code_uses: "The use limit must be 1 or more.", s_code_days: "Expiry must be 1-365 days.", s_code_taken: "You already have a code with that name.", s_value: "Enter the discount.",
+  oldPrice: "Old price (sale)", oldPriceHint: "Optional: shown crossed out", freeOver: "Free delivery from (ETB)", freeOverHint: "Empty = always charge the zone fee",
+  codesTitle: "Discount codes", codesHint: "Buyers enter a code at checkout. It comes off the items, not delivery.", codeUses: "used {n}", codeMin: "min {a}", codeUntil: "until {d}", codePause: "Pause", codeResume: "Resume",
+  codeName: "Code, e.g. EID10", codeValue: "Discount", codeKind: "Percent or ETB", codeMinLabel: "Minimum order (optional)", codeUsesLabel: "Use limit (optional)", codeDaysLabel: "Valid for days (optional)", codeCreate: "Create code", s_no_channel: "Link your channel first (Settings → Channel).", s_hidden_product: "This product is hidden. Show it first, then post it.", s_post_failed: "The post couldn't be sent. Check the bot is still an admin of your channel.",
   channelTitle: "Channel", channelLinkedHint: "Post products from each product's page. Posts update themselves when a product sells out or changes.",
   channelHowTo: "Link your Telegram channel: open it → Administrators → Add administrator → @{bot}, allow Post messages and Edit messages of others. The bot confirms in the chat.",
   channelUnlink: "Unlink channel", channelUnlinkAsk: "Unlink this channel? The bot leaves it, and its posts stop updating.", postToChannel: "Post to channel", posted: "Posted to your channel", s_owner_only: "Only the shop owner can do this.",
@@ -57,6 +61,9 @@ Object.assign(TXT.am, {
   do_accepted: "ትዕዛዙን ተቀበል", do_packed: "ተጠቅልሏል በል", do_shipped: "ተልኳል በል", call: "ደውል", got: "ገንዘቡ ደርሶኛል", notGot: "አልደረሰኝም", cancel: "ትዕዛዝ ሰርዝ",
   addProduct: "ምርት ጨምር", save: "አስቀምጥ", saved: "ተቀምጧል", price: "ዋጋ (ብር)", pname: "ስም", descr: "መግለጫ", category: "ምድብ", stockLabel: "ክምችት",
   zones: "የመላኪያ ዞኖች", accounts: "የክፍያ አካውንቶች", add: "ጨምር", del: "ሰርዝ", copy: "ሊንክ ቅዳ", copied: "ሊንክ ተቀድቷል", codTitle: "ሲደርስ በጥሬ ገንዘብ",
+  oldPrice: "የቀድሞ ዋጋ (ቅናሽ)", oldPriceHint: "አማራጭ፦ ተሰርዞ ይታያል", freeOver: "ከዚህ ጀምሮ መላኪያ ነፃ (ብር)", freeOverHint: "ባዶ = ሁልጊዜ የዞኑ ክፍያ",
+  codesTitle: "የቅናሽ ኮዶች", codesHint: "ገዢዎች ሲያዝዙ ኮድ ያስገባሉ። ቅናሹ ከዕቃዎቹ እንጂ ከመላኪያ አይቀነስም።", codeUses: "{n} ጊዜ ተጠቅሟል", codeMin: "ቢያንስ {a}", codeUntil: "እስከ {d}", codePause: "አቁም", codeResume: "ቀጥል",
+  codeName: "ኮድ፣ ለምሳሌ EID10", codeValue: "ቅናሽ", codeKind: "በመቶ ወይም በብር", codeMinLabel: "ዝቅተኛ ትዕዛዝ (አማራጭ)", codeUsesLabel: "የአጠቃቀም ገደብ (አማራጭ)", codeDaysLabel: "ለስንት ቀን (አማራጭ)", codeCreate: "ኮድ ፍጠር",
   channelTitle: "ቻናል", channelLinkedHint: "ምርቶችን ከእያንዳንዱ ምርት ገጽ ይለጥፉ። ምርቱ ሲያልቅ ወይም ሲቀየር ልጥፎቹ ራሳቸው ይዘምናሉ።",
   channelHowTo: "የቴሌግራም ቻናልዎን ያገናኙ፦ ቻናሉን ይክፈቱ → Administrators → Add administrator → @{bot}፣ Post messages እና Edit messages of others ይፍቀዱ። ቦቱ በቻቱ ያረጋግጣል።",
   channelUnlink: "ቻናሉን አላቅቅ", channelUnlinkAsk: "ይህን ቻናል ያላቅቁ? ቦቱ ከቻናሉ ይወጣል፣ ልጥፎቹም መዘመን ያቆማሉ።", postToChannel: "ወደ ቻናል ለጥፍ", posted: "ወደ ቻናልዎ ተለጥፏል",
@@ -104,7 +111,8 @@ async function loadProducts(more) {
 function applySettings(d) {
   T.settings = d;
   Object.assign(T.sf, { name: d.shop.name, description: d.shop.description, city: d.shop.city, phone: d.shop.phone,
-    address: d.shop.address, hours: d.shop.hours, policy: d.shop.policy });
+    address: d.shop.address, hours: d.shop.hours, policy: d.shop.policy,
+    free: d.shop.free_delivery_over == null ? "" : String(d.shop.free_delivery_over) });
   for (const k of LINK_KINDS) T.sf["l_" + k] = d.shop.links[k] || "";
 }
 const LINK_KINDS = ["telegram", "instagram", "tiktok", "facebook"];
@@ -226,11 +234,22 @@ function settingsHtml() {
     <button class="btn" data-act="sSaveProfile">${t("save")}</button>
     <h2>${t("codTitle")}</h2>
     <button class="opt" data-act="sCod" style="width:100%;background:none;text-align:left" aria-pressed="${d.shop.accept_cod}"><input type="checkbox" tabindex="-1" ${d.shop.accept_cod ? "checked" : ""} style="pointer-events:none">${d.shop.accept_cod ? t("codOn") : t("codOff")}</button>
+    <h2>${t("codesTitle")}</h2><p class="muted small">${t("codesHint")}</p>
+    ${d.discount_codes.map(c => `<div class="line"><div class="grow"><div>${c.active ? "✅" : "⏸"} <b>${esc(c.code)}</b> −${c.kind === "percent" ? c.value + "%" : moneyText(c.value)}</div><div class="muted small">${t("codeUses", { n: c.used })}${c.max_uses ? " / " + c.max_uses : ""}${c.min_subtotal ? ", " + t("codeMin", { a: moneyText(c.min_subtotal) }) : ""}${c.expires_at ? ", " + t("codeUntil", { d: new Date(c.expires_at).toLocaleDateString() }) : ""}</div></div><button class="ghost small" data-act="sCodeToggle" data-id="${c.id}">${c.active ? t("codePause") : t("codeResume")}</button></div>`).join("")}
+    <div class="field" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <input type="text" aria-label="${t("codeName")}" placeholder="${t("codeName")}" data-sf="ccode" data-scope="sf" value="${esc(f.ccode || "")}" maxlength="20" autocapitalize="characters">
+      <div style="display:grid;grid-template-columns:1fr auto;gap:6px"><input type="text" inputmode="decimal" aria-label="${t("codeValue")}" placeholder="${t("codeValue")}" data-sf="cvalue" data-scope="sf" value="${esc(f.cvalue || "")}">
+        <select aria-label="${t("codeKind")}" data-sf="ckind" data-scope="sf"><option value="percent" ${f.ckind !== "fixed" ? "selected" : ""}>%</option><option value="fixed" ${f.ckind === "fixed" ? "selected" : ""}>ETB</option></select></div>
+      <input type="text" inputmode="decimal" aria-label="${t("codeMinLabel")}" placeholder="${t("codeMinLabel")}" data-sf="cmin" data-scope="sf" value="${esc(f.cmin || "")}">
+      <input type="text" inputmode="numeric" aria-label="${t("codeUsesLabel")}" placeholder="${t("codeUsesLabel")}" data-sf="cuses" data-scope="sf" value="${esc(f.cuses || "")}">
+      <input type="text" inputmode="numeric" aria-label="${t("codeDaysLabel")}" placeholder="${t("codeDaysLabel")}" data-sf="cdays" data-scope="sf" value="${esc(f.cdays || "")}"></div>
+    <button class="btn alt" data-act="sCodeAdd">${t("codeCreate")}</button>
     <h2>${t("zones")}</h2><p class="muted small">${t("zonesHint")}</p>
     ${d.zones.map(z => `<div class="line"><div class="grow">${esc(z.name)}</div><div>${z.fee ? moneyText(z.fee) : t("free")}</div><button class="ghost small" data-act="sZoneDel" data-id="${z.id}">${t("del")}</button></div>`).join("")}
     <div class="field" style="display:grid;grid-template-columns:1fr 110px;gap:8px"><input type="text" placeholder="${t("zoneName")}" aria-label="${t("zoneName")}" data-sf="zname" data-scope="sf" value="${esc(f.zname)}" maxlength="60">
       <input type="text" inputmode="decimal" placeholder="${t("zoneFee")}" aria-label="${t("zoneFee")}" data-sf="zfee" data-scope="sf" value="${esc(f.zfee)}"></div>
     <button class="btn alt" data-act="sZoneAdd">${t("add")}</button>
+    <div class="field" style="margin-top:12px"><label for="sf-free">${t("freeOver")}</label><div style="display:grid;grid-template-columns:1fr auto;gap:8px"><input id="sf-free" type="text" inputmode="decimal" data-sf="free" data-scope="sf" value="${esc(f.free)}" placeholder="${t("freeOverHint")}"><button class="btn alt" data-act="sFreeSave">${t("save")}</button></div></div>
     <h2>${t("accounts")}</h2><p class="muted small">${t("accountsHint")}</p>
     ${d.accounts.map(a => `<div class="line"><div class="grow"><div>${esc(a.label)}</div><div class="muted small">${esc(a.number)}, ${esc(a.holder)}</div></div><button class="ghost small" data-act="sAcctDel" data-id="${a.id}">${t("del")}</button></div>`).join("")}
     <div class="field"><label for="sf-prov">${t("provider")}</label><select id="sf-prov" data-sf="aprov" data-scope="sf" data-rerender="1">${d.providers.map(p => `<option value="${p.key}" ${p.key === f.aprov ? "selected" : ""}>${esc(p.label)}</option>`).join("")}</select></div>
@@ -290,8 +309,8 @@ function syncRows(e = T.edit) {
   e.rows = combinations(parsedOptions(e)).map(values => {
     const k = keyOf(values), was = current.get(k), v = saved.get(k);
     if (was) return was;
-    if (v) return { values, price: String(v.price), stock: String(v.stock), sku: v.sku || "", active: true };
-    return { values, price: e.single.price, stock: "0", sku: "", active: true };
+    if (v) return { values, price: String(v.price), compare_at: v.compare_at == null ? "" : String(v.compare_at), stock: String(v.stock), sku: v.sku || "", active: true };
+    return { values, price: e.single.price, compare_at: "", stock: "0", sku: "", active: true };
   });
 }
 const rowLabel = (e, r) => parsedOptions(e).map(o => r.values[o.name]).join(" / ");
@@ -301,19 +320,21 @@ function priceStockHtml(e) {
     return `<h2>${t("priceStock")}</h2>${toggle}
     <div class="field" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px"><div><label for="p-price" class="muted small">${t("price")}</label><input id="p-price" type="text" inputmode="decimal" data-ep="single.price" value="${esc(e.single.price)}"></div>
       <div><label for="p-stock" class="muted small">${t("stockLabel")}</label><input id="p-stock" type="text" inputmode="numeric" data-ep="single.stock" value="${esc(e.single.stock)}"></div>
-      <div><label for="p-sku" class="muted small">${t("sku")}</label><input id="p-sku" type="text" data-ep="single.sku" value="${esc(e.single.sku)}" maxlength="40"></div></div>`;
+      <div><label for="p-sku" class="muted small">${t("sku")}</label><input id="p-sku" type="text" data-ep="single.sku" value="${esc(e.single.sku)}" maxlength="40"></div></div>
+    <div class="field"><label for="p-was" class="muted small">${t("oldPrice")}</label><input id="p-was" type="text" inputmode="decimal" data-ep="single.compare_at" value="${esc(e.single.compare_at)}" placeholder="${t("oldPriceHint")}"></div>`;
   const opts = e.opts.map((o, i) => `<div class="field" style="display:grid;grid-template-columns:1fr 2fr auto;gap:8px;align-items:end">
       <input type="text" aria-label="${t("optName")}" placeholder="${t("optName")}" data-ep="opts.${i}.name" data-redraw="sync" value="${esc(o.name)}" maxlength="30">
       <input type="text" aria-label="${t("optValues")}" placeholder="${t("optValues")}" data-ep="opts.${i}.text" data-redraw="sync" value="${esc(o.text)}">
       <button class="ghost small" data-act="sOptDel" data-id="${i}" aria-label="${t("removeOption")}">✕</button></div>`).join("");
   const rows = e.rows.map((r, i) => `<tr style="opacity:${r.active ? 1 : .5}"><td>${esc(rowLabel(e, r))}</td>
       <td><input type="text" inputmode="decimal" aria-label="${t("price")}" data-ep="rows.${i}.price" value="${esc(r.price)}" style="width:100%"></td>
+      <td><input type="text" inputmode="decimal" aria-label="${t("oldPrice")}" data-ep="rows.${i}.compare_at" value="${esc(r.compare_at)}" style="width:100%"></td>
       <td><input type="text" inputmode="numeric" aria-label="${t("stockLabel")}" data-ep="rows.${i}.stock" value="${esc(r.stock)}" style="width:100%"></td>
       <td><input type="text" aria-label="${t("sku")}" data-ep="rows.${i}.sku" value="${esc(r.sku)}" maxlength="40" style="width:100%"></td>
       <td><input type="checkbox" aria-label="${t("available")}" data-ep="rows.${i}.active" ${r.active ? "checked" : ""}></td></tr>`).join("");
   return `<h2>${t("priceStock")}</h2>${toggle}${opts}
     ${e.opts.length < MAX_OPTIONS ? `<button class="ghost small" data-act="sOptAdd">${t("addOption")}</button>` : ""}
-    ${e.rows.length ? `<p class="muted small">${t("variantsHint")}</p><div style="overflow-x:auto"><table class="specs" id="vtable"><tr><td></td><td class="small">${t("price")}</td><td class="small">${t("stockLabel")}</td><td class="small">${t("sku")}</td><td class="small">${t("available")}</td></tr>${rows}</table></div>` : ""}`;
+    ${e.rows.length ? `<p class="muted small">${t("variantsHint")}</p><div style="overflow-x:auto"><table class="specs" id="vtable"><tr><td></td><td class="small">${t("price")}</td><td class="small">${t("oldPrice")}</td><td class="small">${t("stockLabel")}</td><td class="small">${t("sku")}</td><td class="small">${t("available")}</td></tr>${rows}</table></div>` : ""}`;
 }
 function detailsHtml(e) {
   return `<h2>${t("detailsTitle")}</h2><p class="muted small">${t("detailsHint")}</p>
@@ -336,11 +357,11 @@ function editorFrom(p) {
     category_id: p && p.category_id != null ? p.category_id : "", photos: p ? p.photos : [], brand: p ? p.brand : "", condition: p ? p.condition : "new",
     attrs: p ? Object.entries(p.attributes).map(([k, v]) => ({ k, v })) : [],
     hasOptions: !!(p && p.options.length),
-    single: single ? { price: String(single.price), stock: String(single.stock), sku: single.sku || "" } : { price: "", stock: "1", sku: "" },
+    single: single ? { price: String(single.price), compare_at: single.compare_at == null ? "" : String(single.compare_at), stock: String(single.stock), sku: single.sku || "" } : { price: "", compare_at: "", stock: "1", sku: "" },
     opts: p ? p.options.map(o => ({ name: o.name, text: o.values.join(", ") })) : [],
     known: p ? p.variants : [], rows: [],
   };
-  if (p) e.rows = p.variants.filter(v => Object.keys(v.values).length).map(v => ({ values: v.values, price: String(v.price), stock: String(v.stock), sku: v.sku || "", active: v.active }));
+  if (p) e.rows = p.variants.filter(v => Object.keys(v.values).length).map(v => ({ values: v.values, price: String(v.price), compare_at: v.compare_at == null ? "" : String(v.compare_at), stock: String(v.stock), sku: v.sku || "", active: v.active }));
   syncRows(e);
   addTemplate(e);
   return e;
@@ -349,8 +370,8 @@ const num = x => String(x).replace(",", ".").trim();
 function bodyOf(e) {
   const options = e.hasOptions ? parsedOptions(e) : [];
   const variants = e.hasOptions
-    ? e.rows.map(r => ({ values: r.values, price: num(r.price), stock: String(r.stock).trim() === "" ? "x" : r.stock, sku: r.sku, active: r.active }))
-    : [{ values: {}, price: num(e.single.price), stock: String(e.single.stock).trim() === "" ? "x" : e.single.stock, sku: e.single.sku, active: true }];
+    ? e.rows.map(r => ({ values: r.values, price: num(r.price), compare_at: num(r.compare_at || ""), stock: String(r.stock).trim() === "" ? "x" : r.stock, sku: r.sku, active: r.active }))
+    : [{ values: {}, price: num(e.single.price), compare_at: num(e.single.compare_at || ""), stock: String(e.single.stock).trim() === "" ? "x" : e.single.stock, sku: e.single.sku, active: true }];
   return { title: e.title, description: e.description, category_id: e.category_id === "" ? null : Number(e.category_id), brand: e.brand,
            condition: e.condition, attributes: Object.fromEntries(e.attrs.filter(a => a.k.trim()).map(a => [a.k.trim(), a.v])), options, variants };
 }
@@ -455,6 +476,12 @@ Object.assign(A, {
     try { await api(`/api/seller/products/${T.edit.id}/post`, { method: "POST", body: {} }); buzz(); toast(t("posted")); } catch (e) { fail2(e); }
   },
   sUnlink: async () => { if (!(await ask(t("channelUnlinkAsk")))) return; try { applySettings(await api("/api/seller/channel", { method: "DELETE" })); draw(); } catch (e) { fail2(e); } },
+  sCodeAdd: async () => {
+    const f = T.sf, body = { code: f.ccode || "", kind: f.ckind === "fixed" ? "fixed" : "percent", value: num(f.cvalue || ""), min_subtotal: num(f.cmin || "") || 0, max_uses: (f.cuses || "").trim() || null, days: (f.cdays || "").trim() || null };
+    try { applySettings(await api("/api/seller/codes", { method: "POST", body })); Object.assign(T.sf, { ccode: "", cvalue: "", cmin: "", cuses: "", cdays: "" }); toast(t("saved")); draw(); } catch (e) { fail2(e); }
+  },
+  sCodeToggle: async el => { try { applySettings(await api(`/api/seller/codes/${el.dataset.id}/toggle`, { method: "POST", body: {} })); draw(); } catch (e) { fail2(e); } },
+  sFreeSave: async () => { try { applySettings(await api("/api/seller/shop", { method: "PATCH", body: { free_delivery_over: num(T.sf.free || "") } })); toast(t("saved")); draw(); } catch (e) { fail2(e); } },
   sInvite: async () => { try { T.invite = await api("/api/seller/staff/invite", { method: "POST", body: {} }); draw(); } catch (e) { fail2(e); } },
   sInviteCopy: async () => { try { await navigator.clipboard.writeText(T.invite.link); toast(t("copied")); } catch (e) { toast(T.invite.link); } },
   sStaffDel: async el => { if (!(await ask(t("staffRemoveAsk")))) return; try { applySettings(await api(`/api/seller/staff/${el.dataset.id}`, { method: "DELETE" })); toast(t("saved")); draw(); } catch (e) { fail2(e); } },

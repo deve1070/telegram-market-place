@@ -17,6 +17,7 @@ from app.bot.notify import notify_buyer_payment_decision, notify_buyer_status
 from app.core.utils import norm_phone
 from app.models import (
     Category,
+    DiscountCode,
     DeliveryZone,
     Order,
     Payment,
@@ -26,7 +27,7 @@ from app.models import (
     User,
 )
 from app.payments.base import PROVIDERS
-from app.services import catalog, channels, delivery, members, orders, photos, plans, shop_profile, variants
+from app.services import catalog, channels, delivery, discounts, members, orders, photos, plans, shop_profile, variants
 from app.services import payments as pay_svc
 from app.webapp import api as base
 from app.webapp.api import ApiError, _int, _json, _path_id, authed
@@ -136,6 +137,8 @@ def _variant_rows(raw) -> list[dict]:
                 "stock": _stock(r.get("stock", 0)),
                 "sku": str(r.get("sku") or "").strip()[:40],
                 "active": active,
+                # optional earlier price for a sale, shown crossed out; empty = not on sale
+                "compare_at": None if r.get("compare_at") in (None, "") else _money(r["compare_at"], "compare_at"),
             }
         )
     return rows
@@ -186,6 +189,8 @@ async def order_json(session: AsyncSession, o: Order) -> dict:
         if o.payment_method in PROVIDERS
         else None,
         "subtotal": float(o.subtotal),
+        "discount": float(o.discount or 0),
+        "discount_code": o.discount_code,
         "delivery_fee": float(o.delivery_fee or 0),
         "total": float(o.total),
         "delivery_zone": o.delivery_zone,
@@ -591,9 +596,11 @@ async def _settings_json(
             "hours": shop.hours,
             "policy": shop.policy,
             "links": {k: (shop.links or {}).get(k, "") for k in shop_profile.LINK_SITES},
+            "free_delivery_over": float(shop.free_delivery_over) if shop.free_delivery_over is not None else None,
         },
         "role": request.get("role", "owner"),
         "channel": await _channel_json(session, shop),
+        "discount_codes": [_code_json(c) for c in await discounts.list_codes(session, shop.id)],
         "bot_username": username,
         "staff": [
             {"id": u.id, "name": u.name or str(u.telegram_id), "role": role}
@@ -667,6 +674,9 @@ async def update_shop(request, session, user, shop):
             shop.links = shop_profile.clean_links(b["links"])
         except shop_profile.Invalid as e:
             raise ApiError(400, e.code)
+    if "free_delivery_over" in b:  # empty = always charge the zone's fee
+        v = b["free_delivery_over"]
+        shop.free_delivery_over = None if v in (None, "") else _money(v, "free_delivery_over")
     return web.json_response(await _settings_json(request, session, shop))
 
 
@@ -747,6 +757,39 @@ async def delete_account(request, session, user, shop):
     return web.json_response(await _settings_json(request, session, shop))
 
 
+# ---------------- discount codes (owner) ----------------
+def _code_json(c) -> dict:
+    return {
+        "id": c.id, "code": c.code, "kind": c.kind, "value": float(c.value), "min_subtotal": float(c.min_subtotal),
+        "max_uses": c.max_uses, "used": c.used, "active": c.active,
+        "expires_at": c.expires_at.isoformat() + "Z" if c.expires_at else None,
+    }
+
+
+@owner
+async def add_code(request, session, user, shop):
+    b = await _json(request)
+    try:
+        await discounts.create(
+            session, shop, str(b.get("code") or ""), b.get("kind"), _money(b.get("value"), "value"),
+            _money(b.get("min_subtotal") or 0, "min", allow_zero=True),
+            None if b.get("max_uses") in (None, "") else _int(b["max_uses"], "uses", 1, 100000),
+            None if b.get("days") in (None, "") else _int(b["days"], "days", 1, 365),
+        )
+    except discounts.Invalid as e:
+        raise ApiError(400, "code_" + e.code)
+    return web.json_response(await _settings_json(request, session, shop))
+
+
+@owner
+async def toggle_code(request, session, user, shop):
+    c = await session.get(DiscountCode, _path_id(request.match_info["cid"], "code_not_found"))
+    if not c or c.shop_id != shop.id:
+        raise ApiError(404, "code_not_found")
+    c.active = not c.active
+    return web.json_response(await _settings_json(request, session, shop))
+
+
 # ---------------- channel ----------------
 async def _channel_json(session: AsyncSession, shop: Shop) -> dict | None:
     ch = await channels.get_channel(session, shop.id)
@@ -820,6 +863,8 @@ def register(app: web.Application) -> None:
     r.add_delete("/api/seller/accounts/{aid}", delete_account)
     r.add_post("/api/seller/staff/invite", staff_invite)
     r.add_post("/api/seller/products/{pid}/post", post_to_channel)
+    r.add_post("/api/seller/codes", add_code)
+    r.add_post("/api/seller/codes/{cid}/toggle", toggle_code)
     r.add_delete("/api/seller/channel", unlink_channel)
     r.add_delete("/api/seller/staff/{uid}", staff_remove)
 

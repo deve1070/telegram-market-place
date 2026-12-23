@@ -65,6 +65,7 @@ class Shop(Base):
     hours: Mapped[str] = mapped_column(String(120), default="")  # opening hours, free text
     policy: Mapped[str] = mapped_column(Text, default="")  # delivery and returns note
     links: Mapped[dict] = mapped_column(JSONB, default=dict)  # {"telegram": "handle", ...}, see services.shop_profile
+    free_delivery_over: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), default=None)  # after discount
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 
@@ -152,6 +153,26 @@ class ThreadMessage(Base):
     )
 
 
+class DiscountCode(Base):
+    """A code buyers enter at checkout: a percent or a fixed amount off the items (not the delivery fee)."""
+
+    __tablename__ = "discount_codes"
+    __table_args__ = (UniqueConstraint("shop_id", "code"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
+    code: Mapped[str] = mapped_column(String(20))  # stored upper-case; buyers may type any case
+    kind: Mapped[str] = mapped_column(String(8))  # percent | fixed
+    value: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    min_subtotal: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0)
+    max_uses: Mapped[int | None] = mapped_column(default=None)  # None = unlimited
+    used: Mapped[int] = mapped_column(default=0)  # placed orders using it (a cancelled order gives its use back)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime, default=None)  # naive UTC
+    active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
+    )
+
+
 class Category(Base):
     __tablename__ = "categories"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -205,6 +226,16 @@ class Product(Base):
     def total_stock(self) -> int:
         return sum(v.stock for v in self.active_variants)
 
+    @property
+    def compare_from(self) -> Decimal | None:
+        """The crossed-out earlier price to show next to price_from: the old price of the variant that price_from
+        comes from, when that variant is on sale."""
+        pool = [v for v in self.active_variants if v.stock > 0] or self.active_variants
+        cheapest = min(pool, key=lambda v: v.price, default=None)
+        if cheapest and cheapest.compare_at_price and cheapest.compare_at_price > cheapest.price:
+            return cheapest.compare_at_price
+        return None
+
 
 class ProductVariant(Base):
     """One buyable version of a product: a value for each of the product's options (none for a product without
@@ -218,6 +249,8 @@ class ProductVariant(Base):
     )
     option_values: Mapped[dict] = mapped_column(JSONB, default=dict)  # option name -> value; {} = the only variant
     price: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    # sale: the earlier price, shown crossed out next to `price`; only meaningful when above it
+    compare_at_price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), default=None)
     stock: Mapped[int] = mapped_column(default=0)
     sku: Mapped[str] = mapped_column(String(40), default="")  # the seller's own item code, optional
     position: Mapped[int] = mapped_column(default=0)
@@ -264,7 +297,9 @@ class Order(Base):
     lng: Mapped[float | None] = mapped_column(Float)
     subtotal: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     delivery_fee: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0)
-    total: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    total: Mapped[Decimal] = mapped_column(Numeric(12, 2))  # subtotal - discount + delivery_fee
+    discount: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0)
+    discount_code: Mapped[str | None] = mapped_column(String(20), default=None)  # snapshot of the code used
     payment_method: Mapped[str] = mapped_column(
         String(12), default="cod"
     )  # cod | provider key

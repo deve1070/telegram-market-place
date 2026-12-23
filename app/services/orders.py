@@ -15,7 +15,7 @@ from app.models import (
     ShopPaymentAccount,
     User,
 )
-from app.services import cart
+from app.services import cart, discounts
 
 # seller-driven transitions; buyer confirms "delivered"
 NEXT_STATUS = {"placed": "accepted", "accepted": "packed", "packed": "shipped"}
@@ -38,6 +38,14 @@ class ShopUnavailable(ValueError):
     pass
 
 
+class BadDiscount(ValueError):
+    """The discount code can't be used (see discounts.BadCode for the reasons)."""
+
+    def __init__(self, reason: str, minimum=None):
+        super().__init__(reason)
+        self.reason, self.minimum = reason, minimum
+
+
 async def _new_code(session: AsyncSession) -> str:
     while True:
         code = f"M-{secrets.randbelow(900000) + 100000}"
@@ -54,6 +62,7 @@ async def place_order(
     lng: float | None,
     account: ShopPaymentAccount | None = None,
     zone: DeliveryZone | None = None,
+    discount_code: str | None = None,
 ) -> Order | None:
     rows = await cart.get_items(session, user.id)
     if not rows:
@@ -87,7 +96,15 @@ async def place_order(
         zone is not None and (zone.shop_id != shop_id or not zone.active)
     ):
         raise BadDeliveryZone()
-    fee = Decimal(zone.fee) if zone is not None else Decimal(0)
+    discount, code = Decimal(0), None
+    if discount_code:
+        try:
+            dc, discount = await discounts.quote(session, shop_id, discount_code, subtotal, lock=True)
+        except discounts.BadCode as e:
+            raise BadDiscount(e.reason, e.minimum)
+        dc.used += 1
+        code = dc.code
+    fee = discounts.delivery_fee(shop, zone.fee if zone is not None else Decimal(0), subtotal - discount)
     order = Order(
         code=await _new_code(session),
         buyer_id=user.id,
@@ -97,8 +114,10 @@ async def place_order(
         lat=lat,
         lng=lng,
         subtotal=subtotal,
+        discount=discount,
+        discount_code=code,
         delivery_fee=fee,
-        total=subtotal + fee,
+        total=subtotal - discount + fee,
         delivery_zone=zone.name if zone is not None else None,
     )
     if account is None:  # cash on delivery
@@ -174,4 +193,6 @@ async def set_status(session: AsyncSession, order: Order, status: str) -> None:
         for it in await get_items(session, order.id):  # restock
             v = await session.get(ProductVariant, it.variant_id)
             v.stock += it.qty  # variants are never deleted, so the one the stock came from still exists
+        if order.discount_code:
+            await discounts.release(session, order.shop_id, order.discount_code)
     order.status = status

@@ -17,7 +17,7 @@ from app.core.utils import SLUG_RE, esc, etb, norm_phone
 from app.i18n import t
 from app.models import Product, ProductPhoto, Shop, User
 from app.bot.handlers.plans import plan_status_line
-from app.services import catalog, channels, members, orders, photos, plans, variants, verification
+from app.services import catalog, channels, discounts, members, orders, photos, plans, variants, verification
 
 router = Router()
 
@@ -74,6 +74,7 @@ async def sell_entry(message: Message, state: FSMContext, session: AsyncSession,
         b.button(text=t("btn_plan", lang), callback_data="s:plan")
         b.button(text=t("btn_verify", lang), callback_data="s:verify")
         b.button(text=t("btn_staff", lang), callback_data="s:staff")
+        b.button(text=t("btn_codes", lang), callback_data="s:codes")
     b.button(text=t("share_link", lang), callback_data="s:link")
     if not m.is_owner:
         b.button(text=t("btn_leave_shop", lang), callback_data="s:leave")
@@ -141,6 +142,83 @@ async def _my_active_shop(session: AsyncSession, user: User):
     """The active shop the user works for, as owner or staff."""
     m = await members.active_membership(session, user.id)
     return m.shop if m else None
+
+
+# ---------------- discount codes (owner only) ----------------
+class CodeForm(StatesGroup):
+    text = State()
+
+
+def _code_label(c, lang: str) -> str:
+    off = f"{c.value:g}%" if c.kind == "percent" else etb(c.value)
+    uses = f"{c.used}/{c.max_uses}" if c.max_uses else str(c.used)
+    return f"{'✅' if c.active else '⏸'} {c.code} −{off} · {uses}"
+
+
+async def _codes_view(session: AsyncSession, shop: Shop, lang: str):
+    codes = await discounts.list_codes(session, shop.id)
+    b = InlineKeyboardBuilder()
+    for c in codes[:20]:
+        b.button(text=_code_label(c, lang), callback_data=f"dctog:{c.id}")
+    b.button(text=t("btn_code_new", lang), callback_data="dcnew")
+    b.adjust(1)
+    return t("codes_title", lang) if codes else t("codes_none", lang), b.as_markup()
+
+
+@router.callback_query(F.data == "s:codes")
+async def cb_codes(cb: CallbackQuery, session: AsyncSession, user: User, lang: str):
+    m = await members.active_membership(session, user.id, owner_only=True)
+    if not m:
+        return await cb.answer(t("owner_only", lang), show_alert=True)
+    text, kb = await _codes_view(session, m.shop, lang)
+    await cb.message.answer(text, reply_markup=kb)
+    await cb.answer()
+
+
+@router.callback_query(F.data.regexp(r"^dctog:\d+$"))
+async def cb_code_toggle(cb: CallbackQuery, session: AsyncSession, user: User, lang: str):
+    from app.models import DiscountCode
+
+    m = await members.active_membership(session, user.id, owner_only=True)
+    c = await session.get(DiscountCode, int(cb.data.split(":")[1]))
+    if not (m and c and c.shop_id == m.shop.id):
+        return await cb.answer()
+    c.active = not c.active
+    text, kb = await _codes_view(session, m.shop, lang)
+    await cb.message.edit_text(text, reply_markup=kb)
+    await cb.answer(t("code_on" if c.active else "code_off", lang))
+
+
+@router.callback_query(F.data == "dcnew")
+async def cb_code_new(cb: CallbackQuery, state: FSMContext, session: AsyncSession, user: User, lang: str):
+    if not await members.active_membership(session, user.id, owner_only=True):
+        return await cb.answer()
+    await state.set_state(CodeForm.text)
+    await cb.message.answer(t("code_new_help", lang) + "\n(/cancel)")
+    await cb.answer()
+
+
+_CODE_INPUT = re.compile(r"^\s*([A-Za-z0-9_-]{3,20})\s+(\d+(?:[.,]\d+)?)\s*(%?)\s*$")
+
+
+@router.message(CodeForm.text, F.text)
+async def got_code(message: Message, state: FSMContext, session: AsyncSession, user: User, lang: str):
+    """"EID10 10%" = 10 percent off; "WELCOME 100" = 100 ETB off. Limits are set in the dashboard."""
+    m = await members.active_membership(session, user.id, owner_only=True)
+    if not m:
+        return await state.clear()
+    found = _CODE_INPUT.match(message.text)
+    if not found:
+        return await message.answer(t("code_new_help", lang))
+    code, value, pct = found.group(1), Decimal(found.group(2).replace(",", ".")), found.group(3)
+    try:
+        c = await discounts.create(session, m.shop, code, "percent" if pct else "fixed", value)
+    except discounts.Invalid as e:
+        return await message.answer(t("code_invalid_" + e.code, lang))
+    await state.clear()
+    await message.answer(t("code_created", lang, code=c.code))
+    text, kb = await _codes_view(session, m.shop, lang)
+    await message.answer(text, reply_markup=kb)
 
 
 # ---------------- staff (owner only) ----------------

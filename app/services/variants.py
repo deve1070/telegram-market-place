@@ -99,6 +99,8 @@ def set_variants(product: Product, options: list[dict], rows: list[dict]) -> Non
         seen.add(_key(vals))
     if not any(r["active"] for r in rows):
         raise Invalid("variant_none_active")
+    if any(r.get("compare_at") is not None and r["compare_at"] <= r["price"] for r in rows):
+        raise Invalid("compare_at")  # a sale's earlier price must be above the price
 
     existing = {_key(v.option_values): v for v in product.variants}
     kept = []
@@ -114,6 +116,7 @@ def set_variants(product: Product, options: list[dict], rows: list[dict]) -> Non
             r["active"],
             pos,
         )
+        v.compare_at_price = r.get("compare_at")
         kept.append(v)
     for pos, v in enumerate(existing.values(), start=len(kept)):  # removed from the table: switched off, kept
         v.active, v.position = False, pos

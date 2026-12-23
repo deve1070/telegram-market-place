@@ -175,6 +175,20 @@ try {
   check("checkout: zone select, COD + Telebirr options", $$("#f-zone option").length === 3 && $$("input[name=pay]").length === 2 && $("input[value=cod]").checked);
   check("online payment label hides the account number", !/251911223344/.test(text()));
 
+  // discount code: a wrong one is explained; a right one shows the discount and lowers the total; it can be removed
+  type($("#f-code"), "NOPE");
+  click($("[data-act=codeApply]"));
+  await waitFor(() => [...$$(".toast")].some(x => /isn't valid for this shop/.test(x.textContent)), "bad code");
+  check("checkout: an unknown discount code is explained", !!$("#f-code"));
+  type($("#f-code"), "save10");
+  click($("[data-act=codeApply]"));
+  await waitFor(() => /SAVE10/.test($("#codebox").textContent), "code applied");
+  check("checkout: a valid code shows its discount (10% of 3,000)", /−300/.test($("#codebox").textContent) && /Discount \(SAVE10\)/.test($("#sum").textContent) && /2,700/.test($("#sum").textContent),
+    $("#sum").textContent);
+  click($("[data-act=codeRemove]"));
+  await waitFor(() => $("#f-code"), "code removed");
+  check("checkout: the code can be removed again", !/SAVE10/.test($("#sum").textContent));
+
   await tapMain();                                       // empty form -> validation, nothing sent
   check("validation: bad phone explained", /valid Ethiopian phone/.test($("#err").textContent));
   type($("#f-phone"), "0922334455");
@@ -396,6 +410,11 @@ try {
   await hp.waitFor(() => hp.$$("[data-act=sTab]").length, "helper dashboard");
   check("staff dashboard: overview, orders and products, but no Settings",
     hp.$$("[data-act=sTab]").length === 3 && ![...hp.$$("[data-act=sTab]")].some(b => /Settings/.test(b.textContent)));
+  check("settings: discount codes are listed with their use count", /SAVE10/.test(sa.text()) && /used 0/.test(sa.text()));
+  sa.type(sa.$("[data-sf=ccode]"), "eid"); sa.type(sa.$("[data-sf=cvalue]"), "150"); sa.type(sa.$("[data-sf=ckind]"), "fixed", "change"); sa.type(sa.$("[data-sf=cuses]"), "20");
+  sa.click(sa.$("[data-act=sCodeAdd]"));
+  await sa.waitFor(() => /EID/.test(sa.text()), "code created");
+  check("settings: a code is created from the form (fixed amount, use limit)", (await api("/api/seller/settings", SELLER)).body.discount_codes.some(c => c.code === "EID" && c.kind === "fixed" && c.value === 150 && c.max_uses === 20));
   check("settings: the linked channel is shown, with Unlink", /Stall Channel/.test(sa.text()) && /@stallchannel/.test(sa.text()) && sa.$("[data-act=sUnlink]"));
 
   // posting a product to the channel from its editor (the helper may too)

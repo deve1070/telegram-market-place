@@ -5,6 +5,7 @@ X-Telegram-Init-Data header; it is verified with the bot token, so a caller can 
 Telegram says they are. Prices, stock, zones and payment methods are ALWAYS re-checked on the server."""
 
 import io
+from decimal import Decimal, InvalidOperation
 import logging
 import time
 from collections import OrderedDict, defaultdict, deque
@@ -37,6 +38,7 @@ from app.services import (
     cart,
     catalog,
     delivery,
+    discounts,
     members,
     orders,
     plans,
@@ -162,6 +164,7 @@ def variant_json(v: ProductVariant) -> dict:
         "values": v.option_values,
         "label": v.label,
         "price": float(v.price),
+        "compare_at": float(v.compare_at_price) if v.compare_at_price and v.compare_at_price > v.price else None,
         "stock": v.stock,
     }
 
@@ -180,6 +183,7 @@ def product_json(p: Product) -> dict:
         "options": p.options,
         "variants": [variant_json(v) for v in p.active_variants],
         "price": float(p.price_from),
+        "compare_at": float(p.compare_from) if p.compare_from else None,
         "price_varies": p.price_varies,
         "stock": p.total_stock,
         "photos": [ph.id for ph in p.photos],  # display order, first = cover; served by /api/photos/{id}
@@ -208,6 +212,8 @@ async def order_json(session: AsyncSession, o: Order) -> dict:
         "payment_method": o.payment_method,
         "payment_status": o.payment_status,
         "subtotal": float(o.subtotal),
+        "discount": float(o.discount or 0),
+        "discount_code": o.discount_code,
         "delivery_fee": float(o.delivery_fee or 0),
         "total": float(o.total),
         "delivery_zone": o.delivery_zone,
@@ -373,6 +379,7 @@ async def shop_detail(request, session, user):
                 {"id": z.id, "name": z.name, "fee": float(z.fee)}
                 for z in await delivery.list_zones(session, shop.id)
             ],
+            "free_delivery_over": float(shop.free_delivery_over) if shop.free_delivery_over is not None else None,
             "methods": {
                 "cod": shop.accept_cod,
                 "accounts": [
@@ -508,8 +515,11 @@ async def checkout(request, session, user):
     user.phone = phone
     try:
         order = await orders.place_order(
-            session, user, phone, address, lat, lng, account, zone
+            session, user, phone, address, lat, lng, account, zone,
+            str(body.get("discount_code") or "").strip() or None,
         )
+    except orders.BadDiscount as e:
+        raise ApiError(409, "code_" + e.reason, minimum=float(e.minimum) if e.minimum is not None else None)
     except orders.OutOfStock as e:
         raise ApiError(409, "stock", product=str(e))
     except orders.BadPaymentMethod:
@@ -667,6 +677,22 @@ async def order_pay(request, session, user):
     return web.json_response({"ok": True})
 
 
+# ---------------- discount codes ----------------
+@authed
+async def discount_preview(request, session, user):
+    """What a code takes off an order of this subtotal, for the checkout to show. Checkout computes it again."""
+    shop = await _active_shop(session, _path_id(request.match_info["sid"], "shop_not_found"))
+    try:
+        subtotal = Decimal(str(request.query.get("subtotal", "0")))
+    except InvalidOperation:
+        raise ApiError(400, "subtotal")
+    try:
+        dc, off = await discounts.quote(session, shop.id, request.query.get("code", ""), subtotal)
+    except discounts.BadCode as e:
+        raise ApiError(409, "code_" + e.reason, minimum=float(e.minimum) if e.minimum is not None else None)
+    return web.json_response({"code": dc.code, "discount": float(off)})
+
+
 # ---------------- ask the seller ----------------
 @authed
 async def ask_seller(request, session, user):
@@ -700,6 +726,7 @@ def register(app: web.Application) -> None:
     r.add_get("/api/products/{pid}", product_detail)
     r.add_post("/api/checkout", checkout)
     r.add_post("/api/questions", ask_seller)
+    r.add_get("/api/shops/{sid}/discount", discount_preview)
     r.add_get("/api/addresses", my_addresses)
     r.add_delete("/api/addresses/{aid}", delete_address)
     r.add_get("/api/orders", my_orders)

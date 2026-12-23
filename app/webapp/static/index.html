@@ -835,6 +835,15 @@
             chooseOptions: "Choose options",
             productGone: "This product is no longer available.",
             askSeller: "Ask the seller",
+            discount: "Discount",
+            discountCode: "Discount code",
+            codeHint: "Discount code (optional)",
+            apply: "Apply",
+            freeFrom: "Free delivery from {a}",
+            e_code_unknown: "That discount code isn't valid for this shop.",
+            e_code_expired: "That discount code has expired.",
+            e_code_used_up: "That discount code has been used up.",
+            e_code_min: "That code needs an order of at least {m}.",
             askHint: "e.g. Is it available in size 42?",
             askSent: "Sent. The seller's answer will arrive in the bot chat.",
             send: "Send",
@@ -971,6 +980,15 @@
             chooseOptions: "አማራጭ ይምረጡ",
             productGone: "ይህ ምርት ከአሁን በኋላ የለም።",
             askSeller: "ሻጩን ይጠይቁ",
+            discount: "ቅናሽ",
+            discountCode: "የቅናሽ ኮድ",
+            codeHint: "የቅናሽ ኮድ (አማራጭ)",
+            apply: "ተግብር",
+            freeFrom: "ከ{a} ጀምሮ መላኪያ ነፃ",
+            e_code_unknown: "ይህ የቅናሽ ኮድ ለዚህ ሱቅ አይሰራም።",
+            e_code_expired: "ይህ የቅናሽ ኮድ ጊዜው አልፏል።",
+            e_code_used_up: "ይህ የቅናሽ ኮድ ተጠቅሞ አልቋል።",
+            e_code_min: "ይህ ኮድ ቢያንስ የ{m} ትዕዛዝ ይፈልጋል።",
             askHint: "ለምሳሌ በ42 ቁጥር አለ?",
             askSent: "ተልኳል። የሻጩ መልስ በቦቱ ቻት ይደርስዎታል።",
             send: "ላክ",
@@ -1125,6 +1143,8 @@
             addrId: null,
             save: true,
             draft: null,
+            code: "", // discount code as typed
+            discount: null, // {code, amount} once the shop accepted it for this cart
           },
           addresses: [],
           loc: { state: "idle", error: "", token: 0 },
@@ -1184,7 +1204,10 @@
         const errText = (e) => {
           const k = "e_" + (e && e.message);
           const known = (TXT[lang] && TXT[lang][k]) || TXT.en[k];
-          return known ? t(k, { p: e.data && e.data.product }) : t("e_generic");
+          const d = e.data || {};
+          return known
+            ? t(k, { p: d.product, m: d.minimum != null ? moneyText(d.minimum) : "" })
+            : t("e_generic");
         };
         function toast(msg) {
           const el = document.createElement("div");
@@ -1322,10 +1345,11 @@
       <span class="gcount">1/${ph.length}</span></div>`;
         }
         /* lowest price, with "from" when the variants cost different amounts */
+        const was = (old) => (old ? `<s class="muted small">${moneyText(old)}</s> ` : "");
         const priceHtml = (p) =>
           p.price_varies
-            ? `<small>${t("from")}</small> ${money(p.price)}`
-            : money(p.price);
+            ? `<small>${t("from")}</small> ${was(p.compare_at)}${money(p.price)}`
+            : `${was(p.compare_at)}${money(p.price)}`;
         /* the variant matching every chosen option; a product without options has exactly one */
         function chosenVariant(p) {
           const opts = p.options || [];
@@ -1467,7 +1491,7 @@
               );
             const specs = Object.entries(p.attributes || {});
             return `<div class="page">${gallery(p)}
-      <h1>${esc(p.title)}</h1><div class="price" style="font-size:22px">${v ? money(v.price) : priceHtml(p)}</div>
+      <h1>${esc(p.title)}</h1><div class="price" style="font-size:22px">${v ? was(v.compare_at) + money(v.price) : priceHtml(p)}</div>
       <div class="chips">${p.brand ? `<span class="chip">${esc(p.brand)}</span>` : ""}<span class="chip">${t("cond_" + p.condition)}</span></div>
       <p class="muted small">${out ? t("soldOut") : `${stock} ${t("inStock")}`}${shop ? `, ${esc(shop.name)}` : ""}</p>
       ${optionsHtml(p)}
@@ -1515,6 +1539,7 @@
       <h2>${t("payWith")}</h2>
       ${m.cod ? `<label class="opt"><input type="radio" name="pay" data-bind="method" value="cod" ${f.method === "cod" ? "checked" : ""}>${t("cod")}</label>` : ""}
       ${m.accounts.map((a) => `<label class="opt"><input type="radio" name="pay" data-bind="method" value="${a.id}" ${String(f.method) === String(a.id) ? "checked" : ""}>${esc(a.label)}</label>`).join("")}
+      <div id="codebox">${codeHtml()}</div>
       <div class="sum" id="sum">${sumHtml()}</div><div class="err" id="err" role="alert">${esc(S.error)}</div></div>`;
           },
           done() {
@@ -1758,11 +1783,26 @@
             S.shop.zones.find((z) => String(z.id) === String(S.form.zoneId));
           return z ? z.fee : 0;
         };
-        const grand = () => cartTotal() + deliveryFee();
+        /* the server works all of this out again when the order is placed; this only shows it beforehand */
+        const discountOff = () => (S.form.discount ? S.form.discount.amount : 0);
+        const freeDelivery = () => {
+          const over = S.shop && S.shop.free_delivery_over;
+          return over != null && cartTotal() - discountOff() >= over;
+        };
+        const feeToPay = () => (freeDelivery() ? 0 : deliveryFee());
+        const grand = () => cartTotal() - discountOff() + feeToPay();
         function sumHtml() {
-          const z = S.shop && S.shop.zones.length;
-          return `<div><span>${t("subtotal")}</span><span>${moneyText(cartTotal())}</span></div>${z ? `<div><span>${t("delivery")}</span><span>${S.form.zoneId ? (deliveryFee() ? moneyText(deliveryFee()) : t("free")) : "—"}</span></div>` : ""}
+          const z = S.shop && S.shop.zones.length,
+            over = S.shop && S.shop.free_delivery_over;
+          return `<div><span>${t("subtotal")}</span><span>${moneyText(cartTotal())}</span></div>${S.form.discount ? `<div><span>${t("discount")} (${esc(S.form.discount.code)})</span><span>−${moneyText(discountOff())}</span></div>` : ""}${z ? `<div><span>${t("delivery")}</span><span>${S.form.zoneId ? (feeToPay() ? moneyText(feeToPay()) : t("free")) : "—"}</span></div>` : ""}
+    ${over != null && !freeDelivery() ? `<div class="muted small"><span>${t("freeFrom", { a: moneyText(over) })}</span></div>` : ""}
     <div class="t"><span>${t("total")}</span><span>${moneyText(grand())}</span></div>`;
+        }
+        function codeHtml() {
+          const f = S.form;
+          return f.discount
+            ? `<div class="opt" style="justify-content:space-between"><span>🏷 ${esc(f.discount.code)} −${moneyText(f.discount.amount)}</span><button class="ghost small" data-act="codeRemove">${t("remove")}</button></div>`
+            : `<div class="field" style="display:grid;grid-template-columns:1fr auto;gap:8px"><input type="text" id="f-code" data-bind="code" placeholder="${t("codeHint")}" aria-label="${t("discountCode")}" value="${esc(f.code)}" autocapitalize="characters"><button class="btn alt" data-act="codeApply">${t("apply")}</button></div>`;
         }
 
         /* ---------- drawing ---------- */
@@ -1885,6 +1925,7 @@
         }
         async function startCheckout() {
           if (!S.form.phone) S.form.phone = (S.me && S.me.phone) || "";
+          S.form.discount = null; // the cart may have changed since a code was applied; it is entered again here
           try {
             S.addresses = (await api("/api/addresses")).addresses;
           } catch (e) {
@@ -1950,6 +1991,7 @@
               address: f.address,
               zone_id: f.zoneId ? Number(f.zoneId) : null,
               method: f.method === "cod" ? "cod" : Number(f.method),
+              discount_code: f.discount ? f.discount.code : null,
             };
             if (f.lat != null) {
               body.lat = f.lat;
@@ -2040,6 +2082,26 @@
             const p = S.products.find((x) => x.id === Number(el.dataset.id));
             const v = p && p.variants.find((x) => x.stock > 0);
             if (v && (await addToCart(p, v, 1))) draw();
+          },
+          codeApply: async () => {
+            const code = S.form.code.trim();
+            if (!code) return;
+            try {
+              const r = await api(
+                `/api/shops/${S.cart.shopId}/discount?code=${encodeURIComponent(code)}&subtotal=${cartTotal()}`,
+              );
+              S.form.discount = { code: r.code, amount: r.discount };
+            } catch (e) {
+              return toast(errText(e));
+            }
+            setHtml("codebox", codeHtml());
+            refreshTotals();
+          },
+          codeRemove: () => {
+            S.form.discount = null;
+            S.form.code = "";
+            setHtml("codebox", codeHtml());
+            refreshTotals();
           },
           askOpen: () => {
             S.ask = true;
@@ -2307,7 +2369,7 @@
         }
         app.addEventListener("input", (e) => {
           const el = e.target;
-          if (el.dataset.bind === "phone" || el.dataset.bind === "address")
+          if (["phone", "address", "code"].includes(el.dataset.bind))
             S.form[el.dataset.bind] = el.value;
           if (el.id === "shopq") {
             S.shopQuery = el.value;

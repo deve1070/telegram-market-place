@@ -90,7 +90,7 @@ def render(product: Product, shop: Shop, lang: str, bot_username: str) -> tuple[
         return f"{title}\n{t('post_gone', lang)}", []
     head = " · ".join(([esc(product.brand)] if product.brand else []) + [t("cond_" + product.condition, lang)])
     in_stock = product.total_stock > 0
-    price = etb(product.price_from)
+    price = (f"<s>{etb(product.compare_from)}</s> " if product.compare_from else "") + etb(product.price_from)
     price = t("price_from", lang, price=price) if product.price_varies else price
     lines = [title, head, f"💰 {price}" if in_stock else t("post_sold_out", lang)]
     if len(product.photos) > 1:
