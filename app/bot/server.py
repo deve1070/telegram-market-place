@@ -11,7 +11,7 @@ from sqlalchemy import text
 from app.core.config import settings
 from app.core.db import session_factory
 from app.webapp import api as webapp_api
-from app.webapp import courier_page, partner_page, seller_api
+from app.webapp import courier_page, partner_page, poster_page, seller_api
 from app.webapp.keys import BOT_KEY, DP_KEY
 
 SECRET_RE = re.compile(r"^[A-Za-z0-9_-]{16,128}$")
@@ -57,6 +57,7 @@ def create_app(
     webapp_api.register(app)
     courier_page.register(app)
     partner_page.register(app)
+    poster_page.register(app)
     seller_api.register(app)
 
     # One context for both, so the order is fixed: `on_start` (database setup and migrations) finishes before the

@@ -72,6 +72,11 @@ async def get_product(session: AsyncSession, product_id: int):
     return await session.get(Product, product_id)
 
 
+def shop_link(bot_username: str, slug: str) -> str:
+    """Opens the shop's storefront in the bot's chat (the seller's share link, QR posters, buttons in messages)."""
+    return f"https://t.me/{bot_username}?start=shop_{slug}"
+
+
 def product_link(bot_username: str, product_id: int) -> str:
     """Opens the product card in the bot's chat (channel posts and inline sharing use it)."""
     return f"https://t.me/{bot_username}?start=p_{product_id}"

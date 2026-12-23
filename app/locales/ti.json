@@ -425,5 +425,9 @@
  "proof_sold_plus": "🔥 ልዕሊ {n} ተሸይጡ",
  "sale_ends": "⏰ ቅናሽ ዝውዳእ {when}",
  "deal_line": "🛍 ቅናሽ ብዝሒ −{percent}%፦ −{amount}",
- "deals_line": "🛍 ብዙሕ ግዝኡ፣ ውሑድ ክፈሉ፦ {deals}"
+ "deals_line": "🛍 ብዙሕ ግዝኡ፣ ውሑድ ክፈሉ፦ {deals}",
+ "btn_poster": "🖨 ዝሕተም ፖስተር",
+ "qr_hint": "ዓደግቲ ነዚ QR ኮድ ብካሜራ ስልኮም ክቃንዉ ከለዉ ድኳንኩም ኣብ ቴሌግራም ይኽፈት። ንመሸጣ ቦታኹም፣ ጠረጴዛ ድኳን ወይ ከረጺት መብጽሒ ሕተምዎ።",
+ "poster_scan": "ብቴሌግራም ንምእዛዝ ቃንዉ",
+ "poster_print": "ሕተም"
 }

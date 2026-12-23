@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.utils import esc, etb
 from app.i18n import t
 from app.models import Broadcast, Order, Product, Shop, ShopMember, ShopOptOut, User
-from app.services.catalog import product_link
+from app.services.catalog import product_link, shop_link
 from app.services.entitlements import NotInPlan, effective_plan
 
 log = logging.getLogger(__name__)
@@ -114,7 +114,7 @@ def render(shop: Shop, text: str, product: Product | None, lang: str, bot_userna
         body += f"\n\n🛍 <b>{esc(product.title)}</b> · {etb(product.price_from)}"
         rows.append([InlineKeyboardButton(text=t("post_buy", lang), url=product_link(bot_username, product.id))])
         photo = product.photos[0].file_id if product.photos else None
-    rows.append([InlineKeyboardButton(text=t("bc_open_shop", lang), url=f"https://t.me/{bot_username}?start=shop_{shop.slug}")])
+    rows.append([InlineKeyboardButton(text=t("bc_open_shop", lang), url=shop_link(bot_username, shop.slug))])
     rows.append([InlineKeyboardButton(text=t("bc_stop", lang), callback_data=f"bcoff:{shop.id}")])
     return body, photo, InlineKeyboardMarkup(inline_keyboard=rows)
 

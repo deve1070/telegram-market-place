@@ -425,5 +425,9 @@
  "proof_sold_plus": "🔥 {n}+ gurgurameera",
  "sale_ends": "⏰ Hir'isni {when} xumurama",
  "deal_line": "🛍 Hir'isa baay'inaa −{percent}%: −{amount}",
- "deals_line": "🛍 Baay'ee bitaa, xiqqoo kaffalaa: {deals}"
+ "deals_line": "🛍 Baay'ee bitaa, xiqqoo kaffalaa: {deals}",
+ "btn_poster": "🖨 Poostara maxxanfamu",
+ "qr_hint": "Bittoonni koodii QR kana kaameraa bilbila isaaniitiin yoo sakatta'an, suuqiin keessan Telegram irratti banama. Iddoo gurgurtaa, minjaala suuqii ykn korojoo geejjibaaf maxxansaa.",
+ "poster_scan": "Telegram irratti ajajuuf sakatta'aa",
+ "poster_print": "Maxxansi"
 }

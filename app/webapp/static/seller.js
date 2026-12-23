@@ -104,6 +104,8 @@ Object.assign(TXT.en, {
   "dealQty": "Items (from)",
   "dealPercent": "% off",
   "s_deals": "Each step needs 2 to 999 items and 1 to 50%, and more items must give more off.",
+  "posterOpen": "Printable QR poster",
+  "posterHint": "A page with your shop's QR code. Print it for your stall, counter or delivery bags.",
 });
 Object.assign(TXT.am, {
   sOverview: "አጠቃላይ", sOrders: "ትዕዛዞች", sProducts: "ምርቶች", sSettings: "ቅንብር", newOrders: "አዲስ ትዕዛዞች", toConfirm: "የሚረጋገጡ ክፍያዎች", ordersToday: "የዛሬ ትዕዛዞች", sales30: "የ30 ቀን ሽያጭ",
@@ -178,6 +180,8 @@ Object.assign(TXT.am, {
   "dealQty": "ዕቃዎች (ከ)",
   "dealPercent": "% ቅናሽ",
   "s_deals": "እያንዳንዱ ደረጃ ከ2 እስከ 999 ዕቃዎች እና ከ1 እስከ 50% ያስፈልገዋል፣ ብዙ ዕቃም ብዙ ቅናሽ መስጠት አለበት።",
+  "posterOpen": "የሚታተም QR ፖስተር",
+  "posterHint": "የሱቅዎ QR ኮድ ያለበት ገጽ። ለመደብርዎ፣ ለጠረጴዛዎ ወይም ለማድረሻ ቦርሳዎች ያትሙት።",
 });
 // Afaan Oromoo and Tigrinya: drafts that need review by a native speaker (see app/i18n.py)
 Object.assign(TXT.om, {
@@ -436,6 +440,8 @@ Object.assign(TXT.om, {
   "dealQty": "Meeshaalee (irraa)",
   "dealPercent": "% hir'isa",
   "s_deals": "Sadarkaan tokkoon tokkoon meeshaa 2 hanga 999 fi 1 hanga 50% barbaada, meeshaan baay'een hir'isa baay'ee kennuu qaba.",
+  "posterOpen": "Poostara QR maxxanfamu",
+  "posterHint": "Fuula koodii QR suuqii keessanii qabu. Iddoo gurgurtaa, minjaala ykn korojoo geejjibaaf maxxansaa.",
 });
 Object.assign(TXT.ti, {
   "sOverview": "ሓፈሻዊ",
@@ -693,6 +699,8 @@ Object.assign(TXT.ti, {
   "dealQty": "ኣቑሑ (ካብ)",
   "dealPercent": "% ቅናሽ",
   "s_deals": "ነፍሲ ወከፍ ደረጃ ካብ 2 ክሳብ 999 ኣቑሑን ካብ 1 ክሳብ 50%ን የድልዮ፣ ብዙሕ ኣቑሑ ድማ ብዙሕ ቅናሽ ክህብ ኣለዎ።",
+  "posterOpen": "ዝሕተም QR ፖስተር",
+  "posterHint": "ናይ ድኳንኩም QR ኮድ ዘለዎ ገጽ። ንመሸጣ ቦታኹም፣ ጠረጴዛ ወይ ከረጺት መብጽሒ ሕተምዎ።",
 });
 Object.assign(TXT.am, {
   "toPack": "የሚጠቀለሉ",
@@ -1035,7 +1043,8 @@ function settingsHtml() {
     <h2>${t("staffTitle")}</h2><p class="muted small">${t("staffHint")}</p>
     ${d.staff.map(m => `<div class="line"><div class="grow">${m.role === "owner" ? "👑" : "👤"} ${esc(m.name)}</div>${m.role === "staff" ? `<button class="ghost small" data-act="sStaffDel" data-id="${m.id}">${t("del")}</button>` : ""}</div>`).join("")}
     ${T.invite ? `<p class="small" style="word-break:break-all">${t("inviteLink", { h: T.invite.hours })}<br>${esc(T.invite.link)}</p><button class="btn alt" data-act="sInviteCopy">${t("copy")}</button>` : `<button class="btn alt" data-act="sInvite">${t("inviteStaff")}</button>`}
-    ${d.share_link ? `<h2>${t("shareLink")}</h2><p class="small" style="word-break:break-all">${esc(d.share_link)}</p><button class="btn alt" data-act="sCopy">${t("copy")}</button>` : ""}`;
+    ${d.share_link ? `<h2>${t("shareLink")}</h2><p class="small" style="word-break:break-all">${esc(d.share_link)}</p><button class="btn alt" data-act="sCopy">${t("copy")}</button>
+      <button class="btn alt" data-act="sPoster" style="margin-top:8px">🖨 ${t("posterOpen")}</button><p class="muted small">${t("posterHint")}</p>` : ""}`;
 }
 
 /* the shop's logo or cover: a preview with Change / Remove, uploaded as soon as a picture is picked */
@@ -1308,6 +1317,7 @@ Object.assign(A, {
       .map(i => ({ min_qty: f["dq" + i].trim(), percent: (f["dp" + i] || "").trim() }));
     try { applySettings(await api("/api/seller/shop", { method: "PATCH", body: { deals: rows } })); toast(t("saved")); draw(); } catch (e) { fail2(e); }
   },
+  sPoster: () => { const u = T.settings.poster_url; if (W.openLink) W.openLink(u); else window.open(u, "_blank"); },
   sFreeSave: async () => { try { applySettings(await api("/api/seller/shop", { method: "PATCH", body: { free_delivery_over: num(T.sf.free || "") } })); toast(t("saved")); draw(); } catch (e) { fail2(e); } },
   sInvite: async () => { try { T.invite = await api("/api/seller/staff/invite", { method: "POST", body: {} }); draw(); } catch (e) { fail2(e); } },
   sInviteCopy: async () => { try { await navigator.clipboard.writeText(T.invite.link); toast(t("copied")); } catch (e) { toast(T.invite.link); } },

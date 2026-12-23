@@ -424,5 +424,9 @@
  "proof_sold_plus": "🔥 ከ{n} በላይ ተሽጧል",
  "sale_ends": "⏰ ቅናሹ የሚያበቃው {when}",
  "deal_line": "🛍 የብዛት ቅናሽ −{percent}%፦ −{amount}",
- "deals_line": "🛍 ብዙ ይግዙ፣ ያነሰ ይክፈሉ፦ {deals}"
+ "deals_line": "🛍 ብዙ ይግዙ፣ ያነሰ ይክፈሉ፦ {deals}",
+ "btn_poster": "🖨 የሚታተም ፖስተር",
+ "qr_hint": "ገዢዎች ይህን QR ኮድ በስልካቸው ካሜራ ሲቃኙ ሱቅዎ በቴሌግራም ይከፈታል። ለመደብርዎ፣ ለሱቅ ጠረጴዛዎ ወይም ለማድረሻ ቦርሳዎች ያትሙት።",
+ "poster_scan": "በቴሌግራም ለማዘዝ ይቃኙ",
+ "poster_print": "አትም"
 }

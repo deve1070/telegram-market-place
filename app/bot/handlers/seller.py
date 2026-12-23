@@ -6,7 +6,7 @@ from decimal import Decimal, InvalidOperation
 from aiogram import Bot, F, Router
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import CallbackQuery, Message, WebAppInfo
+from aiogram.types import BufferedInputFile, CallbackQuery, Message, WebAppInfo
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -28,6 +28,7 @@ from app.services import (
     orders,
     photos,
     plans,
+    poster,
     variants,
     verification,
 )
@@ -355,9 +356,15 @@ async def cb_staff_leave(cb: CallbackQuery, session: AsyncSession, user: User, l
 
 @router.callback_query(F.data == "s:link")
 async def cb_link(cb: CallbackQuery, session: AsyncSession, user: User, lang: str, bot: Bot):
+    """The storefront link, as text to copy and as a QR code to print or show at a market stall."""
     shop = await _my_active_shop(session, user)
     if shop:
-        await cb.message.answer(t("your_link", lang, link=f"https://t.me/{(await bot.me()).username}?start=shop_{shop.slug}"))
+        link = catalog.shop_link((await bot.me()).username, shop.slug)
+        kb = InlineKeyboardBuilder()
+        kb.button(text=t("btn_poster", lang), url=poster.poster_url(shop))
+        await cb.message.answer_photo(BufferedInputFile(poster.qr_png(link), f"{shop.slug}-qr.png"),
+                                      caption=t("your_link", lang, link=link) + "\n\n" + t("qr_hint", lang),
+                                      reply_markup=kb.as_markup())
     await cb.answer()
 
 

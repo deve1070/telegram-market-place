@@ -29,7 +29,7 @@ from app.models import (
 from app.payments.base import PROVIDERS
 from app.core import localtime
 from app.core.config import settings
-from app.services import broadcasts, deals, entitlements, flash_sales, friends
+from app.services import broadcasts, deals, entitlements, flash_sales, friends, poster
 from app.services import (
     catalog,
     channels,
@@ -713,9 +713,8 @@ async def _settings_json(
             }
             for c in cats
         ],
-        "share_link": f"https://t.me/{username}?start=shop_{shop.slug}"
-        if username
-        else None,
+        "share_link": catalog.shop_link(username, shop.slug) if username else None,
+        "poster_url": poster.poster_url(shop),
     }
 
 

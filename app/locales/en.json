@@ -424,5 +424,9 @@
   "proof_sold_plus": "🔥 {n}+ sold",
   "sale_ends": "⏰ Sale ends {when}",
   "deal_line": "🛍 Quantity deal −{percent}%: −{amount}",
-  "deals_line": "🛍 Buy more, pay less: {deals}"
+  "deals_line": "🛍 Buy more, pay less: {deals}",
+  "btn_poster": "🖨 Printable poster",
+  "qr_hint": "Buyers scan this QR code with their phone camera and your shop opens in Telegram. Print it for your stall, shop counter or delivery bags.",
+  "poster_scan": "Scan to order on Telegram",
+  "poster_print": "Print"
 }
