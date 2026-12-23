@@ -208,6 +208,18 @@ class FriendInvite(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
 
 
+class QuantityDeal(Base):
+    """"Buy `min_qty` or more items, get `percent` off the items." A shop has up to 3 tiers; the highest tier the
+    cart's item count reaches applies."""
+
+    __tablename__ = "quantity_deals"
+    __table_args__ = (UniqueConstraint("shop_id", "min_qty"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id", ondelete="CASCADE"), index=True)
+    min_qty: Mapped[int]
+    percent: Mapped[int]
+
+
 class FriendReferral(Base):
     """A new customer came to a shop through a buyer's invite. When the friend's first order there is delivered,
     the inviter gets a personal code and `rewarded_order_id` records which order earned it."""
@@ -413,8 +425,10 @@ class Order(Base):
     lng: Mapped[float | None] = mapped_column(Float)
     subtotal: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     delivery_fee: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0)
-    total: Mapped[Decimal] = mapped_column(Numeric(12, 2))  # subtotal - discount + delivery_fee
-    discount: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0)
+    total: Mapped[Decimal] = mapped_column(Numeric(12, 2))  # subtotal - deal_discount - discount + delivery_fee
+    deal_discount: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0)  # the quantity deal's part
+    deal_percent: Mapped[int | None] = mapped_column(default=None)  # snapshot of the tier reached
+    discount: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0)  # the discount code's part
     discount_code: Mapped[str | None] = mapped_column(String(20), default=None)  # snapshot of the code used
     payment_method: Mapped[str] = mapped_column(
         String(12), default="cod"

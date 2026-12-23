@@ -141,7 +141,7 @@ async def weekly_summaries(bot: Bot, session: AsyncSession) -> int:
 
 # ---------------- order export ----------------
 EXPORT_COLUMNS = ["date_utc", "order", "status", "payment", "payment_status", "buyer", "phone", "address",
-                  "delivery_zone", "item", "variant", "qty", "unit_price", "line_total", "discount_code",
+                  "delivery_zone", "item", "variant", "qty", "unit_price", "line_total", "quantity_deal", "discount_code",
                   "discount", "delivery_fee", "order_total"]
 
 
@@ -159,7 +159,7 @@ async def export_csv(session: AsyncSession, shop_id: int) -> tuple[bytes, int]:
     for o, i, u in rows:
         w.writerow([o.created_at.strftime("%Y-%m-%d %H:%M"), o.code, o.status, o.payment_method, o.payment_status,
                     u.name, o.phone, o.address_text, o.delivery_zone or "", i.title, i.variant_label, i.qty,
-                    f"{i.price:.2f}", f"{i.price * i.qty:.2f}", o.discount_code or "", f"{o.discount:.2f}",
+                    f"{i.price:.2f}", f"{i.price * i.qty:.2f}", f"{o.deal_discount:.2f}", o.discount_code or "", f"{o.discount:.2f}",
                     f"{o.delivery_fee:.2f}", f"{o.total:.2f}"])
     return ("\ufeff" + buf.getvalue()).encode("utf-8"), len(rows)
 

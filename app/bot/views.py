@@ -27,8 +27,10 @@ def order_text(order, items, lang: str) -> str:
         for i in items
     )
     delivery = ""
+    if order.deal_discount:
+        delivery = t("deal_line", lang, percent=order.deal_percent, amount=etb(order.deal_discount)) + "\n"
     if order.discount:
-        delivery = t("discount_line", lang, code=esc(order.discount_code or ""), amount=etb(order.discount)) + "\n"
+        delivery += t("discount_line", lang, code=esc(order.discount_code or ""), amount=etb(order.discount)) + "\n"
     if order.delivery_zone:
         fee = etb(order.delivery_fee) if order.delivery_fee else t("free", lang)
         delivery += f"🚚 {esc(order.delivery_zone)} — {fee}\n"

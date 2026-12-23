@@ -422,5 +422,7 @@
  "partner_note": "ይህን ኮድ ከተጠቀሙ የደረሱ ትዕዛዞች የተቆጠረ። ሱቁ ተመሳሳይ ቁጥሮችን ያያል።",
  "proof_sold": "🔥 {n} ተሽጧል",
  "proof_sold_plus": "🔥 ከ{n} በላይ ተሽጧል",
- "sale_ends": "⏰ ቅናሹ የሚያበቃው {when}"
+ "sale_ends": "⏰ ቅናሹ የሚያበቃው {when}",
+ "deal_line": "🛍 የብዛት ቅናሽ −{percent}%፦ −{amount}",
+ "deals_line": "🛍 ብዙ ይግዙ፣ ያነሰ ይክፈሉ፦ {deals}"
 }

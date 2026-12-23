@@ -457,6 +457,28 @@ try {
   sa.type(sa.$("#sf-city"), "Bahir Dar"); sa.click(sa.$("[data-act=sSaveInfo]"));
   let city = ""; for (let i = 0; i < 60 && city !== "Bahir Dar"; i++) { city = (await api("/api/seller/settings", SELLER)).body.shop.city; if (city !== "Bahir Dar") await sleep(50); }
   check("shop details saved", city === "Bahir Dar", city);
+
+  // quantity deals: the owner sets a tier; a buyer sees it on the shop page, in the cart and at checkout
+  sa.type(sa.$("[data-sf=dq0]"), "2"); sa.type(sa.$("[data-sf=dp0]"), "5"); sa.click(sa.$("[data-act=sDealsSave]"));
+  let tiers = []; for (let i = 0; i < 60 && !tiers.length; i++) { tiers = (await api("/api/seller/settings", SELLER)).body.shop.deals; if (!tiers.length) await sleep(50); }
+  check("settings: a quantity deal tier is saved from the form", tiers.length === 1 && tiers[0].min_qty === 2 && tiers[0].percent === 5, JSON.stringify(tiers));
+  const qd = await openApp(initData(3008, { first: "Selam" }), "?shop=1");
+  await qd.waitFor(() => qd.$$(".pcard").length, "deal shop page");
+  check("shop page lists the quantity deal", /Buy more, pay less: 2\+ −5%/.test(qd.text()));
+  qd.click(qd.$$(".pcard").find(p => /Leather shoes/.test(p.textContent)));
+  await qd.waitFor(() => /Add to cart/.test(qd.tg.main.text), "deal product");
+  await qd.tapMain();
+  await qd.waitFor(() => qd.$(".tabs .dot"), "one in cart");
+  qd.click(qd.$$(".tabs button")[1]);
+  await qd.waitFor(() => /Checkout/.test(qd.tg.main.text), "deal cart");
+  check("cart: how many more items reach the deal", /Add 1 more for 5% off/.test(qd.text()), qd.text().slice(0, 300));
+  qd.click(qd.$("[data-act=cq][data-d='1']"));
+  await qd.waitFor(() => /You get 5% off/.test(qd.text()), "deal reached");
+  await qd.tapMain();
+  await qd.waitFor(() => qd.$("#sum") && /Quantity deal/.test(qd.$("#sum").textContent), "deal at checkout");
+  check("checkout: the deal comes from the server and lowers the total (5% of 3,000)",
+    /Quantity deal −5%/.test(qd.$("#sum").textContent) && /−150/.test(qd.$("#sum").textContent) && /2,850/.test(qd.$("#sum").textContent), qd.$("#sum").textContent);
+  await api("/api/seller/shop", SELLER, { method: "PATCH", body: JSON.stringify({ deals: [] }) });
   check("settings: shop profile prefilled, logo shown with Change and Remove",
     sa.$("#sf-hours").value === "Mon–Sat 9:00–19:00" && sa.$("#sf-l-telegram").value === "awesome_stall" &&
     sa.$$("[data-act=sImgDel]").length === 2 && sa.$("#img-logo") && sa.$("#img-cover"));
@@ -611,7 +633,7 @@ try {
   await gone.waitFor(() => /Telegram bot/.test(gone.text()), "no login data");
   check("opened outside Telegram: explains how to open it (not blank)", gone.dom.window.__rendered === true);
 
-  const errs = [app, b2, dl, sa, nb, g1, g1b, g2, g3, noSdkApp, warn, down, gone].flatMap(x => x.errors).filter(e => !/Not implemented|Could not load/.test(e));
+  const errs = [app, b2, dl, sa, qd, nb, g1, g1b, g2, g3, noSdkApp, warn, down, gone].flatMap(x => x.errors).filter(e => !/Not implemented|Could not load/.test(e));
   check("no JavaScript errors in any session", errs.length === 0, errs.join(" | "));
 } catch (e) {
   failures++;

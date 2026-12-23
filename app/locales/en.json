@@ -422,5 +422,7 @@
   "partner_note": "Counted from delivered orders that used this code. The shop sees the same numbers.",
   "proof_sold": "🔥 {n} sold",
   "proof_sold_plus": "🔥 {n}+ sold",
-  "sale_ends": "⏰ Sale ends {when}"
+  "sale_ends": "⏰ Sale ends {when}",
+  "deal_line": "🛍 Quantity deal −{percent}%: −{amount}",
+  "deals_line": "🛍 Buy more, pay less: {deals}"
 }

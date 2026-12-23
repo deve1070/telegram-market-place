@@ -423,5 +423,7 @@
  "partner_note": "ካብ ነዚ ኮድ ዝተጠቕሙ ዝበጽሑ ትእዛዛት ዝተቖጽረ። ድኳን'ውን ተመሳሳሊ ቁጽርታት ይርኢ።",
  "proof_sold": "🔥 {n} ተሸይጡ",
  "proof_sold_plus": "🔥 ልዕሊ {n} ተሸይጡ",
- "sale_ends": "⏰ ቅናሽ ዝውዳእ {when}"
+ "sale_ends": "⏰ ቅናሽ ዝውዳእ {when}",
+ "deal_line": "🛍 ቅናሽ ብዝሒ −{percent}%፦ −{amount}",
+ "deals_line": "🛍 ብዙሕ ግዝኡ፣ ውሑድ ክፈሉ፦ {deals}"
 }

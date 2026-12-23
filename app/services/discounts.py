@@ -125,7 +125,7 @@ class PartnerStats:
 async def partner_stats(session: AsyncSession, dc: DiscountCode) -> PartnerStats:
     where = (Order.shop_id == dc.shop_id, Order.discount_code == dc.code)
     orders, sales = (await session.execute(
-        select(func.count(), func.coalesce(func.sum(Order.subtotal - Order.discount), 0))
+        select(func.count(), func.coalesce(func.sum(Order.subtotal - Order.deal_discount - Order.discount), 0))
         .where(*where, Order.status == "delivered")
     )).one()
     pending = await session.scalar(select(func.count()).select_from(Order).where(

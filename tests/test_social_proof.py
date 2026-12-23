@@ -70,13 +70,13 @@ async def _run():
             shop = await s.get(Shop, shop_id)
             from app.models import Product
             lamp = await s.get(Product, lamp_id)
-            caption, _ = channels.render(lamp, shop, "en", "testbot", sold[lamp_id])
+            caption, _ = channels.render(lamp, shop, "en", "testbot", social_proof.Facts(sold))
             assert "🔥 5 sold · ⭐ 4.8 (23)" in caption
-            caption_am, _ = channels.render(lamp, shop, "am", "testbot", 57)
+            caption_am, _ = channels.render(lamp, shop, "am", "testbot", social_proof.Facts({lamp_id: 57}))
             assert "🔥 ከ50 በላይ ተሽጧል" in caption_am
             shop.rating_count = 2  # too few reviews: no stars
-            assert "⭐" not in channels.render(lamp, shop, "en", "testbot", 5)[0]
-            assert "sold" not in channels.render(lamp, shop, "en", "testbot", 2)[0]
+            assert "⭐" not in channels.render(lamp, shop, "en", "testbot", social_proof.Facts({lamp_id: 5}))[0]
+            assert "sold" not in channels.render(lamp, shop, "en", "testbot", social_proof.Facts({lamp_id: 2}))[0]
 
         r = await client.get(f"/api/products/{lamp_id}", headers={"X-Telegram-Init-Data": make_init_data(BUYER)})
         assert (await r.json())["product"]["sold"] == [5, False]

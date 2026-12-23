@@ -87,8 +87,9 @@ def _visible(product: Product, shop: Shop) -> bool:
     return product.status == "active" and shop.status == "active"
 
 
-def render(product: Product, shop: Shop, lang: str, bot_username: str, sold: int = 0) -> tuple[str, list[tuple[str, str]]]:
-    """(HTML caption, [(button text, url)]). Fits a photo caption. `sold`: see social_proof."""
+def render(product: Product, shop: Shop, lang: str, bot_username: str,
+           facts: social_proof.Facts) -> tuple[str, list[tuple[str, str]]]:
+    """(HTML caption, [(button text, url)]). Fits a photo caption. `facts`: social_proof.load for this product."""
     title = f"<b>{esc(product.title)}</b>"
     if not _visible(product, shop):
         return f"{title}\n{t('post_gone', lang)}", []
@@ -100,9 +101,7 @@ def render(product: Product, shop: Shop, lang: str, bot_username: str, sold: int
     ends = flash_sales.label(product, lang) if in_stock else ""
     if ends:
         lines.append(ends)
-    proof = social_proof.line(sold, shop, lang)
-    if proof:
-        lines.append(proof)
+    lines += social_proof.lines(facts, product, shop, lang)
     if len(product.photos) > 1:
         lines.append(t("post_photos", lang, n=len(product.photos)))
     fixed = "\n".join(lines)
@@ -148,8 +147,8 @@ async def post_product(bot: Bot, session: AsyncSession, product: Product) -> tup
     if last_day >= plan.channel_posts_per_day:
         raise NotInPlan("channel_posts", plan, plan.channel_posts_per_day)
     lang = await _owner_lang(session, shop)
-    sold = (await social_proof.sold_counts(session, [product.id])).get(product.id, 0)
-    text, buttons = render(product, shop, lang, (await bot.me()).username, sold)
+    facts = await social_proof.load(session, [product])
+    text, buttons = render(product, shop, lang, (await bot.me()).username, facts)
     try:
         if product.photos:
             msg = await bot.send_photo(ch.chat_id, product.photos[0].file_id, caption=text, reply_markup=markup(buttons))
@@ -178,13 +177,15 @@ async def sync_posts(bot: Bot, session: AsyncSession) -> int:
         return 0
     username = (await bot.me()).username
     edits, langs = 0, {}
-    sold = await social_proof.sold_counts(session, {p.product_id for p in posts})
+    products = {p.id: p for p in (await session.scalars(
+        select(Product).where(Product.id.in_({post.product_id for post in posts})))).all()}
+    facts = await social_proof.load(session, list(products.values()))
     for post in posts:
-        product = await session.get(Product, post.product_id)
+        product = products[post.product_id]
         shop = await session.get(Shop, post.shop_id)
         if shop.id not in langs:
             langs[shop.id] = await _owner_lang(session, shop)
-        text, buttons = render(product, shop, langs[shop.id], username, sold.get(product.id, 0))
+        text, buttons = render(product, shop, langs[shop.id], username, facts)
         sig = signature(text, buttons)
         if sig == post.signature:
             continue

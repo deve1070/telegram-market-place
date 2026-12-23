@@ -25,7 +25,7 @@ async def _run():
     from app.core import localtime
     from app.core.db import engine, session_factory
     from app.models import Product, Shop, User
-    from app.services import channels
+    from app.services import channels, social_proof
     from tests.factories import make_product, on_plan, reset_database
     from tests.harness import Tg
 
@@ -72,7 +72,7 @@ async def _run():
         async with session_factory() as s:
             p = await s.get(Product, pid)
             shop = await s.get(Shop, p.shop_id)
-            assert f"⏰ Sale ends {shown}" in channels.render(p, shop, "en", "testbot")[0]
+            assert f"⏰ Sale ends {shown}" in channels.render(p, shop, "en", "testbot", social_proof.Facts())[0]
         await tg.say(BUYER, f"/start p_{pid}")
         assert f"⏰ Sale ends {shown}" in tg.last(BUYER)
 

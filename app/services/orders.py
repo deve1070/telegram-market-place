@@ -17,7 +17,7 @@ from app.models import (
     ShopPaymentAccount,
     User,
 )
-from app.services import cart, discounts, distance, friends
+from app.services import cart, deals, discounts, distance, friends
 
 # seller-driven transitions; buyer confirms "delivered"
 NEXT_STATUS = {"placed": "accepted", "accepted": "packed", "packed": "shipped"}
@@ -91,11 +91,12 @@ async def place_order(
         .with_for_update(of=ProductVariant)
         .execution_options(populate_existing=True)
     )
-    subtotal = Decimal(0)
+    subtotal, count = Decimal(0), 0
     for ci, v, p in rows:
         if p.status != "active" or not v.active or v.stock < ci.qty:
             raise OutOfStock(f"{p.title} ({v.label})" if v.label else p.title)
         subtotal += v.price * ci.qty
+        count += ci.qty
     shop_id = rows[0][2].shop_id
     shop = await session.get(Shop, shop_id)
     if (
@@ -128,15 +129,13 @@ async def place_order(
     else:
         km, base_fee = by_distance
         delivery_label = f"{km} km"
-    discount, code = Decimal(0), None
-    if discount_code:
-        try:
-            dc, discount = await discounts.quote(session, shop_id, discount_code, subtotal, user.id, lock=True)
-        except discounts.BadCode as e:
-            raise BadDiscount(e.reason, e.minimum)
-        dc.used += 1
-        code = dc.code
-    fee = discounts.delivery_fee(shop, base_fee, subtotal - discount)
+    try:
+        price = await deals.items_price(session, shop, subtotal, count, discount_code, user.id, lock=True)
+    except discounts.BadCode as e:
+        raise BadDiscount(e.reason, e.minimum)
+    if price.code is not None:
+        price.code.used += 1
+    fee = discounts.delivery_fee(shop, base_fee, price.after)
     order = Order(
         code=await _new_code(session),
         buyer_id=user.id,
@@ -146,10 +145,12 @@ async def place_order(
         lat=lat,
         lng=lng,
         subtotal=subtotal,
-        discount=discount,
-        discount_code=code,
+        deal_discount=price.deal_off,
+        deal_percent=price.deal.percent if price.deal else None,
+        discount=price.code_off,
+        discount_code=price.code.code if price.code else None,
         delivery_fee=fee,
-        total=subtotal - discount + fee,
+        total=price.after + fee,
         delivery_zone=delivery_label,  # snapshot: the zone's name, or "4 km"
     )
     if account is None:  # cash on delivery

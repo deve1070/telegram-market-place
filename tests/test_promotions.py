@@ -93,10 +93,10 @@ async def _run():
         assert (await call("POST", "/api/seller/codes", OWNER, {"code": "EID10", "kind": "fixed", "value": 5}))[1]["error"] == "code_taken"
 
         # ---- the app's preview, then the order: 10% off 2 x 800 = -160; delivery 80
-        st, d = await call("GET", f"/api/shops/{shop_id}/discount?code=Eid10&subtotal=1600", B1)
-        assert (st, d) == (200, {"code": "EID10", "discount": 160.0})
-        assert (await call("GET", f"/api/shops/{shop_id}/discount?code=NOPE&subtotal=1600", B1))[1]["error"] == "code_unknown"
-        st, d = await call("GET", f"/api/shops/{shop_id}/discount?code=ONCE&subtotal=800", B1)
+        st, d = await call("GET", f"/api/shops/{shop_id}/price?qty=1&code=Eid10&subtotal=1600", B1)
+        assert (st, d) == (200, {"deal_percent": None, "deal": 0.0, "code": "EID10", "discount": 160.0})
+        assert (await call("GET", f"/api/shops/{shop_id}/price?qty=1&code=NOPE&subtotal=1600", B1))[1]["error"] == "code_unknown"
+        st, d = await call("GET", f"/api/shops/{shop_id}/price?qty=1&code=ONCE&subtotal=800", B1)
         assert (st, d["error"], d["minimum"]) == (409, "code_min", 1500.0)
         st, d = await call("POST", "/api/checkout", B1, order_body(2, "eid10"))
         assert st == 200 and d["order"]["total"] == 1600 - 160 + 80

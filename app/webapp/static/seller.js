@@ -99,6 +99,11 @@ Object.assign(TXT.en, {
   "saleEnds": "Sale ends (optional)",
   "saleEndsHint": "Needs an old price. At this time (Ethiopian time) the old price becomes the price again, and your channel post updates.",
   "s_sale_ends_at": "The sale end must be in the next 30 days, and the product needs an old price.",
+  "dealsTitle": "Quantity deals",
+  "dealsHint": "Up to 3 steps, for example 2 items −5%, 3 items −10%. More items must give more off. A discount code then applies to what remains. Leave all empty to switch off.",
+  "dealQty": "Items (from)",
+  "dealPercent": "% off",
+  "s_deals": "Each step needs 2 to 999 items and 1 to 50%, and more items must give more off.",
 });
 Object.assign(TXT.am, {
   sOverview: "አጠቃላይ", sOrders: "ትዕዛዞች", sProducts: "ምርቶች", sSettings: "ቅንብር", newOrders: "አዲስ ትዕዛዞች", toConfirm: "የሚረጋገጡ ክፍያዎች", ordersToday: "የዛሬ ትዕዛዞች", sales30: "የ30 ቀን ሽያጭ",
@@ -168,6 +173,11 @@ Object.assign(TXT.am, {
   "saleEnds": "ቅናሹ የሚያበቃው (አማራጭ)",
   "saleEndsHint": "የቀድሞ ዋጋ ያስፈልጋል። በዚህ ሰዓት (በኢትዮጵያ ሰዓት) የቀድሞው ዋጋ እንደገና ዋጋ ይሆናል፣ የቻናል ልጥፍዎም ይዘመናል።",
   "s_sale_ends_at": "የቅናሹ ማብቂያ በሚቀጥሉት 30 ቀናት ውስጥ መሆን አለበት፣ ምርቱም የቀድሞ ዋጋ ያስፈልገዋል።",
+  "dealsTitle": "የብዛት ቅናሾች",
+  "dealsHint": "እስከ 3 ደረጃዎች፣ ለምሳሌ 2 ዕቃዎች −5%፣ 3 ዕቃዎች −10%። ብዙ ዕቃ ብዙ ቅናሽ መስጠት አለበት። የቅናሽ ኮድ ከዚያ በቀረው ላይ ይሠራል። ለማጥፋት ሁሉንም ባዶ ይተዉ።",
+  "dealQty": "ዕቃዎች (ከ)",
+  "dealPercent": "% ቅናሽ",
+  "s_deals": "እያንዳንዱ ደረጃ ከ2 እስከ 999 ዕቃዎች እና ከ1 እስከ 50% ያስፈልገዋል፣ ብዙ ዕቃም ብዙ ቅናሽ መስጠት አለበት።",
 });
 // Afaan Oromoo and Tigrinya: drafts that need review by a native speaker (see app/i18n.py)
 Object.assign(TXT.om, {
@@ -421,6 +431,11 @@ Object.assign(TXT.om, {
   "saleEnds": "Hir'isni kan xumuramu (dirqama miti)",
   "saleEndsHint": "Gatii durii barbaada. Yeroo kanatti (sa'aatii Itoophiyaa) gatiin durii deebi'ee gatii ta'a, maxxansi chaanaalii keessanis ni haaromfama.",
   "s_sale_ends_at": "Xumurri hir'isaa guyyoota 30 itti aanan keessa ta'uu qaba, oomishichis gatii durii barbaada.",
+  "dealsTitle": "Hir'isa baay'inaa",
+  "dealsHint": "Sadarkaa hanga 3, fakkeenyaaf meeshaa 2 −5%, meeshaa 3 −10%. Meeshaan baay'een hir'isa baay'ee kennuu qaba. Koodiin hir'isaa achi booda isa hafe irratti hojjeta. Dhaamsuuf hunda duwwaa dhiisaa.",
+  "dealQty": "Meeshaalee (irraa)",
+  "dealPercent": "% hir'isa",
+  "s_deals": "Sadarkaan tokkoon tokkoon meeshaa 2 hanga 999 fi 1 hanga 50% barbaada, meeshaan baay'een hir'isa baay'ee kennuu qaba.",
 });
 Object.assign(TXT.ti, {
   "sOverview": "ሓፈሻዊ",
@@ -673,6 +688,11 @@ Object.assign(TXT.ti, {
   "saleEnds": "ቅናሽ ዝውዳእ (ግዴታ ኣይኮነን)",
   "saleEndsHint": "ናይ ቀደም ዋጋ የድሊ። በዚ ሰዓት (ሰዓት ኢትዮጵያ) ናይ ቀደም ዋጋ ደጊሙ ዋጋ ይኸውን፣ ናይ ቻነል ልጥፍኹም'ውን ይሕደስ።",
   "s_sale_ends_at": "መወዳእታ ቅናሽ ኣብ ዝመጽእ 30 መዓልቲ ክኸውን ኣለዎ፣ እቲ ፍርያት'ውን ናይ ቀደም ዋጋ የድልዮ።",
+  "dealsTitle": "ቅናሻት ብዝሒ",
+  "dealsHint": "ክሳብ 3 ደረጃታት፣ ንኣብነት 2 ኣቑሑ −5%፣ 3 ኣቑሑ −10%። ብዙሕ ኣቑሑ ብዙሕ ቅናሽ ክህብ ኣለዎ። ኮድ ቅናሽ ድሕሪኡ ኣብቲ ዝተረፈ ይሰርሕ። ንምጥፋእ ኩሉ ባዶ ግደፉ።",
+  "dealQty": "ኣቑሑ (ካብ)",
+  "dealPercent": "% ቅናሽ",
+  "s_deals": "ነፍሲ ወከፍ ደረጃ ካብ 2 ክሳብ 999 ኣቑሑን ካብ 1 ክሳብ 50%ን የድልዮ፣ ብዙሕ ኣቑሑ ድማ ብዙሕ ቅናሽ ክህብ ኣለዎ።",
 });
 Object.assign(TXT.am, {
   "toPack": "የሚጠቀለሉ",
@@ -813,6 +833,7 @@ function applySettings(d) {
     kmBase: d.shop.km_base_fee == null ? "" : String(d.shop.km_base_fee), kmFee: d.shop.km_fee == null ? "" : String(d.shop.km_fee),
     kmMax: d.shop.km_max == null ? "" : String(d.shop.km_max),
     frValue: d.shop.friend_reward ? String(d.shop.friend_reward.value) : "", frKind: d.shop.friend_reward ? d.shop.friend_reward.kind : "percent" });
+  for (let i = 0; i < 3; i++) { const x = d.shop.deals[i]; T.sf["dq" + i] = x ? String(x.min_qty) : ""; T.sf["dp" + i] = x ? String(x.percent) : ""; }
   for (const k of LINK_KINDS) T.sf["l_" + k] = d.shop.links[k] || "";
 }
 const LINK_KINDS = ["telegram", "instagram", "tiktok", "facebook"];
@@ -983,6 +1004,11 @@ function settingsHtml() {
       <input type="text" inputmode="decimal" aria-label="${t("friendValue")}" placeholder="${t("friendValue")}" data-sf="frValue" data-scope="sf" value="${esc(f.frValue)}">
       <select aria-label="${t("codeKind")}" data-sf="frKind" data-scope="sf"><option value="percent" ${f.frKind !== "fixed" ? "selected" : ""}>%</option><option value="fixed" ${f.frKind === "fixed" ? "selected" : ""}>ETB</option></select>
       <button class="btn alt" data-act="sFriendSave">${t("save")}</button></div>
+    <h2>🛍 ${t("dealsTitle")}</h2><p class="muted small">${t("dealsHint")}</p>
+    ${[0, 1, 2].map(i => `<div class="field" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <input type="text" inputmode="numeric" aria-label="${t("dealQty")}" placeholder="${t("dealQty")}" data-sf="dq${i}" data-scope="sf" value="${esc(f["dq" + i])}">
+      <input type="text" inputmode="numeric" aria-label="${t("dealPercent")}" placeholder="${t("dealPercent")}" data-sf="dp${i}" data-scope="sf" value="${esc(f["dp" + i])}"></div>`).join("")}
+    <button class="btn alt" data-act="sDealsSave">${t("save")}</button>
     <h2>${t("zones")}</h2><p class="muted small">${t("zonesHint")}</p>
     ${d.zones.map(z => `<div class="line"><div class="grow">${esc(z.name)}</div><div>${z.fee ? moneyText(z.fee) : t("free")}</div><button class="ghost small" data-act="sZoneDel" data-id="${z.id}">${t("del")}</button></div>`).join("")}
     <div class="field" style="display:grid;grid-template-columns:1fr 110px;gap:8px"><input type="text" placeholder="${t("zoneName")}" aria-label="${t("zoneName")}" data-sf="zname" data-scope="sf" value="${esc(f.zname)}" maxlength="60">
@@ -1276,6 +1302,11 @@ Object.assign(A, {
   sFriendSave: async () => {
     const v = (T.sf.frValue || "").trim(), body = { friend_reward: v ? { kind: T.sf.frKind || "percent", value: num(v) } : null };
     try { applySettings(await api("/api/seller/shop", { method: "PATCH", body })); toast(t("saved")); draw(); } catch (e) { fail2(e); }
+  },
+  sDealsSave: async () => {
+    const f = T.sf, rows = [0, 1, 2].filter(i => (f["dq" + i] || "").trim() || (f["dp" + i] || "").trim())
+      .map(i => ({ min_qty: f["dq" + i].trim(), percent: (f["dp" + i] || "").trim() }));
+    try { applySettings(await api("/api/seller/shop", { method: "PATCH", body: { deals: rows } })); toast(t("saved")); draw(); } catch (e) { fail2(e); }
   },
   sFreeSave: async () => { try { applySettings(await api("/api/seller/shop", { method: "PATCH", body: { free_delivery_over: num(T.sf.free || "") } })); toast(t("saved")); draw(); } catch (e) { fail2(e); } },
   sInvite: async () => { try { T.invite = await api("/api/seller/staff/invite", { method: "POST", body: {} }); draw(); } catch (e) { fail2(e); } },

@@ -36,9 +36,9 @@ async def on_inline(query: InlineQuery, session: AsyncSession, user: User, lang:
     username = (await bot.me()).username
     results = []
     found = await search(session, user, query.query)
-    sold = await social_proof.sold_counts(session, [p.id for p, _s in found])
+    facts = await social_proof.load(session, [p for p, _s in found])
     for p, shop in found:
-        text, buttons = channels.render(p, shop, lang, username, sold.get(p.id, 0))
+        text, buttons = channels.render(p, shop, lang, username, facts)
         markup = channels.markup(buttons)
         if p.photos:
             results.append(InlineQueryResultCachedPhoto(

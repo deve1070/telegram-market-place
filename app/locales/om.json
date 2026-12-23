@@ -423,5 +423,7 @@
  "partner_note": "Ajajoota ga'an koodii kana fayyadaman irraa lakkaa'ame. Suuqiinis lakkoofsota walfakkaatan arga.",
  "proof_sold": "🔥 {n} gurgurameera",
  "proof_sold_plus": "🔥 {n}+ gurgurameera",
- "sale_ends": "⏰ Hir'isni {when} xumurama"
+ "sale_ends": "⏰ Hir'isni {when} xumurama",
+ "deal_line": "🛍 Hir'isa baay'inaa −{percent}%: −{amount}",
+ "deals_line": "🛍 Baay'ee bitaa, xiqqoo kaffalaa: {deals}"
 }

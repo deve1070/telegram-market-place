@@ -29,7 +29,7 @@ from app.models import (
 from app.payments.base import PROVIDERS
 from app.core import localtime
 from app.core.config import settings
-from app.services import broadcasts, entitlements, flash_sales, friends
+from app.services import broadcasts, deals, entitlements, flash_sales, friends
 from app.services import (
     catalog,
     channels,
@@ -237,6 +237,7 @@ async def order_json(session: AsyncSession, o: Order) -> dict:
         if o.payment_method in PROVIDERS
         else None,
         "subtotal": float(o.subtotal),
+        "deal_discount": float(o.deal_discount),
         "discount": float(o.discount or 0),
         "discount_code": o.discount_code,
         "delivery_fee": float(o.delivery_fee or 0),
@@ -676,6 +677,7 @@ async def _settings_json(
             "km_max": shop.km_max,
             "friend_reward": {"kind": shop.friend_reward_kind, "value": float(shop.friend_reward_value)}
             if shop.friend_reward_value is not None else None,
+            "deals": [{"min_qty": d.min_qty, "percent": d.percent} for d in await deals.tiers(session, shop)],
         },
         "role": request.get("role", "owner"),
         "channel": await _channel_json(session, shop),
@@ -785,6 +787,17 @@ async def update_shop(request, session, user, shop):
             raise ApiError(402, "plan_promotions", plan=e.plan.name)
         except friends.Invalid:
             raise ApiError(400, "friend_reward")
+    if "deals" in b:  # [{"min_qty": 3, "percent": 10}, ...], up to 3; [] switches quantity deals off
+        raw = b["deals"]
+        if not isinstance(raw, list) or len(raw) > deals.MAX_TIERS or not all(isinstance(r, dict) for r in raw):
+            raise ApiError(400, "deals")
+        rows = [(_int(r.get("min_qty"), "deals", 2, 999), _int(r.get("percent"), "deals", 1, deals.MAX_PERCENT)) for r in raw]
+        try:
+            await deals.set_tiers(session, shop, rows)
+        except entitlements.NotInPlan as e:
+            raise ApiError(402, "plan_promotions", plan=e.plan.name)
+        except deals.Invalid:
+            raise ApiError(400, "deals")
     return web.json_response(await _settings_json(request, session, shop))
 
 

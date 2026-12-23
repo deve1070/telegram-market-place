@@ -34,6 +34,7 @@ from app.services import (
     catalog,
     delivery,
     discounts,
+    deals,
     distance,
     flash_sales,
     friends,
@@ -204,9 +205,9 @@ def _product_text(p, lang: str, proof: str = "", limit: int | None = None) -> st
 
 
 async def _proof(session: AsyncSession, p, lang: str) -> str:
-    """The lines under the card: a flash sale's end time, the "sold" count and the shop's stars."""
-    sold = (await social_proof.sold_counts(session, [p.id])).get(p.id, 0)
-    lines = [flash_sales.label(p, lang), social_proof.line(sold, await catalog.get_shop(session, p.shop_id), lang)]
+    """The lines under the card: a flash sale's end time, then social_proof's lines."""
+    facts = await social_proof.load(session, [p])
+    lines = [flash_sales.label(p, lang), *social_proof.lines(facts, p, await catalog.get_shop(session, p.shop_id), lang)]
     return "\n".join(x for x in lines if x)
 
 
@@ -574,6 +575,7 @@ async def _confirm(
     data = await state.get_data()
     rows = await cart.get_items(session, user.id)
     subtotal = sum(v.price * c.qty for c, v, _p in rows)
+    count = sum(c.qty for c, _v, _p in rows)
     items = "\n".join(f"• {esc(item_name(p.title, v.label))} × {c.qty}" for c, v, p in rows)
     shop = await catalog.get_shop(session, rows[0][2].shop_id)
     zone = (
@@ -581,24 +583,25 @@ async def _confirm(
         if data.get("zone_id")
         else None
     )
-    discount = Decimal(0)
     if not data.get("discount_code") and not data.get("own_code_offered"):
         mine = await friends.my_code(session, shop.id, user.id)  # e.g. from a friend's invite: fill it in once
         if mine:
             data["discount_code"] = mine.code
             await state.update_data(discount_code=mine.code, own_code_offered=True)
-    if data.get("discount_code"):
-        try:
-            _dc, discount = await discounts.quote(session, shop.id, data["discount_code"], subtotal, user.id)
-        except discounts.BadCode:  # e.g. used up meanwhile: drop it, the buyer can enter another
-            await state.update_data(discount_code=None)
+    try:
+        price = await deals.items_price(session, shop, subtotal, count, data.get("discount_code"), user.id)
+    except discounts.BadCode:  # e.g. used up meanwhile: drop it, the buyer can enter another
+        await state.update_data(discount_code=None)
+        price = await deals.items_price(session, shop, subtotal, count, None, user.id)
     by_distance = distance.quote(shop, data.get("lat"), data.get("lng"))  # too far was handled before
     base_fee = by_distance[1] if by_distance else (zone.fee if zone else Decimal(0))
-    fee = discounts.delivery_fee(shop, base_fee, subtotal - discount)
+    fee = discounts.delivery_fee(shop, base_fee, price.after)
     label = t("km_label", lang, km=by_distance[0]) if by_distance else (zone.name if zone else None)
     delivery_line = f"🚚 {esc(label)} — {etb(fee) if fee else t('free', lang)}\n" if label else ""
-    if discount:
-        delivery_line = t("discount_line", lang, code=esc(data["discount_code"].upper()), amount=etb(discount)) + "\n" + delivery_line
+    if price.code_off:
+        delivery_line = t("discount_line", lang, code=esc(price.code.code), amount=etb(price.code_off)) + "\n" + delivery_line
+    if price.deal_off:
+        delivery_line = t("deal_line", lang, percent=price.deal.percent, amount=etb(price.deal_off)) + "\n" + delivery_line
     if shop.free_delivery_over is not None and fee:
         delivery_line += t("free_delivery_from", lang, amount=etb(shop.free_delivery_over)) + "\n"
     await state.set_state(Checkout.confirm)
@@ -623,7 +626,7 @@ async def _confirm(
             lang,
             items=items,
             delivery=delivery_line,
-            total=etb(subtotal - discount + fee),
+            total=etb(price.after + fee),
             address=esc(data.get("address", "")),
             phone=user.phone,
         )

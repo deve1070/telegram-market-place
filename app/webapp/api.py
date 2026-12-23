@@ -41,6 +41,7 @@ from app.services import (
     catalog,
     delivery,
     discounts,
+    deals,
     distance,
     flash_sales,
     friends,
@@ -223,6 +224,7 @@ async def order_json(session: AsyncSession, o: Order) -> dict:
         "payment_method": o.payment_method,
         "payment_status": o.payment_status,
         "subtotal": float(o.subtotal),
+        "deal_discount": float(o.deal_discount),
         "discount": float(o.discount or 0),
         "discount_code": o.discount_code,
         "delivery_fee": float(o.delivery_fee or 0),
@@ -393,6 +395,7 @@ async def shop_detail(request, session, user):
                 for z in await delivery.list_zones(session, shop.id)
             ],
             "free_delivery_over": float(shop.free_delivery_over) if shop.free_delivery_over is not None else None,
+            "deals": [{"min_qty": d.min_qty, "percent": d.percent} for d in await deals.tiers(session, shop)],
             "my_code": mine.code if mine else None,  # a personal code (invite a friend) checkout fills in
             "can_invite": await friends.can_invite(session, shop, user),
             "friend_reward": friends.reward_label(shop) if shop.friend_reward_value is not None else None,
@@ -773,20 +776,23 @@ async def delivery_quote(request, session, user):
     return web.json_response({"km": q[0], "fee": float(q[1])})
 
 
-# ---------------- discount codes ----------------
+# ---------------- quantity deals and discount codes ----------------
 @authed
-async def discount_preview(request, session, user):
-    """What a code takes off an order of this subtotal, for the checkout to show. Checkout computes it again."""
+async def price_preview(request, session, user):
+    """What the quantity deal and a code (optional) take off `qty` items worth `subtotal`, for the checkout to
+    show. Placing the order works it out again with deals.items_price."""
     shop = await _active_shop(session, _path_id(request.match_info["sid"], "shop_not_found"))
     try:
         subtotal = Decimal(str(request.query.get("subtotal", "0")))
     except InvalidOperation:
         raise ApiError(400, "subtotal")
+    qty = _int(request.query.get("qty", "0"), "qty", 0, 10000)
     try:
-        dc, off = await discounts.quote(session, shop.id, request.query.get("code", ""), subtotal, user.id)
+        p = await deals.items_price(session, shop, subtotal, qty, request.query.get("code") or None, user.id)
     except discounts.BadCode as e:
         raise ApiError(409, "code_" + e.reason, minimum=float(e.minimum) if e.minimum is not None else None)
-    return web.json_response({"code": dc.code, "discount": float(off)})
+    return web.json_response({"deal_percent": p.deal.percent if p.deal else None, "deal": float(p.deal_off),
+                              "code": p.code.code if p.code else None, "discount": float(p.code_off)})
 
 
 # ---------------- invite a friend ----------------
@@ -840,7 +846,7 @@ def register(app: web.Application) -> None:
     r.add_post("/api/products/{pid}/view", product_view)
     r.add_put("/api/cart", put_cart)
     r.add_post("/api/stock-alerts", stock_alert)
-    r.add_get("/api/shops/{sid}/discount", discount_preview)
+    r.add_get("/api/shops/{sid}/price", price_preview)
     r.add_post("/api/shops/{sid}/invite", friend_invite)
     r.add_get("/api/shops/{sid}/delivery-quote", delivery_quote)
     r.add_get("/api/addresses", my_addresses)

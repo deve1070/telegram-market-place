@@ -95,9 +95,9 @@ async def _run():
         # ---- the code is personal and filled in at checkout; the seller's code list leaves it out
         st, d = await call("GET", f"/api/shops/{shop_id}", FRIEND)
         assert d["my_code"] == code and d["can_invite"] is False
-        st, d = await call("GET", f"/api/shops/{shop_id}/discount?code={code}&subtotal=1000", STRANGER)
+        st, d = await call("GET", f"/api/shops/{shop_id}/price?qty=1&code={code}&subtotal=1000", STRANGER)
         assert (st, d["error"]) == (409, "code_unknown")
-        assert (await call("GET", f"/api/shops/{shop_id}/discount?code={code}&subtotal=1000", FRIEND))[1]["discount"] == 100
+        assert (await call("GET", f"/api/shops/{shop_id}/price?qty=1&code={code}&subtotal=1000", FRIEND))[1]["discount"] == 100
         assert (await call("GET", "/api/seller/settings", OWNER))[1]["discount_codes"] == []
 
         body = {"shop_id": shop_id, "items": [{"variant_id": bag_vid, "qty": 1}], "phone": "0922334455",
