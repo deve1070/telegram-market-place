@@ -14,6 +14,7 @@ from app.core.utils import esc, etb
 from app.i18n import t
 from app.models import Order, OrderItem, Product, ProductVariant, Shop, User
 from app.services import jobs, members
+from app.services.entitlements import effective_plan
 
 SUMMARY_WEEKDAY, SUMMARY_HOUR_UTC = 0, 6  # Monday 09:00 in Addis Ababa
 COUNTED = ("placed", "accepted", "packed", "shipped", "delivered")  # orders that count as sales
@@ -47,7 +48,12 @@ async def low_stock_alerts(bot: Bot, session: AsyncSession) -> int:
         .order_by(Shop.id, ProductVariant.stock)
     )).all()
     by_shop: dict[int, list] = {}
+    allowed: dict[int, bool] = {}
     for v, p, shop in rows:
+        if shop.id not in allowed:
+            allowed[shop.id] = (await effective_plan(session, shop)).insights
+        if not allowed[shop.id]:
+            continue  # not in this shop's plan; left unmarked, so an upgrade brings the alert
         by_shop.setdefault(shop.id, []).append((v, p))
         v.low_alerted = True
     for shop_id, items in by_shop.items():
@@ -117,6 +123,8 @@ async def weekly_summaries(bot: Bot, session: AsyncSession) -> int:
     shops = (await session.scalars(select(Shop).where(Shop.status == "active"))).all()
     sent = 0
     for shop in shops:
+        if not (await effective_plan(session, shop)).insights:
+            continue
         texts: dict[str, str] = {}
 
         async def send(chat_id: int, lang: str, shop=shop, texts=texts):

@@ -16,6 +16,7 @@ from app.core.utils import esc, etb
 from app.i18n import t
 from app.models import Payment, Shop, SubscriptionInvoice, User
 from app.payments.base import PROVIDERS, extract_reference
+from app.services import entitlements
 from app.services import catalog, members, plans
 
 router = Router()
@@ -55,11 +56,11 @@ def plan_row(p, lang: str) -> str:
 
 
 async def plan_status_line(session: AsyncSession, shop: Shop, lang: str) -> str:
-    plan = await plans.effective_plan(session, shop)
+    plan = await entitlements.effective_plan(session, shop)
     used, limit = await plans.product_quota(session, shop)
     until = (
         (" · " + t("plan_until", lang, date=_fmt_date(shop.plan_expires_at)))
-        if plans.is_paid_active(shop)
+        if entitlements.is_paid_active(shop)
         else ""
     )
     return t(
@@ -226,6 +227,7 @@ async def got_plan_proof(
     await state.clear()
     if res.kind == "verified":
         plan = await plans.get_plan(session, inv.plan_key)
+        await notify_referrer(bot, session, res.referrer, shop)
         return await message.answer(
             t(
                 "plan_activated",
@@ -236,6 +238,21 @@ async def got_plan_proof(
         )
     await message.answer(t("plan_review", lang))
     await _ask_admins(bot, session, inv, shop, res.payment, res.reason, user)
+
+
+async def notify_referrer(bot: Bot, session: AsyncSession, referrer: Shop | None, referred: Shop) -> None:
+    """The shop that brought `referred` earned its reward: tell its owner."""
+    if referrer is None:
+        return
+    owner = await session.get(User, referrer.owner_id)
+    lang = owner.language or "en"
+    plan = await plans.get_plan(session, referrer.plan_key)
+    try:
+        await bot.send_message(owner.telegram_id, t("referral_rewarded", lang, shop=esc(referred.name),
+                                                    days=plans.REFERRAL_DAYS, plan=esc(plan.name),
+                                                    date=_fmt_date(referrer.plan_expires_at)))
+    except Exception:
+        pass
 
 
 async def _ask_admins(
@@ -278,9 +295,11 @@ async def cb_admin_plan(cb: CallbackQuery, session: AsyncSession, bot: Bot):
     action, pid = cb.data.split(":")
     payment = await session.get(Payment, int(pid))
     approve = action == "planok"
-    shop = await plans.admin_decide(session, payment, approve) if payment else None
-    if shop is None:
+    decided = await plans.admin_decide(session, payment, approve) if payment else None
+    if decided is None:
         return await cb.answer("Already handled.", show_alert=True)
+    shop, referrer = decided
+    await notify_referrer(bot, session, referrer, shop)
     mark = "✅ Approved" if approve else "❌ Rejected"
     try:
         if cb.message.photo:
@@ -319,6 +338,8 @@ async def cb_admin_plan(cb: CallbackQuery, session: AsyncSession, bot: Bot):
 async def cmd_plans(message: Message, session: AsyncSession):
     rows = "\n".join(
         f"<code>{p.key}</code> {esc(p.name)} — {etb(p.price)}/30d · {plans.limit_label(p.max_products)} products"
+        f" · {p.max_staff} helpers · {plans.limit_label(p.channel_posts_per_day)} posts/day"
+        f"{' · promotions' if p.promotions else ''}{' · insights' if p.insights else ''}"
         f"{' · featured' if p.featured else ''}"
         for p in await plans.list_plans(session)
     )
@@ -333,6 +354,7 @@ async def cmd_plans(message: Message, session: AsyncSession):
     await message.answer(
         f"💎 <b>Plans</b>\n{rows}\n\n<b>Where sellers pay you:</b>\n{acct}\n\n"
         "Edit: <code>/setplan basic 300 100</code> (key, price ETB, max products)\n"
+        "Features: <code>/planfeatures basic 1 30 yes yes</code> (key, helpers, channel posts/day, promotions, insights)\n"
         "Grant: <code>/grant shopslug pro 30</code> (free trial or gift)"
     )
 
@@ -351,6 +373,22 @@ async def cmd_setplan(message: Message, command: CommandObject, session: AsyncSe
     await message.answer(
         f"✅ {esc(plan.name)}: {etb(price)} · {plans.limit_label(maxp)} products"
     )
+
+
+@router.message(Command("planfeatures"), IS_ADMIN)
+async def cmd_planfeatures(message: Message, command: CommandObject, session: AsyncSession):
+    args = (command.args or "").split()
+    plan = await plans.get_plan(session, args[0]) if args else None
+    yes = {"yes": True, "no": False}
+    try:
+        staff, posts, promo, ins = int(args[1]), int(args[2]), yes[args[3].lower()], yes[args[4].lower()]
+    except (IndexError, ValueError, KeyError):
+        return await message.answer("Usage: <code>/planfeatures basic 1 30 yes yes</code>")
+    if not plan or staff < 0 or posts < 0:
+        return await message.answer("Unknown plan key or invalid numbers. See /plans")
+    plan.max_staff, plan.channel_posts_per_day, plan.promotions, plan.insights = staff, posts, promo, ins
+    await message.answer(f"✅ {esc(plan.name)}: {staff} helpers · {plans.limit_label(posts)} posts/day · "
+                         f"promotions {'on' if promo else 'off'} · insights {'on' if ins else 'off'}")
 
 
 @router.message(Command("grant"), IS_ADMIN)

@@ -82,6 +82,7 @@ class SubmitResult:
     kind: str  # bad_format | too_many | duplicate | already | verified | needs_seller | rejected
     payment: Payment | None = None
     reason: str = ""
+    referrer: "Shop | None" = None  # a plan payment that earned the paying shop's referrer its reward
 
 
 def mark_paid(order: Order) -> None:

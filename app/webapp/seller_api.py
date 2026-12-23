@@ -28,6 +28,7 @@ from app.models import (
 )
 from app.payments.base import PROVIDERS
 from app.core.config import settings
+from app.services import entitlements
 from app.services import (
     catalog,
     channels,
@@ -158,6 +159,17 @@ def _variant_rows(raw) -> list[dict]:
     return rows
 
 
+def _sets_sale(b: dict) -> bool:
+    return any(isinstance(r, dict) and r.get("compare_at") not in (None, "") for r in b.get("variants") or [])
+
+
+async def _require(session: AsyncSession, shop: Shop, feature: str) -> None:
+    try:
+        await entitlements.require(session, shop, feature)
+    except entitlements.NotInPlan as e:
+        raise ApiError(402, "plan_" + feature, plan=e.plan.name)
+
+
 def _apply_details(p: Product, b: dict) -> None:
     """brand, condition, details (attributes), options + variants: whichever the body contains."""
     try:
@@ -269,7 +281,7 @@ async def overview(request, session, user, shop):
         )
         or 0
     )
-    plan = await plans.effective_plan(session, shop)
+    plan = await entitlements.effective_plan(session, shop)
     used, limit = await plans.product_quota(session, shop)
     return web.json_response(
         {
@@ -285,7 +297,7 @@ async def overview(request, session, user, shop):
             "plan": {
                 "name": plan.name,
                 "until": shop.plan_expires_at.isoformat() + "Z"
-                if plans.is_paid_active(shop)
+                if entitlements.is_paid_active(shop)
                 else None,
                 "products_used": used,
                 "products_limit": limit,
@@ -467,6 +479,8 @@ async def create_product(request, session, user, shop):
         photos=[],  # empty, loaded lists: reading them below must not query the database
         variants=[],
     )
+    if _sets_sale(b):
+        await _require(session, shop, "promotions")
     _apply_details(p, b)
     session.add(p)
     await session.flush()
@@ -481,6 +495,8 @@ async def update_product(request, session, user, shop):
         p.title = _text(b["title"], "title", 1, 150)
     if "description" in b:
         p.description = str(b["description"] or "").strip()[:1000]
+    if _sets_sale(b):
+        await _require(session, shop, "promotions")
     _apply_details(p, b)
     if "category_id" in b:
         p.category_id = await _category(session, b["category_id"])
@@ -810,6 +826,7 @@ async def courier_link(request, session, user, shop):
 # ---------------- order export ----------------
 @seller
 async def export_orders(request, session, user, shop):
+    await _require(session, shop, "insights")
     """The file goes to the user's chat: some Telegram apps can't download files from inside a Mini App."""
     n = await insights.send_export(request.app[BOT_KEY], session, shop, user.telegram_id, request["lang"])
     return web.json_response({"ok": True, "lines": n})
@@ -826,6 +843,7 @@ def _code_json(c) -> dict:
 
 @owner
 async def add_code(request, session, user, shop):
+    await _require(session, shop, "promotions")
     b = await _json(request)
     try:
         await discounts.create(
@@ -865,6 +883,8 @@ async def post_to_channel(request, session, user, shop):
         raise ApiError(409, "no_channel")
     except channels.PostFailed:
         raise ApiError(502, "post_failed")
+    except entitlements.NotInPlan as e:
+        raise ApiError(402, "plan_posts", plan=e.plan.name, limit=e.limit)
     return web.json_response({"ok": True, "url": channels.post_url(ch, post.message_id)})
 
 
@@ -883,7 +903,10 @@ async def unlink_channel(request, session, user, shop):
 # ---------------- staff (owner only) ----------------
 @owner
 async def staff_invite(request, session, user, shop):
-    token = await members.create_invite(session, shop)
+    try:
+        token = await members.create_invite(session, shop)
+    except entitlements.NotInPlan as e:
+        raise ApiError(402, "plan_staff", plan=e.plan.name, limit=e.limit)
     username = (await request.app[BOT_KEY].me()).username
     return web.json_response({"link": f"https://t.me/{username}?start=staff_{token}",
                               "hours": int(members.INVITE_VALID.total_seconds() // 3600)})

@@ -14,13 +14,16 @@ from decimal import Decimal, InvalidOperation
 from aiogram import Bot
 from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError, TelegramRetryAfter
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
-from sqlalchemy import select
+from datetime import datetime, timedelta, timezone
+
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.utils import esc, etb
 from app.i18n import t
 from app.models import ChannelPost, Product, Shop, ShopChannel, User
 from app.services.catalog import product_link
+from app.services.entitlements import NotInPlan, effective_plan
 
 log = logging.getLogger(__name__)
 CAPTION_MAX = 1024
@@ -129,6 +132,14 @@ async def post_product(bot: Bot, session: AsyncSession, product: Product) -> tup
     ch = await get_channel(session, shop.id)
     if ch is None:
         raise NoChannel()
+    plan = await effective_plan(session, shop)
+    last_day = await session.scalar(
+        select(func.count()).select_from(ChannelPost).where(
+            ChannelPost.shop_id == shop.id,
+            ChannelPost.posted_at > datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=24))
+    )
+    if last_day >= plan.channel_posts_per_day:
+        raise NotInPlan("channel_posts", plan, plan.channel_posts_per_day)
     lang = await _owner_lang(session, shop)
     text, buttons = render(product, shop, lang, (await bot.me()).username)
     try:

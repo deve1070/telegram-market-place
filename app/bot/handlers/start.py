@@ -35,6 +35,11 @@ async def apply_payload(message: Message, session: AsyncSession, user: User, lan
         shop = await catalog.get_shop_by_slug(session, payload[5:])
         if shop and shop.status == "active":
             await buyer.open_shop(message, session, user, lang, shop)
+    elif payload and payload.startswith("ref_"):  # a seller's invitation to open a shop here
+        shop = await catalog.get_shop_by_slug(session, payload[4:])
+        if shop and shop.status == "active" and not await members.get_membership(session, user.id):
+            user.referred_by_shop_id = shop.id
+            await message.answer(t("referral_welcome", lang, shop=esc(shop.name)))
     elif payload and payload.startswith("staff_"):
         try:
             shop = await members.accept_invite(session, payload[6:], user)

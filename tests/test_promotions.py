@@ -27,7 +27,7 @@ async def _run():
     from app.core.db import engine, session_factory
     from app.models import DeliveryZone, DiscountCode, Order, Product, Shop, ShopMember, User
     from app.services import discounts
-    from tests.factories import make_product, reset_database
+    from tests.factories import make_product, on_plan, reset_database
     from tests.harness import Tg
 
     await reset_database()
@@ -39,7 +39,7 @@ async def _run():
         await s.flush()
         shop = Shop(owner_id=owner.id, slug="promo", name="Promo Shop", phone="+251911223344", city="A",
                     status="active")
-        s.add(shop)
+        s.add(on_plan(shop))  # the features under test are in the paid plans
         await s.flush()
         s.add(ShopMember(shop_id=shop.id, user_id=helper.id, role="staff"))
         dress = make_product(shop_id=shop.id, category_id=1, title="Dress", price=1000, stock=50)

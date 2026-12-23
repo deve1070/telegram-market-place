@@ -12,7 +12,7 @@ async def main():
     from app.core.db import Base, engine, init_db, session_factory
     from app.models import DeliveryZone, DiscountCode, Product, ProductPhoto, Shop, ShopChannel, ShopMember, ShopPaymentAccount, User
     from app.services import variants
-    from tests.factories import make_product
+    from tests.factories import make_product, on_plan
 
     await reset_database()
     await prepare_database()
@@ -44,7 +44,7 @@ async def main():
             city="Hawassa",
             status="active",
         )
-        s.add_all([shop, quiet])
+        s.add_all([on_plan(shop), quiet])  # Pro: discount codes, export and a helper are tested below
         await s.flush()
         # a product with an option: the Light roast is in stock, the Dark one is sold out
         coffee = Product(shop_id=quiet.id, title="Coffee beans", brand="Yirga", attributes={"Origin": "Sidamo"},

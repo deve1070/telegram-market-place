@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.services.members import is_member
-from app.models import Order, Product, Report, Review, SellerVerification, Shop, User
+from app.models import Order, Product, Report, Review, SellerVerification, Shop, SubscriptionInvoice, User
 from app.services import reviews as reviews_svc
 
 REPORT_REASONS = ("scam", "fake", "abuse", "other")
@@ -163,6 +163,13 @@ async def stats(session: AsyncSession) -> dict:
         )
 
     week = _now() - timedelta(days=7)
+    ending = [  # paid plans that end within a week: worth a reminder call
+        (name, until) for name, until in (await session.execute(
+            select(Shop.name, Shop.plan_expires_at).where(
+                Shop.plan_key != "free", Shop.plan_expires_at > _now(),
+                Shop.plan_expires_at < _now() + timedelta(days=7)).order_by(Shop.plan_expires_at)
+        )).all()
+    ]
     gmv = (
         await session.scalar(
             select(func.coalesce(func.sum(Order.total), 0)).where(
@@ -191,4 +198,13 @@ async def stats(session: AsyncSession) -> dict:
         ),
         "reports_open": await count(Report, Report.status == "open"),
         "reviews": await count(Review),
+        # plan income: invoices paid, by when they were created (paid ones are settled within the payment window)
+        "plan_revenue_30d": Decimal(await session.scalar(
+            select(func.coalesce(func.sum(SubscriptionInvoice.amount), 0)).where(
+                SubscriptionInvoice.status == "paid", SubscriptionInvoice.created_at > _now() - timedelta(days=30))
+        ) or 0),
+        "plan_invoices_30d": await count(SubscriptionInvoice, SubscriptionInvoice.status == "paid",
+                                         SubscriptionInvoice.created_at > _now() - timedelta(days=30)),
+        "ending_soon_count": len(ending),
+        "ending_soon": ending[:10],
     }

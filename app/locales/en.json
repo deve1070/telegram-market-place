@@ -358,5 +358,13 @@
   "ask_pickup_pin": "📍 Share your shop's location (where orders leave from). Fees per km are set in the dashboard.",
   "pickup_saved": "✅ Shop location saved.",
   "by_km_on": "📏 Buyers who share their location pay by distance: {base} + {per} per km, up to {max} km.",
-  "by_km_pin_only": "📏 Shop location saved. Set a fee per km in the dashboard to charge buyers by distance."
+  "by_km_pin_only": "📏 Shop location saved. Set a fee per km in the dashboard to charge buyers by distance.",
+  "plan_feature": "This is part of the Basic and Pro plans (you're on {plan}). See 💎 My plan to upgrade.",
+  "plan_staff_full": "Your {plan} plan allows {n} helper(s). Upgrade in 💎 My plan to add more.",
+  "plan_posts_full": "Your {plan} plan allows {n} channel posts a day. Try again later, or upgrade in 💎 My plan.",
+  "staff_invite_full": "This shop already has as many helpers as its plan allows. Ask the owner.",
+  "btn_refer": "🤝 Invite a seller",
+  "referral_info": "🤝 <b>Invite other sellers</b>\nShare this link. When a seller who opens it registers a shop and pays for their first plan, you get {days} days free (added to your plan, or Basic if you're on Free).\n{link}",
+  "referral_welcome": "👋 {shop} invited you. To open your own shop, tap 🏪 Sell / My shop.",
+  "referral_rewarded": "🎁 {shop}, a seller you invited, paid for a plan. You get {days} more days: {plan} until {date}."
 }

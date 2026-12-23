@@ -17,6 +17,7 @@ from app.core.utils import SLUG_RE, esc, etb, norm_phone
 from app.i18n import t
 from app.models import Product, ProductPhoto, Shop, User
 from app.bot.handlers.plans import plan_status_line
+from app.services import entitlements
 from app.services import (
     catalog,
     channels,
@@ -88,6 +89,7 @@ async def sell_entry(message: Message, state: FSMContext, session: AsyncSession,
         b.button(text=t("btn_verify", lang), callback_data="s:verify")
         b.button(text=t("btn_staff", lang), callback_data="s:staff")
         b.button(text=t("btn_codes", lang), callback_data="s:codes")
+        b.button(text=t("btn_refer", lang), callback_data="s:refer")
     b.button(text=t("share_link", lang), callback_data="s:link")
     if not m.is_owner:
         b.button(text=t("btn_leave_shop", lang), callback_data="s:leave")
@@ -134,7 +136,8 @@ async def reg_phone(message: Message, state: FSMContext, lang: str):
 async def reg_city(message: Message, state: FSMContext, session: AsyncSession, user: User, lang: str, bot: Bot):
     d = await state.get_data()
     await state.clear()
-    shop = Shop(owner_id=user.id, slug=d["slug"], name=d["name"], phone=d["phone"], city=message.text.strip()[:60])
+    shop = Shop(owner_id=user.id, slug=d["slug"], name=d["name"], phone=d["phone"], city=message.text.strip()[:60],
+                referred_by_shop_id=user.referred_by_shop_id)  # set if they came through another seller's link
     session.add(shop)
     await session.flush()
     await message.answer(t("reg_done", lang))
@@ -157,6 +160,17 @@ async def _my_active_shop(session: AsyncSession, user: User):
     return m.shop if m else None
 
 
+# ---------------- referrals (owner only) ----------------
+@router.callback_query(F.data == "s:refer")
+async def cb_refer(cb: CallbackQuery, session: AsyncSession, user: User, lang: str, bot: Bot):
+    m = await members.active_membership(session, user.id, owner_only=True)
+    if not m:
+        return await cb.answer(t("owner_only", lang), show_alert=True)
+    link = f"https://t.me/{(await bot.me()).username}?start=ref_{m.shop.slug}"
+    await cb.message.answer(t("referral_info", lang, link=link, days=plans.REFERRAL_DAYS))
+    await cb.answer()
+
+
 # ---------------- courier link (owner and staff) ----------------
 @router.callback_query(F.data.regexp(r"^cour:\d+$"))
 async def cb_courier(cb: CallbackQuery, session: AsyncSession, user: User, lang: str):
@@ -176,6 +190,9 @@ async def cb_export(cb: CallbackQuery, session: AsyncSession, user: User, lang: 
     m = await members.active_membership(session, user.id)
     if not m:
         return await cb.answer(t("not_active", lang), show_alert=True)
+    if not (await entitlements.effective_plan(session, m.shop)).insights:
+        plan = await entitlements.effective_plan(session, m.shop)
+        return await cb.answer(t("plan_feature", lang, plan=plan.name), show_alert=True)
     await cb.answer()
     await insights.send_export(bot, session, m.shop, user.telegram_id, lang)
 
@@ -251,6 +268,9 @@ async def got_code(message: Message, state: FSMContext, session: AsyncSession, u
         c = await discounts.create(session, m.shop, code, "percent" if pct else "fixed", value)
     except discounts.Invalid as e:
         return await message.answer(t("code_invalid_" + e.code, lang))
+    except entitlements.NotInPlan as e:
+        await state.clear()
+        return await message.answer(t("plan_feature", lang, plan=e.plan.name))
     await state.clear()
     await message.answer(t("code_created", lang, code=c.code))
     text, kb = await _codes_view(session, m.shop, lang)
@@ -286,7 +306,10 @@ async def cb_staff_invite(cb: CallbackQuery, session: AsyncSession, user: User, 
     m = await members.active_membership(session, user.id, owner_only=True)
     if not m:
         return await cb.answer(t("owner_only", lang), show_alert=True)
-    token = await members.create_invite(session, m.shop)
+    try:
+        token = await members.create_invite(session, m.shop)
+    except entitlements.NotInPlan as e:
+        return await cb.answer(t("plan_staff_full", lang, plan=e.plan.name, n=e.limit), show_alert=True)
     link = f"https://t.me/{(await bot.me()).username}?start=staff_{token}"
     await cb.message.answer(t("staff_invite_link", lang, link=link, hours=int(members.INVITE_VALID.total_seconds() // 3600)))
     await cb.answer()
@@ -400,7 +423,7 @@ async def cb_add_product(cb: CallbackQuery, state: FSMContext, session: AsyncSes
         return await cb.answer(t("not_active", lang), show_alert=True)
     ok, used, limit = await plans.can_add_product(session, shop)
     if not ok:
-        plan = await plans.effective_plan(session, shop)
+        plan = await entitlements.effective_plan(session, shop)
         return await cb.answer(t("plan_limit", lang, plan=plan.name, limit=plans.limit_label(limit), used=used), show_alert=True)
     await state.set_state(AddProduct.photo)
     await cb.message.answer(t("send_photo", lang, max=photos.MAX_PHOTOS) + "\n(/cancel)")
@@ -559,7 +582,7 @@ async def add_category(cb: CallbackQuery, state: FSMContext, session: AsyncSessi
         return await cb.answer(t("not_active", lang), show_alert=True)
     ok, used, limit = await plans.can_add_product(session, shop)  # re-check: the limit could have been reached meanwhile
     if not ok:
-        plan = await plans.effective_plan(session, shop)
+        plan = await entitlements.effective_plan(session, shop)
         return await cb.answer(t("plan_limit", lang, plan=plan.name, limit=plans.limit_label(limit), used=used), show_alert=True)
     p = Product(shop_id=shop.id, category_id=int(cb.data.split(":")[1]), title=d["title"],
                 description=d.get("description", ""),

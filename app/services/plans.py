@@ -16,6 +16,7 @@ from app.core.utils import norm_phone
 from app.models import Payment, Plan, Product, Shop, SubscriptionInvoice, User
 from app.payments.base import PROVIDERS, Outcome, normalize_ref
 from app.services import payments as pay
+from app.services.entitlements import effective_plan, is_paid_active
 from app.services.payments import SubmitResult, utcnow
 
 log = logging.getLogger(__name__)
@@ -23,10 +24,11 @@ log = logging.getLogger(__name__)
 PLAN_DAYS = 30
 REMIND_DAYS = 3
 UNLIMITED = 10_000
+# key, name, price ETB / 30 days, products, featured, helpers, channel posts / 24 h, promotions, insights
 DEFAULT_PLANS = [
-    ("free", "Free", 0, 10, False),
-    ("basic", "Basic", 300, 100, False),
-    ("pro", "Pro", 800, UNLIMITED, True),
+    ("free", "Free", 0, 10, False, 0, 3, False, False),
+    ("basic", "Basic", 300, 100, False, 1, 30, True, True),
+    ("pro", "Pro", 800, UNLIMITED, True, 3, UNLIMITED, True, True),
 ]
 
 
@@ -69,8 +71,9 @@ async def seed_plans(session: AsyncSession) -> None:
     if (await session.execute(select(Plan.key).limit(1))).first():
         return
     session.add_all(
-        Plan(key=k, name=n, price=Decimal(p), max_products=m, featured=f)
-        for k, n, p, m, f in DEFAULT_PLANS
+        Plan(key=k, name=n, price=Decimal(p), max_products=m, featured=f, max_staff=st, channel_posts_per_day=cp,
+             promotions=pr, insights=ins)
+        for k, n, p, m, f, st, cp, pr, ins in DEFAULT_PLANS
     )
 
 
@@ -83,21 +86,6 @@ async def get_plan(session: AsyncSession, key: str) -> Plan | None:
 
 
 # ---------- what a shop is entitled to right now ----------
-def is_paid_active(shop: Shop, now: datetime | None = None) -> bool:
-    return (
-        shop.plan_key != "free"
-        and shop.plan_expires_at is not None
-        and shop.plan_expires_at > (now or utcnow())
-    )
-
-
-async def effective_plan(session: AsyncSession, shop: Shop) -> Plan:
-    plan = await get_plan(session, shop.plan_key if is_paid_active(shop) else "free")
-    return plan or Plan(
-        key="free", name="Free", price=0, max_products=10, featured=False
-    )  # transient fallback
-
-
 async def product_quota(session: AsyncSession, shop: Shop) -> tuple[int, int]:
     count = await session.scalar(
         select(func.count()).select_from(Product).where(Product.shop_id == shop.id)
@@ -223,13 +211,8 @@ async def submit_invoice_proof(
         return SubmitResult("duplicate")
 
     if result.outcome == Outcome.VERIFIED:
-        inv.status = "paid"
-        activate(
-            await session.get(Shop, inv.shop_id),
-            await get_plan(session, inv.plan_key),
-            inv.days,
-        )
-        return SubmitResult("verified", payment)
+        referrer = await invoice_paid(session, inv)
+        return SubmitResult("verified", payment, referrer=referrer)
     if result.outcome == Outcome.UNAVAILABLE:
         inv.status = "review"
         return SubmitResult("needs_admin", payment, result.reason)
@@ -238,26 +221,46 @@ async def submit_invoice_proof(
 
 async def admin_decide(
     session: AsyncSession, payment: Payment, approve: bool
-) -> Shop | None:
-    """Admin verdict on a plan payment the auto-check couldn't decide. None if it was already handled."""
+) -> tuple[Shop, Shop | None] | None:
+    """Admin verdict on a plan payment the auto-check couldn't decide: (shop, referrer rewarded by it).
+    None if it was already handled."""
     if payment.status != "pending_admin":
         return None
     inv = await session.get(SubscriptionInvoice, payment.invoice_id)
     shop = await session.get(Shop, inv.shop_id)
+    referrer = None
     if approve:
-        payment.status, payment.verified_by, inv.status = (
-            "admin_approved",
-            "admin",
-            "paid",
-        )
-        activate(shop, await get_plan(session, inv.plan_key), inv.days)
+        payment.status, payment.verified_by = "admin_approved", "admin"
+        referrer = await invoice_paid(session, inv)
     else:
         payment.status, payment.reason, inv.status = (
             "rejected",
             "admin_denied",
             "awaiting",
         )
-    return shop
+    return shop, referrer
+
+
+REFERRAL_DAYS = 30
+
+
+async def invoice_paid(session: AsyncSession, inv: SubscriptionInvoice) -> Shop | None:
+    """A plan invoice is paid: start/extend the plan. On the shop's first paid plan, the shop that referred it gets
+    REFERRAL_DAYS: added to its running paid plan, or as Basic if it is on Free. Returns that referrer, if any."""
+    inv.status = "paid"
+    shop = await session.get(Shop, inv.shop_id)
+    activate(shop, await get_plan(session, inv.plan_key), inv.days)
+    if shop.referred_by_shop_id is None or shop.referral_rewarded:
+        return None
+    referrer = await session.get(Shop, shop.referred_by_shop_id)
+    shop.referral_rewarded = True
+    if referrer is None or referrer.status != "active":
+        return None
+    if is_paid_active(referrer):
+        referrer.plan_expires_at += timedelta(days=REFERRAL_DAYS)
+    else:
+        activate(referrer, await get_plan(session, "basic"), REFERRAL_DAYS)
+    return referrer
 
 
 # ---------- periodic notices ----------

@@ -31,7 +31,7 @@ async def _run(monkeypatch):
     from app.core.db import engine, session_factory
     from app.models import Order, OrderItem, Product, ProductVariant, Shop, ShopMember, User
     from app.services import insights, jobs
-    from tests.factories import make_product, reset_database
+    from tests.factories import make_product, on_plan, reset_database
     from tests.harness import Tg
 
     await reset_database()
@@ -43,7 +43,7 @@ async def _run(monkeypatch):
         s.add_all([owner, helper, buyer])
         await s.flush()
         shop = Shop(owner_id=owner.id, slug="ins", name="Ins Shop", phone="+251911223344", city="A", status="active")
-        s.add(shop)
+        s.add(on_plan(shop))  # the features under test are in the paid plans
         await s.flush()
         s.add(ShopMember(shop_id=shop.id, user_id=helper.id, role="staff"))
         honey = make_product(shop_id=shop.id, title="Honey jar", price=400, stock=5)

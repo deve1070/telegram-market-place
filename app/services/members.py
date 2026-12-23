@@ -7,10 +7,11 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 from aiogram import Bot
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Shop, ShopMember, StaffInvite, User
+from app.services.entitlements import NotInPlan, effective_plan
 
 log = logging.getLogger(__name__)
 INVITE_VALID = timedelta(hours=48)
@@ -60,7 +61,18 @@ async def list_members(session: AsyncSession, shop_id: int) -> list[tuple[User, 
     return [(u, r) for u, r in rows.all()]
 
 
+async def check_staff_room(session: AsyncSession, shop: Shop) -> None:
+    """NotInPlan("staff") when the shop already has as many helpers as its plan allows."""
+    plan = await effective_plan(session, shop)
+    staff = await session.scalar(
+        select(func.count()).select_from(ShopMember).where(ShopMember.shop_id == shop.id, ShopMember.role == "staff")
+    )
+    if staff >= plan.max_staff:
+        raise NotInPlan("staff", plan, plan.max_staff)
+
+
 async def create_invite(session: AsyncSession, shop: Shop) -> str:
+    await check_staff_room(session, shop)
     token = secrets.token_urlsafe(12)  # 16 URL-safe characters; fits Telegram's 64-character start payload
     session.add(StaffInvite(token=token, shop_id=shop.id, expires_at=utcnow() + INVITE_VALID))
     await session.flush()
@@ -85,6 +97,10 @@ async def accept_invite(session: AsyncSession, token: str, user: User) -> Shop:
         raise InviteError("expired")
     if await get_membership(session, user.id):
         raise InviteError("member")
+    try:  # the plan may have changed (or other helpers joined) since the link was made
+        await check_staff_room(session, await session.get(Shop, inv.shop_id))
+    except NotInPlan:
+        raise InviteError("full")
     inv.used_by = user.id
     session.add(ShopMember(shop_id=inv.shop_id, user_id=user.id, role="staff"))
     await session.flush()

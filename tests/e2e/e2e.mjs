@@ -312,7 +312,7 @@ try {
   check("seller gets a 4th tab 'My shop'; buyer tabs remain", /My shop/.test(sa.$$(".tabs button")[3].textContent) && /Shops/.test(sa.$$(".tabs button")[0].textContent));
   sa.click(sa.$$(".tabs button")[3]);
   await sa.waitFor(() => /New orders/.test(sa.text()) && sa.$$(".price").length >= 5, "overview");
-  check("overview: shop name escaped, verified chip, plan shown", !sa.$("img[src=x]") && /Verified/.test(sa.text()) && /Free/.test(sa.text()) && /of 10 products/.test(sa.text()));
+  check("overview: shop name escaped, verified chip, plan shown", !sa.$("img[src=x]") && /Verified/.test(sa.text()) && /Pro/.test(sa.text()) && /unlimited/.test(sa.text()));  // the seeded shop is on Pro (codes, export, a helper)
   sa.click(sa.$("[data-act=sExport]"));
   await sa.waitFor(() => [...sa.$$(".toast")].some(x => /Sent to your chat/.test(x.textContent)), "export sent");
   check("overview: Export orders sends the CSV file to the seller's chat", true);

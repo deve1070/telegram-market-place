@@ -15,6 +15,7 @@ from app.core.config import settings
 from app.core.utils import esc, etb
 from app.i18n import t
 from app.models import Review, Shop, User
+from app.services import entitlements
 from app.services import moderation, plans, reviews, verification
 
 router = Router()
@@ -74,7 +75,10 @@ async def cb_stats(cb: CallbackQuery, session: AsyncSession):
         f"📦 Orders: {s['orders']} total · {s['orders_7d']} in the last 7 days · {s['delivered']} delivered\n"
         f"💰 Delivered sales value: {etb(s['gmv_delivered'])}\n"
         f"⭐ Reviews: {s['reviews']}\n"
-        f"🆘 Open disputes: {s['disputes']} · 🚩 Open reports: {s['reports_open']} · 🪪 Pending verifications: {s['verifications_pending']}",
+        f"🆘 Open disputes: {s['disputes']} · 🚩 Open reports: {s['reports_open']} · 🪪 Pending verifications: {s['verifications_pending']}\n"
+        f"💎 Plan revenue, last 30 days: {etb(s['plan_revenue_30d'])} ({s['plan_invoices_30d']} payments)\n"
+        f"⏳ Paid plans ending within 7 days: {s['ending_soon_count']}"
+        + "".join(f"\n• {esc(name)}: {until:%d %b}" for name, until in s["ending_soon"]),
         reply_markup=_back(),
     )
     await cb.answer()
@@ -129,7 +133,7 @@ async def cb_shops(cb: CallbackQuery, session: AsyncSession):
 async def _shop_view(session: AsyncSession, shop: Shop):
     owner = await session.get(User, shop.owner_id)
     sig = await moderation.risk_signals(session, shop)
-    plan = await plans.effective_plan(session, shop)
+    plan = await entitlements.effective_plan(session, shop)
     vstatus = await verification.status_for_shop(session, shop)
     flags = []
     if sig["reports_open"] >= settings.report_alert_threshold:

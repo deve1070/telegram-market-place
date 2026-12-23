@@ -13,6 +13,7 @@ from app.bot.handlers import seller as seller_h
 from app.core.utils import esc
 from app.i18n import t
 from app.models import User
+from app.services import entitlements
 from app.services import catalog, channels, members
 
 router = Router()
@@ -94,6 +95,8 @@ async def cb_post(cb: CallbackQuery, session: AsyncSession, user: User, lang: st
         return await cb.answer()
     except channels.PostFailed:
         return await cb.answer(t("channel_post_failed", lang), show_alert=True)
+    except entitlements.NotInPlan as e:
+        return await cb.answer(t("plan_posts_full", lang, plan=e.plan.name, n=e.limit), show_alert=True)
     await cb.message.answer(t("channel_posted", lang, title=esc(p.title), url=channels.post_url(ch, post.message_id)))
     await cb.answer()
 
@@ -112,7 +115,7 @@ async def on_forwarded_post(message: Message, state: FSMContext, session: AsyncS
     if await state.get_state() is None:
         ok, used, limit = await seller_h.plans.can_add_product(session, m.shop)
         if not ok:
-            plan = await seller_h.plans.effective_plan(session, m.shop)
+            plan = await entitlements.effective_plan(session, m.shop)
             return await message.answer(t("plan_limit", lang, plan=plan.name,
                                           limit=seller_h.plans.limit_label(limit), used=used))
     await seller_h.collect_photo(message, state, lang, imported=True)

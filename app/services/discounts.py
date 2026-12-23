@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import DiscountCode, Shop
+from app.services.entitlements import effective_plan, require
 
 CODE_RE = re.compile(r"^[A-Z0-9_-]{3,20}$")
 CENT = Decimal("0.01")
@@ -43,6 +44,7 @@ def normalize(code: str) -> str:
 
 async def create(session: AsyncSession, shop: Shop, code: str, kind: str, value: Decimal,
                  min_subtotal: Decimal = Decimal(0), max_uses: int | None = None, days: int | None = None) -> DiscountCode:
+    await require(session, shop, "promotions")  # NotInPlan on plans without discount codes
     code = normalize(code)
     if not CODE_RE.match(code):
         raise Invalid("code")
@@ -85,6 +87,8 @@ async def quote(session: AsyncSession, shop_id: int, code: str, subtotal: Decima
     dc = await session.scalar(q.with_for_update() if lock else q)
     if dc is None or not dc.active:
         raise BadCode("unknown")
+    if not (await effective_plan(session, await session.get(Shop, shop_id))).promotions:
+        raise BadCode("unknown")  # the shop's plan no longer includes discount codes
     if dc.expires_at is not None and dc.expires_at < utcnow():
         raise BadCode("expired")
     if dc.max_uses is not None and dc.used >= dc.max_uses:

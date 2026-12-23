@@ -25,3 +25,12 @@ async def reset_database():
         await c.execute(text("DROP SCHEMA public CASCADE"))
         await c.execute(text("CREATE SCHEMA public"))
     await init_db()
+
+
+def on_plan(shop, key="pro", days=30):
+    """Put a (new) shop on a paid plan, as if it had paid."""
+    from datetime import datetime, timedelta, timezone
+
+    shop.plan_key = key
+    shop.plan_expires_at = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=days)
+    return shop

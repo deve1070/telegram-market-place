@@ -33,6 +33,8 @@ class User(Base):
         default=None
     )  # storefront context
     reminders_off: Mapped[bool] = mapped_column(default=False)  # no "items left in your cart" reminders
+    # opened a seller's referral link; copied to the shop they register
+    referred_by_shop_id: Mapped[int | None] = mapped_column(ForeignKey("shops.id"), default=None)
     cart_updated_at: Mapped[datetime | None] = mapped_column(DateTime, default=None)  # naive UTC
     cart_reminded: Mapped[bool] = mapped_column(default=False)  # reminded since the cart last changed
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
@@ -70,6 +72,8 @@ class Shop(Base):
     links: Mapped[dict] = mapped_column(JSONB, default=dict)  # {"telegram": "handle", ...}, see services.shop_profile
     free_delivery_over: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), default=None)  # after discount
     low_stock_at: Mapped[int] = mapped_column(default=2)  # members are told when a variant's stock falls to this
+    referred_by_shop_id: Mapped[int | None] = mapped_column(ForeignKey("shops.id"), default=None)
+    referral_rewarded: Mapped[bool] = mapped_column(default=False)  # its referrer got the reward (first paid plan)
     # distance-based delivery: used for buyers who share a pin, when the pickup pin and the per-km fee are set
     pickup_lat: Mapped[float | None] = mapped_column(Float, default=None)
     pickup_lng: Mapped[float | None] = mapped_column(Float, default=None)
@@ -451,6 +455,10 @@ class Plan(Base):
     featured: Mapped[bool] = mapped_column(
         default=False
     )  # listed first in the shop directory
+    max_staff: Mapped[int] = mapped_column(default=0)  # helpers besides the owner
+    channel_posts_per_day: Mapped[int] = mapped_column(default=3)  # in any 24 hours
+    promotions: Mapped[bool] = mapped_column(default=False)  # discount codes and sale prices
+    insights: Mapped[bool] = mapped_column(default=False)  # low-stock alerts, weekly summary, order export
 
 
 class SubscriptionInvoice(Base):
