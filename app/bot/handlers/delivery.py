@@ -5,14 +5,16 @@ from decimal import Decimal, InvalidOperation
 from aiogram import F, Router
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import CallbackQuery, Message
+from aiogram.types import CallbackQuery, KeyboardButton, Message, ReplyKeyboardMarkup
+
+from app.bot.keyboards import main_menu
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.utils import esc, etb
 from app.i18n import t
 from app.models import DeliveryZone, Shop, User
-from app.services import catalog, delivery, members
+from app.services import catalog, delivery, distance, members
 
 router = Router()
 
@@ -24,6 +26,10 @@ class AddZone(StatesGroup):
 
 class Preset(StatesGroup):
     fee = State()
+
+
+class Pickup(StatesGroup):
+    pin = State()  # the owner sharing the shop's location
 
 
 def _fee(text: str) -> Decimal | None:
@@ -49,8 +55,39 @@ async def _view(session: AsyncSession, shop: Shop, lang: str):
         )
     b.button(text=t("btn_add_zone", lang), callback_data="zadd")
     b.button(text=t("btn_preset_addis", lang), callback_data="zpreset")
+    b.button(text=t("btn_pickup_pin", lang), callback_data="zpin")
     b.adjust(1)
-    return t("zones_title", lang), b.as_markup()
+    text = t("zones_title", lang)
+    if distance.enabled(shop):
+        text += "\n\n" + t("by_km_on", lang, base=etb(shop.km_base_fee or 0), per=etb(shop.km_fee),
+                            max=shop.km_max or "∞")
+    elif shop.pickup_lat is not None:
+        text += "\n\n" + t("by_km_pin_only", lang)
+    return text, b.as_markup()
+
+
+@router.callback_query(F.data == "zpin")
+async def cb_pickup(cb: CallbackQuery, state: FSMContext, session: AsyncSession, user: User, lang: str):
+    if not await _my_shop(session, user):
+        return await cb.answer(t("owner_only", lang), show_alert=True)
+    await state.set_state(Pickup.pin)
+    kb = ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text=t("share_location", lang), request_location=True)],
+                                       [KeyboardButton(text=t("cancel", lang))]], resize_keyboard=True,
+                             one_time_keyboard=True)
+    await cb.message.answer(t("ask_pickup_pin", lang), reply_markup=kb)
+    await cb.answer()
+
+
+@router.message(Pickup.pin, F.location)
+async def got_pickup(message: Message, state: FSMContext, session: AsyncSession, user: User, lang: str):
+    shop = await _my_shop(session, user)
+    await state.clear()
+    if not shop:
+        return
+    shop.pickup_lat, shop.pickup_lng = message.location.latitude, message.location.longitude
+    await message.answer(t("pickup_saved", lang), reply_markup=main_menu(lang))
+    text, kb = await _view(session, shop, lang)
+    await message.answer(text, reply_markup=kb)
 
 
 @router.callback_query(F.data == "s:zones")

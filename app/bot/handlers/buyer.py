@@ -34,6 +34,7 @@ from app.services import (
     catalog,
     delivery,
     discounts,
+    distance,
     orders,
     plans,
     reviews,
@@ -506,10 +507,23 @@ async def _after_address(
     lang: str,
     address: str,
 ):
-    """Address captured -> ask for a delivery zone if the shop defined any, otherwise go straight to confirmation."""
+    """Address captured -> the fee by distance (buyer pin + shop with distance pricing), else a delivery zone if the
+    shop defined any, otherwise straight to confirmation."""
     await state.update_data(address=address[:300], zone_id=None)
     rows = await cart.get_items(session, user.id)
-    zones = await delivery.list_zones(session, rows[0][2].shop_id)
+    shop = await catalog.get_shop(session, rows[0][2].shop_id)
+    data = await state.get_data()
+    try:
+        if distance.quote(shop, data.get("lat"), data.get("lng")) is not None:
+            return await _confirm(message, state, session, user, lang)
+    except distance.TooFar as e:
+        b = InlineKeyboardBuilder()
+        b.button(text=t("btn_change_address", lang), callback_data="chg_addr")
+        b.button(text=t("cancel", lang), callback_data="cancel_checkout")
+        b.adjust(1)
+        await state.set_state(Checkout.zone)  # where Change address / Cancel are handled
+        return await message.answer(t("too_far", lang, km=e.km, max=e.max_km), reply_markup=b.as_markup())
+    zones = await delivery.list_zones(session, shop.id)
     if not zones:
         return await _confirm(message, state, session, user, lang)
     b = InlineKeyboardBuilder()
@@ -561,12 +575,11 @@ async def _confirm(
             _dc, discount = await discounts.quote(session, shop.id, data["discount_code"], subtotal)
         except discounts.BadCode:  # e.g. used up meanwhile: drop it, the buyer can enter another
             await state.update_data(discount_code=None)
-    fee = discounts.delivery_fee(shop, zone.fee if zone else Decimal(0), subtotal - discount)
-    delivery_line = (
-        f"🚚 {esc(zone.name)} — {etb(fee) if fee else t('free', lang)}\n"
-        if zone
-        else ""
-    )
+    by_distance = distance.quote(shop, data.get("lat"), data.get("lng"))  # too far was handled before
+    base_fee = by_distance[1] if by_distance else (zone.fee if zone else Decimal(0))
+    fee = discounts.delivery_fee(shop, base_fee, subtotal - discount)
+    label = t("km_label", lang, km=by_distance[0]) if by_distance else (zone.name if zone else None)
+    delivery_line = f"🚚 {esc(label)} — {etb(fee) if fee else t('free', lang)}\n" if label else ""
     if discount:
         delivery_line = t("discount_line", lang, code=esc(data["discount_code"].upper()), amount=etb(discount)) + "\n" + delivery_line
     if shop.free_delivery_over is not None and fee:
@@ -696,6 +709,9 @@ async def cb_pay(
             zone,
             data.get("discount_code"),
         )
+    except orders.TooFar as e:
+        await state.clear()
+        return await cb.answer(t("too_far", lang, km=e.km, max=e.max_km), show_alert=True)
     except orders.BadDiscount as e:  # used up or expired since it was entered
         await state.update_data(discount_code=None)
         await cb.answer(_bad_code_text(e.reason, e.minimum, lang), show_alert=True)

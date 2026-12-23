@@ -946,6 +946,9 @@
             e_stock:
               "Not enough stock for {p}. Lower the quantity or remove it.",
             e_zone: "Choose a delivery area.",
+            e_too_far: "This shop delivers up to {max} km from it. Choose a closer address, or remove the pin and pick an area.",
+            byDistance: "Delivery, {km} km",
+            byDistanceWait: "Working out the delivery fee for your pin…",
             e_method: "Choose a payment method.",
             e_shop_unavailable: "This shop is not available right now.",
             e_shop_not_found: "This shop is not available right now.",
@@ -995,6 +998,9 @@
             apply: "ተግብር",
             freeFrom: "ከ{a} ጀምሮ መላኪያ ነፃ",
             e_code_unknown: "ይህ የቅናሽ ኮድ ለዚህ ሱቅ አይሰራም።",
+            e_too_far: "ይህ ሱቅ እስከ {max} ኪ.ሜ ብቻ ያደርሳል። የቀረበ አድራሻ ይምረጡ፣ ወይም ሎኬሽኑን አስወግደው አካባቢ ይምረጡ።",
+            byDistance: "መላኪያ፣ {km} ኪ.ሜ",
+            byDistanceWait: "ለሎኬሽንዎ የመላኪያ ክፍያ እየተሰላ ነው…",
             e_code_expired: "ይህ የቅናሽ ኮድ ጊዜው አልፏል።",
             e_code_used_up: "ይህ የቅናሽ ኮድ ተጠቅሞ አልቋል።",
             e_code_min: "ይህ ኮድ ቢያንስ የ{m} ትዕዛዝ ይፈልጋል።",
@@ -1575,7 +1581,7 @@
             return `<div class="page"><h1>${t("checkout")}</h1>
       <div class="field"><label for="f-phone">${t("phone")}</label><input id="f-phone" data-bind="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="${t("phoneHint")}" value="${esc(f.phone)}"></div>
       <div id="addrbox">${addrHtml()}</div>
-      ${d.zones.length ? `<div class="field"><label for="f-zone">${t("zone")}</label><select id="f-zone" data-bind="zoneId"><option value="">—</option>${d.zones.map((z) => `<option value="${z.id}" ${String(f.zoneId) === String(z.id) ? "selected" : ""}>${esc(z.name)} (${z.fee ? moneyText(z.fee) : t("free")})</option>`).join("")}</select></div>` : ""}
+      <div id="zonebox">${zoneHtml()}</div>
       <h2>${t("payWith")}</h2>
       ${m.cod ? `<label class="opt"><input type="radio" name="pay" data-bind="method" value="cod" ${f.method === "cod" ? "checked" : ""}>${t("cod")}</label>` : ""}
       ${m.accounts.map((a) => `<label class="opt"><input type="radio" name="pay" data-bind="method" value="${a.id}" ${String(f.method) === String(a.id) ? "checked" : ""}>${esc(a.label)}</label>`).join("")}
@@ -1819,12 +1825,49 @@
           });
         }
         const renderLoc = () => setHtml("locbox", locHtml());
+        /* a buyer pin at a shop that prices by distance: the fee comes from the distance and no zone is asked */
+        const byDistance = () => !!(S.shop && S.shop.by_distance && S.form.lat != null);
         const deliveryFee = () => {
+          if (byDistance()) return S.form.quote && S.form.quote.km ? S.form.quote.fee : 0;
           const z =
             S.shop &&
             S.shop.zones.find((z) => String(z.id) === String(S.form.zoneId));
           return z ? z.fee : 0;
         };
+        function zoneHtml() {
+          const d = S.shop,
+            f = S.form,
+            q = f.quote;
+          if (byDistance())
+            return q && q.km
+              ? `<div class="field">🚚 ${t("byDistance", { km: q.km })}: ${q.fee ? moneyText(q.fee) : t("free")}</div>`
+              : q && q.too_far
+                ? `<div class="err" role="alert">${t("e_too_far", { max: q.max })}</div>`
+                : `<div class="field muted small">${t("byDistanceWait")}</div>`;
+          return d.zones.length
+            ? `<div class="field"><label for="f-zone">${t("zone")}</label><select id="f-zone" data-bind="zoneId"><option value="">—</option>${d.zones.map((z) => `<option value="${z.id}" ${String(f.zoneId) === String(z.id) ? "selected" : ""}>${esc(z.name)} (${z.fee ? moneyText(z.fee) : t("free")})</option>`).join("")}</select></div>`
+            : "";
+        }
+        /* the pin changed: ask the shop what delivery to it costs, then redraw the delivery line and totals */
+        async function pinChanged() {
+          const f = S.form;
+          f.quote = null;
+          if (byDistance()) {
+            const pin = [f.lat, f.lng];
+            setHtml("zonebox", zoneHtml());
+            try {
+              const r = await api(
+                `/api/shops/${S.cart.shopId}/delivery-quote?lat=${f.lat}&lng=${f.lng}`,
+              );
+              if (f.lat !== pin[0] || f.lng !== pin[1]) return; // moved again meanwhile
+              f.quote = r;
+            } catch (e) {
+              if (e && e.message === "too_far") f.quote = { too_far: true, max: e.data.max_km };
+            }
+          }
+          setHtml("zonebox", zoneHtml());
+          refreshTotals();
+        }
         /* the server works all of this out again when the order is placed; this only shows it beforehand */
         const discountOff = () => (S.form.discount ? S.form.discount.amount : 0);
         const freeDelivery = () => {
@@ -2001,6 +2044,7 @@
                 ? String(m.accounts[0].id)
                 : null;
           go("checkout");
+          pinChanged(); // a saved address may carry a pin: price its delivery
         }
         function setErr(msg) {
           S.error = msg;
@@ -2017,7 +2061,11 @@
             setErr(t("e_address"));
             return;
           }
-          if (S.shop.zones.length && !f.zoneId) {
+          if (byDistance() && f.quote && f.quote.too_far) {
+            setErr(t("e_too_far", { max: f.quote.max }));
+            return;
+          }
+          if (!byDistance() && S.shop.zones.length && !f.zoneId) {
             setErr(t("e_zone"));
             return;
           }
@@ -2260,6 +2308,7 @@
               S.form.lng = p.lng;
               S.loc.state = "idle";
               buzz();
+              pinChanged();
             } catch (e) {
               if (token !== S.loc.token) return;
               S.loc.state = "error";
@@ -2281,6 +2330,7 @@
             S.form.lng = null;
             S.loc.state = "idle";
             renderLoc();
+            pinChanged();
           },
           locSettings: () => {
             try {
@@ -2310,6 +2360,7 @@
               ).addresses;
               if (String(S.form.addrId) === String(id)) selectDefaultAddress();
               setHtml("addrbox", addrHtml());
+              pinChanged();
             } catch (e) {
               fail(e);
             }
@@ -2423,6 +2474,7 @@
           true,
         );
         function refreshTotals() {
+          if (S.view !== "checkout") return;
           setHtml("sum", sumHtml());
           setMain(`${t("place")} · ${fmt(grand())} ETB`, placeOrder, S.busy);
         }
@@ -2447,6 +2499,7 @@
           if (el.dataset.bind === "addr") {
             selectAddress(el.value);
             setHtml("addrbox", addrHtml());
+            pinChanged();
           }
           if (el.dataset.bind === "zoneId") {
             S.form.zoneId = el.value || null;

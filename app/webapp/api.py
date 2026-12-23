@@ -36,11 +36,12 @@ from app.models import (
 from app.services import (
     addresses,
     alerts,
-    insights,
     cart,
     catalog,
     delivery,
     discounts,
+    distance,
+    insights,
     members,
     orders,
     plans,
@@ -382,6 +383,7 @@ async def shop_detail(request, session, user):
                 for z in await delivery.list_zones(session, shop.id)
             ],
             "free_delivery_over": float(shop.free_delivery_over) if shop.free_delivery_over is not None else None,
+            "by_distance": distance.enabled(shop),  # a buyer pin is then priced by distance, without a zone
             "methods": {
                 "cod": shop.accept_cod,
                 "accounts": [
@@ -520,6 +522,8 @@ async def checkout(request, session, user):
             session, user, phone, address, lat, lng, account, zone,
             str(body.get("discount_code") or "").strip() or None,
         )
+    except orders.TooFar as e:
+        raise ApiError(409, "too_far", km=e.km, max_km=e.max_km)
     except orders.BadDiscount as e:
         raise ApiError(409, "code_" + e.reason, minimum=float(e.minimum) if e.minimum is not None else None)
     except orders.OutOfStock as e:
@@ -737,6 +741,24 @@ async def stock_alert(request, session, user):
     return web.json_response({"ok": True})
 
 
+# ---------------- distance-based delivery ----------------
+@authed
+async def delivery_quote(request, session, user):
+    """The delivery fee for a pin, for the checkout to show: {"km", "fee"}; checkout computes it again."""
+    shop = await _active_shop(session, _path_id(request.match_info["sid"], "shop_not_found"))
+    try:
+        lat, lng = float(request.query["lat"]), float(request.query["lng"])
+    except (KeyError, ValueError):
+        raise ApiError(400, "location")
+    try:
+        q = distance.quote(shop, lat, lng)
+    except distance.TooFar as e:
+        raise ApiError(409, "too_far", km=e.km, max_km=e.max_km)
+    if q is None:
+        raise ApiError(409, "no_distance_pricing")
+    return web.json_response({"km": q[0], "fee": float(q[1])})
+
+
 # ---------------- discount codes ----------------
 @authed
 async def discount_preview(request, session, user):
@@ -791,6 +813,7 @@ def register(app: web.Application) -> None:
     r.add_put("/api/cart", put_cart)
     r.add_post("/api/stock-alerts", stock_alert)
     r.add_get("/api/shops/{sid}/discount", discount_preview)
+    r.add_get("/api/shops/{sid}/delivery-quote", delivery_quote)
     r.add_get("/api/addresses", my_addresses)
     r.add_delete("/api/addresses/{aid}", delete_address)
     r.add_get("/api/orders", my_orders)

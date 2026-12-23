@@ -71,6 +71,12 @@ class Settings(BaseSettings):
         return self
 
     @property
+    def public_url(self) -> str:
+        """The bot's public https address (no trailing slash), or '' in local polling mode."""
+        base = (self.webapp_base_url or self.webhook_base_url).rstrip("/")
+        return base if base.startswith("https://") else ""
+
+    @property
     def webapp_url(self) -> str:
         """https URL of the Mini App, or '' when no public https address is configured (local polling mode)."""
         base = self.webapp_base_url or self.webhook_base_url

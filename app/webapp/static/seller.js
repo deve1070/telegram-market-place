@@ -36,6 +36,10 @@ Object.assign(TXT.en, {
   s_variant_duplicate: "Two rows have the same combination.", s_variant_none_active: "At least one combination must be available.",
   s_condition: "Pick the condition.", s_compare_at: "The old price must be above the price (leave it empty if there's no sale).", s_free_delivery_over: "Enter an amount, or leave it empty.",
   s_code_code: "Codes are 3-20 letters, digits, - or _.", s_code_value: "Enter a discount above 0 (at most 90%).", s_code_min: "Check the minimum order.", s_code_uses: "The use limit must be 1 or more.", s_code_days: "Expiry must be 1-365 days.", s_code_taken: "You already have a code with that name.", s_value: "Enter the discount.",
+  courierLink: "Courier link", courierCopied: "Courier link copied. Send it to whoever delivers.",
+  byKmTitle: "Delivery fee by distance", byKmHint: "For buyers who share their location: base fee + fee per km (straight line from your shop, so set the per-km rate a little higher than road distance would need), up to a maximum distance. Buyers without a location choose a zone above, so keep at least one zone.",
+  pickupPin: "Your shop's location (latitude, longitude)", pinHere: "Use where I am", pinFailed: "Couldn't get your location. Type it, or allow location access.",
+  kmBase: "Base fee", kmFee: "Per km", kmMax: "Max km", s_pickup: "Enter the location as: latitude, longitude", s_km_base_fee: "Check the base fee.", s_km_fee: "Check the fee per km.", s_km_max: "Max distance must be 1-1000 km.",
   exportOrders: "Export orders (CSV)", exportSent: "Sent to your chat with the bot.", lowStockAt: "Low-stock alert at (items left)", s_low_stock_at: "Enter a number from 0 to 1000.",
   oldPrice: "Old price (sale)", oldPriceHint: "Optional: shown crossed out", freeOver: "Free delivery from (ETB)", freeOverHint: "Empty = always charge the zone fee",
   codesTitle: "Discount codes", codesHint: "Buyers enter a code at checkout. It comes off the items, not delivery.", codeUses: "used {n}", codeMin: "min {a}", codeUntil: "until {d}", codePause: "Pause", codeResume: "Resume",
@@ -62,6 +66,10 @@ Object.assign(TXT.am, {
   do_accepted: "ትዕዛዙን ተቀበል", do_packed: "ተጠቅልሏል በል", do_shipped: "ተልኳል በል", call: "ደውል", got: "ገንዘቡ ደርሶኛል", notGot: "አልደረሰኝም", cancel: "ትዕዛዝ ሰርዝ",
   addProduct: "ምርት ጨምር", save: "አስቀምጥ", saved: "ተቀምጧል", price: "ዋጋ (ብር)", pname: "ስም", descr: "መግለጫ", category: "ምድብ", stockLabel: "ክምችት",
   zones: "የመላኪያ ዞኖች", accounts: "የክፍያ አካውንቶች", add: "ጨምር", del: "ሰርዝ", copy: "ሊንክ ቅዳ", copied: "ሊንክ ተቀድቷል", codTitle: "ሲደርስ በጥሬ ገንዘብ",
+  courierLink: "የመልዕክተኛ ሊንክ", courierCopied: "የመልዕክተኛ ሊንክ ተቀድቷል። ለሚያደርሰው ሰው ይላኩት።",
+  byKmTitle: "በርቀት የሚሰላ መላኪያ", byKmHint: "ሎኬሽን ለሚያጋሩ ገዢዎች፦ መነሻ ክፍያ + በኪ.ሜ ክፍያ (ከሱቅዎ ቀጥታ መስመር ስለሆነ ከመንገድ ርቀት ትንሽ ከፍ ያድርጉት)፣ እስከ ከፍተኛ ርቀት። ሎኬሽን የማያጋሩ ገዢዎች ከላይ ዞን ይመርጣሉ፣ ስለዚህ ቢያንስ አንድ ዞን ይኑርዎት።",
+  pickupPin: "የሱቅዎ ሎኬሽን (ላቲቲዩድ፣ ሎንጊቲዩድ)", pinHere: "ያለሁበትን ተጠቀም", pinFailed: "ሎኬሽንዎን ማግኘት አልተቻለም። ይጻፉት ወይም ሎኬሽን ይፍቀዱ።",
+  kmBase: "መነሻ ክፍያ", kmFee: "በኪ.ሜ", kmMax: "ከፍተኛ ኪ.ሜ",
   exportOrders: "ትዕዛዞችን አውጣ (CSV)", exportSent: "ከቦቱ ጋር ባለው ቻትዎ ተልኳል።", lowStockAt: "ክምችት ሲቀር ማሳወቂያ (የቀሩ ብዛት)",
   oldPrice: "የቀድሞ ዋጋ (ቅናሽ)", oldPriceHint: "አማራጭ፦ ተሰርዞ ይታያል", freeOver: "ከዚህ ጀምሮ መላኪያ ነፃ (ብር)", freeOverHint: "ባዶ = ሁልጊዜ የዞኑ ክፍያ",
   codesTitle: "የቅናሽ ኮዶች", codesHint: "ገዢዎች ሲያዝዙ ኮድ ያስገባሉ። ቅናሹ ከዕቃዎቹ እንጂ ከመላኪያ አይቀነስም።", codeUses: "{n} ጊዜ ተጠቅሟል", codeMin: "ቢያንስ {a}", codeUntil: "እስከ {d}", codePause: "አቁም", codeResume: "ቀጥል",
@@ -114,7 +122,10 @@ function applySettings(d) {
   T.settings = d;
   Object.assign(T.sf, { name: d.shop.name, description: d.shop.description, city: d.shop.city, phone: d.shop.phone,
     address: d.shop.address, hours: d.shop.hours, policy: d.shop.policy,
-    free: d.shop.free_delivery_over == null ? "" : String(d.shop.free_delivery_over), low: String(d.shop.low_stock_at) });
+    free: d.shop.free_delivery_over == null ? "" : String(d.shop.free_delivery_over), low: String(d.shop.low_stock_at),
+    pin: d.shop.pickup ? `${d.shop.pickup.lat}, ${d.shop.pickup.lng}` : "",
+    kmBase: d.shop.km_base_fee == null ? "" : String(d.shop.km_base_fee), kmFee: d.shop.km_fee == null ? "" : String(d.shop.km_fee),
+    kmMax: d.shop.km_max == null ? "" : String(d.shop.km_max) });
   for (const k of LINK_KINDS) T.sf["l_" + k] = d.shop.links[k] || "";
 }
 const LINK_KINDS = ["telegram", "instagram", "tiktok", "facebook"];
@@ -194,6 +205,7 @@ function orderCard(o) {
       <button class="btn danger" data-act="sPay" data-id="${pend.id}" data-v="0">${t("notGot")}</button></div></div>` : "";
   const next = o.next_status ? `<button class="btn" data-act="sNext" data-id="${o.id}" data-s="${o.next_status}">${t("do_" + o.next_status)}</button>` : "";
   const cancel = o.can_cancel ? `<button class="btn danger" data-act="sCancel" data-id="${o.id}">${t("cancel")}</button>` : "";
+  const courierBtn = ["accepted", "packed", "shipped"].includes(o.status) ? `<button class="btn alt" data-act="sCourier" data-id="${o.id}">🛵 ${t("courierLink")}</button>` : "";
   return `<div class="order"><div class="band awning" ${awn(o.id)}></div><div class="in">
     <div class="top"><b>#${esc(o.code)}</b><span class="status" style="color:${STATUS_COLOR[o.status] || "inherit"}">${t("sst_" + o.status)}</span></div>
     <div class="muted small">${when(o.created_at)}</div>
@@ -201,7 +213,7 @@ function orderCard(o) {
     <div class="price">${money(o.total)}</div><div class="small muted">${o.delivery_zone ? esc(o.delivery_zone) + ", " : ""}${esc(o.payment_label || t("cod"))}${payState ? ", " + payState : ""}</div>
     <div style="margin-top:10px"><div>${esc(o.buyer)}</div><div class="small">${esc(o.address)}</div>
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><a class="ghost small" style="text-decoration:none;color:inherit" href="tel:${phone}">${t("call")} ${phone}</a>${loc}</div></div>
-    ${pp}<div style="display:grid;gap:8px;margin-top:12px">${next}${cancel}</div></div></div>`;
+    ${pp}<div style="display:grid;gap:8px;margin-top:12px">${next}${courierBtn}${cancel}</div></div></div>`;
 }
 
 function productList() {
@@ -252,6 +264,12 @@ function settingsHtml() {
     <div class="field" style="display:grid;grid-template-columns:1fr 110px;gap:8px"><input type="text" placeholder="${t("zoneName")}" aria-label="${t("zoneName")}" data-sf="zname" data-scope="sf" value="${esc(f.zname)}" maxlength="60">
       <input type="text" inputmode="decimal" placeholder="${t("zoneFee")}" aria-label="${t("zoneFee")}" data-sf="zfee" data-scope="sf" value="${esc(f.zfee)}"></div>
     <button class="btn alt" data-act="sZoneAdd">${t("add")}</button>
+    <h2>${t("byKmTitle")}</h2><p class="muted small">${t("byKmHint")}</p>
+    <div class="field"><label for="sf-pin">${t("pickupPin")}</label><div style="display:grid;grid-template-columns:1fr auto;gap:8px"><input id="sf-pin" type="text" inputmode="decimal" data-sf="pin" data-scope="sf" value="${esc(f.pin)}" placeholder="9.0108, 38.7613"><button class="ghost small" data-act="sPinHere">📍 ${t("pinHere")}</button></div></div>
+    <div class="field" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><input type="text" inputmode="decimal" aria-label="${t("kmBase")}" placeholder="${t("kmBase")}" data-sf="kmBase" data-scope="sf" value="${esc(f.kmBase)}">
+      <input type="text" inputmode="decimal" aria-label="${t("kmFee")}" placeholder="${t("kmFee")}" data-sf="kmFee" data-scope="sf" value="${esc(f.kmFee)}">
+      <input type="text" inputmode="numeric" aria-label="${t("kmMax")}" placeholder="${t("kmMax")}" data-sf="kmMax" data-scope="sf" value="${esc(f.kmMax)}"></div>
+    <button class="btn alt" data-act="sKmSave">${t("save")}</button>
     <div class="field" style="margin-top:12px"><label for="sf-low">${t("lowStockAt")}</label><div style="display:grid;grid-template-columns:1fr auto;gap:8px"><input id="sf-low" type="text" inputmode="numeric" data-sf="low" data-scope="sf" value="${esc(f.low)}"><button class="btn alt" data-act="sLowSave">${t("save")}</button></div></div>
     <div class="field" style="margin-top:12px"><label for="sf-free">${t("freeOver")}</label><div style="display:grid;grid-template-columns:1fr auto;gap:8px"><input id="sf-free" type="text" inputmode="decimal" data-sf="free" data-scope="sf" value="${esc(f.free)}" placeholder="${t("freeOverHint")}"><button class="btn alt" data-act="sFreeSave">${t("save")}</button></div></div>
     <h2>${t("accounts")}</h2><p class="muted small">${t("accountsHint")}</p>
@@ -480,6 +498,23 @@ Object.assign(A, {
     try { await api(`/api/seller/products/${T.edit.id}/post`, { method: "POST", body: {} }); buzz(); toast(t("posted")); } catch (e) { fail2(e); }
   },
   sUnlink: async () => { if (!(await ask(t("channelUnlinkAsk")))) return; try { applySettings(await api("/api/seller/channel", { method: "DELETE" })); draw(); } catch (e) { fail2(e); } },
+  sCourier: async el => {
+    try {
+      const r = await api(`/api/seller/orders/${el.dataset.id}/courier`, { method: "POST", body: {} });
+      try { await navigator.clipboard.writeText(r.url); toast(t("courierCopied")); } catch (e) { toast(r.url); }
+    } catch (e) { fail2(e); }
+  },
+  sPinHere: () => {
+    if (!navigator.geolocation) return toast(t("e_generic"));
+    navigator.geolocation.getCurrentPosition(p => { T.sf.pin = `${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)}`; draw(); },
+      () => toast(t("pinFailed")), { timeout: 12000, enableHighAccuracy: true });
+  },
+  sKmSave: async () => {
+    const f = T.sf, parts = (f.pin || "").split(",").map(x => x.trim()).filter(Boolean);
+    if (parts.length && parts.length !== 2) return toast(t("s_pickup"));
+    const body = { pickup: parts.length ? { lat: parts[0], lng: parts[1] } : null, km_base_fee: num(f.kmBase || ""), km_fee: num(f.kmFee || ""), km_max: (f.kmMax || "").trim() };
+    try { applySettings(await api("/api/seller/shop", { method: "PATCH", body })); toast(t("saved")); draw(); } catch (e) { fail2(e); }
+  },
   sExport: async () => { try { await api("/api/seller/export", { method: "POST", body: {} }); toast(t("exportSent")); } catch (e) { fail2(e); } },
   sLowSave: async () => { try { applySettings(await api("/api/seller/shop", { method: "PATCH", body: { low_stock_at: (T.sf.low || "").trim() } })); toast(t("saved")); draw(); } catch (e) { fail2(e); } },
   sCodeAdd: async () => {

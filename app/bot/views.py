@@ -3,6 +3,7 @@
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from app.core.utils import esc, etb
+from app.core.config import settings
 from app.i18n import t
 from app.payments.base import PROVIDERS
 from app.services.orders import CANCELLABLE, NEXT_STATUS
@@ -55,8 +56,11 @@ def seller_order_kb(order, lang: str):
         )
     if order.status in CANCELLABLE and order.status != "awaiting_payment":
         b.button(text=t("cancel", lang), callback_data=f"ostat:{order.id}:cancelled")
+    courier = order.status in ("accepted", "packed", "shipped") and bool(settings.public_url)
+    if courier:  # a link the seller forwards to whoever delivers
+        b.button(text=t("btn_courier", lang), callback_data=f"cour:{order.id}")
     b.adjust(1)
-    return b.as_markup() if (nxt or order.status in CANCELLABLE) else None
+    return b.as_markup() if (nxt or order.status in CANCELLABLE or courier) else None
 
 
 def buyer_order_kb(order, lang: str):

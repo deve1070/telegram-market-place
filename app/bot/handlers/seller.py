@@ -17,7 +17,19 @@ from app.core.utils import SLUG_RE, esc, etb, norm_phone
 from app.i18n import t
 from app.models import Product, ProductPhoto, Shop, User
 from app.bot.handlers.plans import plan_status_line
-from app.services import catalog, channels, discounts, insights, members, orders, photos, plans, variants, verification
+from app.services import (
+    catalog,
+    channels,
+    courier,
+    discounts,
+    insights,
+    members,
+    orders,
+    photos,
+    plans,
+    variants,
+    verification,
+)
 
 router = Router()
 
@@ -143,6 +155,19 @@ async def _my_active_shop(session: AsyncSession, user: User):
     """The active shop the user works for, as owner or staff."""
     m = await members.active_membership(session, user.id)
     return m.shop if m else None
+
+
+# ---------------- courier link (owner and staff) ----------------
+@router.callback_query(F.data.regexp(r"^cour:\d+$"))
+async def cb_courier(cb: CallbackQuery, session: AsyncSession, user: User, lang: str):
+    m = await members.active_membership(session, user.id)
+    o = await orders.get_order(session, int(cb.data.split(":")[1]))
+    if not (m and o and o.shop_id == m.shop.id and o.status in courier.OPEN_STATUSES and settings.public_url):
+        return await cb.answer()
+    token = courier.link_for(o)
+    await cb.message.answer(t("courier_link", lang, code=o.code, url=f"{settings.public_url}/c/{token}",
+                              days=courier.COURIER_VALID.days))
+    await cb.answer()
 
 
 # ---------------- order export (owner and staff) ----------------

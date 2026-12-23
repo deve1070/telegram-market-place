@@ -70,6 +70,12 @@ class Shop(Base):
     links: Mapped[dict] = mapped_column(JSONB, default=dict)  # {"telegram": "handle", ...}, see services.shop_profile
     free_delivery_over: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), default=None)  # after discount
     low_stock_at: Mapped[int] = mapped_column(default=2)  # members are told when a variant's stock falls to this
+    # distance-based delivery: used for buyers who share a pin, when the pickup pin and the per-km fee are set
+    pickup_lat: Mapped[float | None] = mapped_column(Float, default=None)
+    pickup_lng: Mapped[float | None] = mapped_column(Float, default=None)
+    km_base_fee: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), default=None)
+    km_fee: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), default=None)  # per started km, straight line
+    km_max: Mapped[int | None] = mapped_column(default=None)  # beyond this the shop doesn't deliver
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 
@@ -335,6 +341,10 @@ class Order(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
     )  # naive UTC
+    # a courier's page /c/<token>: no login, so the token is long and random and stops working when it expires or
+    # the order is delivered or cancelled
+    courier_token: Mapped[str | None] = mapped_column(String(32), unique=True, default=None)
+    courier_expires_at: Mapped[datetime | None] = mapped_column(DateTime, default=None)
 
 
 class OrderItem(Base):

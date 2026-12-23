@@ -27,7 +27,21 @@ from app.models import (
     User,
 )
 from app.payments.base import PROVIDERS
-from app.services import catalog, channels, delivery, discounts, insights, members, orders, photos, plans, shop_profile, variants
+from app.core.config import settings
+from app.services import (
+    catalog,
+    channels,
+    courier,
+    delivery,
+    discounts,
+    insights,
+    members,
+    orders,
+    photos,
+    plans,
+    shop_profile,
+    variants,
+)
 from app.services import payments as pay_svc
 from app.webapp import api as base
 from app.webapp.api import ApiError, _int, _json, _path_id, authed
@@ -598,6 +612,10 @@ async def _settings_json(
             "links": {k: (shop.links or {}).get(k, "") for k in shop_profile.LINK_SITES},
             "free_delivery_over": float(shop.free_delivery_over) if shop.free_delivery_over is not None else None,
             "low_stock_at": shop.low_stock_at,
+            "pickup": {"lat": shop.pickup_lat, "lng": shop.pickup_lng} if shop.pickup_lat is not None else None,
+            "km_base_fee": float(shop.km_base_fee) if shop.km_base_fee is not None else None,
+            "km_fee": float(shop.km_fee) if shop.km_fee is not None else None,
+            "km_max": shop.km_max,
         },
         "role": request.get("role", "owner"),
         "channel": await _channel_json(session, shop),
@@ -675,6 +693,24 @@ async def update_shop(request, session, user, shop):
             shop.links = shop_profile.clean_links(b["links"])
         except shop_profile.Invalid as e:
             raise ApiError(400, e.code)
+    if "pickup" in b:  # {"lat", "lng"} or null
+        pin = b["pickup"]
+        if pin is None:
+            shop.pickup_lat = shop.pickup_lng = None
+        else:
+            try:
+                lat, lng = float(pin["lat"]), float(pin["lng"])
+            except (TypeError, ValueError, KeyError):
+                raise ApiError(400, "pickup")
+            if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+                raise ApiError(400, "pickup")
+            shop.pickup_lat, shop.pickup_lng = lat, lng
+    for field in ("km_base_fee", "km_fee"):  # empty = not set (no per-km fee = no distance pricing)
+        if field in b:
+            v = b[field]
+            setattr(shop, field, None if v in (None, "") else _money(v, field, allow_zero=True, hi=Decimal("100000")))
+    if "km_max" in b:
+        shop.km_max = None if b["km_max"] in (None, "") else _int(b["km_max"], "km_max", 1, 1000)
     if "low_stock_at" in b:
         shop.low_stock_at = _int(b["low_stock_at"], "low_stock_at", 0, 1000)
     if "free_delivery_over" in b:  # empty = always charge the zone's fee
@@ -758,6 +794,17 @@ async def delete_account(request, session, user, shop):
         raise ApiError(409, "need_account")
     a.active = False  # soft delete: existing orders still point at it
     return web.json_response(await _settings_json(request, session, shop))
+
+
+# ---------------- courier link ----------------
+@seller
+async def courier_link(request, session, user, shop):
+    o = await session.get(Order, _path_id(request.match_info["oid"], "order_not_found"))
+    if not o or o.shop_id != shop.id:
+        raise ApiError(404, "order_not_found")
+    if o.status not in courier.OPEN_STATUSES or not settings.public_url:
+        raise ApiError(409, "bad_state")
+    return web.json_response({"url": f"{settings.public_url}/c/{courier.link_for(o)}", "days": courier.COURIER_VALID.days})
 
 
 # ---------------- order export ----------------
@@ -876,6 +923,7 @@ def register(app: web.Application) -> None:
     r.add_post("/api/seller/products/{pid}/post", post_to_channel)
     r.add_post("/api/seller/codes", add_code)
     r.add_post("/api/seller/export", export_orders)
+    r.add_post("/api/seller/orders/{oid}/courier", courier_link)
     r.add_post("/api/seller/codes/{cid}/toggle", toggle_code)
     r.add_delete("/api/seller/channel", unlink_channel)
     r.add_delete("/api/seller/staff/{uid}", staff_remove)

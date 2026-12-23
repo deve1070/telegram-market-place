@@ -15,7 +15,7 @@ from app.models import (
     ShopPaymentAccount,
     User,
 )
-from app.services import cart, discounts
+from app.services import cart, discounts, distance
 
 # seller-driven transitions; buyer confirms "delivered"
 NEXT_STATUS = {"placed": "accepted", "accepted": "packed", "packed": "shipped"}
@@ -36,6 +36,14 @@ class BadDeliveryZone(ValueError):
 
 class ShopUnavailable(ValueError):
     pass
+
+
+class TooFar(ValueError):
+    """The buyer's pin is beyond the shop's maximum delivery distance."""
+
+    def __init__(self, km: int, max_km: int):
+        super().__init__(f"{km}>{max_km}")
+        self.km, self.max_km = km, max_km
 
 
 class BadDiscount(ValueError):
@@ -87,15 +95,25 @@ async def place_order(
         raise ShopUnavailable()
     if account is not None and (account.shop_id != shop_id or not account.active):
         raise BadPaymentMethod()
-    zones_exist = await session.scalar(
-        select(func.count())
-        .select_from(DeliveryZone)
-        .where(DeliveryZone.shop_id == shop_id, DeliveryZone.active.is_(True))
-    )
-    if (zones_exist and zone is None) or (
-        zone is not None and (zone.shop_id != shop_id or not zone.active)
-    ):
-        raise BadDeliveryZone()
+    try:  # a buyer pin and a shop with distance pricing: the fee comes from the distance, no zone needed
+        by_distance = distance.quote(shop, lat, lng)
+    except distance.TooFar as e:
+        raise TooFar(e.km, e.max_km)
+    if by_distance is None:
+        zones_exist = await session.scalar(
+            select(func.count())
+            .select_from(DeliveryZone)
+            .where(DeliveryZone.shop_id == shop_id, DeliveryZone.active.is_(True))
+        )
+        if (zones_exist and zone is None) or (
+            zone is not None and (zone.shop_id != shop_id or not zone.active)
+        ):
+            raise BadDeliveryZone()
+        base_fee = zone.fee if zone is not None else Decimal(0)
+        delivery_label = zone.name if zone is not None else None
+    else:
+        km, base_fee = by_distance
+        delivery_label = f"{km} km"
     discount, code = Decimal(0), None
     if discount_code:
         try:
@@ -104,7 +122,7 @@ async def place_order(
             raise BadDiscount(e.reason, e.minimum)
         dc.used += 1
         code = dc.code
-    fee = discounts.delivery_fee(shop, zone.fee if zone is not None else Decimal(0), subtotal - discount)
+    fee = discounts.delivery_fee(shop, base_fee, subtotal - discount)
     order = Order(
         code=await _new_code(session),
         buyer_id=user.id,
@@ -118,7 +136,7 @@ async def place_order(
         discount_code=code,
         delivery_fee=fee,
         total=subtotal - discount + fee,
-        delivery_zone=zone.name if zone is not None else None,
+        delivery_zone=delivery_label,  # snapshot: the zone's name, or "4 km"
     )
     if account is None:  # cash on delivery
         order.payment_method, order.payment_status, order.status = (
