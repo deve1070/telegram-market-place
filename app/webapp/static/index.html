@@ -1903,7 +1903,11 @@
           S.qty = 1;
           preselect(p);
           go("product");
+          countView(p.id);
         }
+        /* for the seller's "most viewed"; never in the buyer's way */
+        const countView = (id) =>
+          api(`/api/products/${id}/view`, { method: "POST", body: {} }).catch(() => {});
         async function loadProducts(reset) {
           if (reset) {
             S.page = 0;
@@ -2105,6 +2109,7 @@
             S.ask = false;
             preselect(S.product);
             go("product");
+            countView(S.product.id);
           },
           layout: (el) => {
             S.layout = el.dataset.v === "grid" ? "grid" : "list";

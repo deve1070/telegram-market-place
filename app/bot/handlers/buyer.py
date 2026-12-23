@@ -29,6 +29,7 @@ from app.models import DeliveryZone, ProductVariant, ShopPaymentAccount, User
 from app.services import (
     addresses,
     alerts,
+    insights,
     cart,
     catalog,
     delivery,
@@ -144,7 +145,7 @@ async def cb_category(cb: CallbackQuery, session: AsyncSession, lang: str):
         return await cb.answer(t("no_products", lang), show_alert=True)
     await cb.answer()
     for p in products[:CARDS_PER_PAGE]:
-        await send_product_card(cb.message, p, lang)
+        await send_product_card(cb.message, p, lang, session)
     if len(products) > CARDS_PER_PAGE:
         b = InlineKeyboardBuilder()
         b.button(
@@ -216,7 +217,7 @@ def _product_kb(p, idx: int, lang: str):
     return b.as_markup()
 
 
-async def send_product_card(message: Message, p, lang: str):
+async def send_product_card(message: Message, p, lang: str, session: AsyncSession | None = None):
     if p.photos:
         await message.answer_photo(
             p.photos[0].file_id,
@@ -225,6 +226,8 @@ async def send_product_card(message: Message, p, lang: str):
         )
     else:
         await message.answer(_product_text(p, lang), reply_markup=_product_kb(p, 0, lang))
+    if session is not None:
+        await insights.count_view(session, p.id)
 
 
 @router.callback_query(F.data.startswith("pph:"))

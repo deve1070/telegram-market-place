@@ -27,7 +27,7 @@ from app.models import (
     User,
 )
 from app.payments.base import PROVIDERS
-from app.services import catalog, channels, delivery, discounts, members, orders, photos, plans, shop_profile, variants
+from app.services import catalog, channels, delivery, discounts, insights, members, orders, photos, plans, shop_profile, variants
 from app.services import payments as pay_svc
 from app.webapp import api as base
 from app.webapp.api import ApiError, _int, _json, _path_id, authed
@@ -597,6 +597,7 @@ async def _settings_json(
             "policy": shop.policy,
             "links": {k: (shop.links or {}).get(k, "") for k in shop_profile.LINK_SITES},
             "free_delivery_over": float(shop.free_delivery_over) if shop.free_delivery_over is not None else None,
+            "low_stock_at": shop.low_stock_at,
         },
         "role": request.get("role", "owner"),
         "channel": await _channel_json(session, shop),
@@ -674,6 +675,8 @@ async def update_shop(request, session, user, shop):
             shop.links = shop_profile.clean_links(b["links"])
         except shop_profile.Invalid as e:
             raise ApiError(400, e.code)
+    if "low_stock_at" in b:
+        shop.low_stock_at = _int(b["low_stock_at"], "low_stock_at", 0, 1000)
     if "free_delivery_over" in b:  # empty = always charge the zone's fee
         v = b["free_delivery_over"]
         shop.free_delivery_over = None if v in (None, "") else _money(v, "free_delivery_over")
@@ -755,6 +758,14 @@ async def delete_account(request, session, user, shop):
         raise ApiError(409, "need_account")
     a.active = False  # soft delete: existing orders still point at it
     return web.json_response(await _settings_json(request, session, shop))
+
+
+# ---------------- order export ----------------
+@seller
+async def export_orders(request, session, user, shop):
+    """The file goes to the user's chat: some Telegram apps can't download files from inside a Mini App."""
+    n = await insights.send_export(request.app[BOT_KEY], session, shop, user.telegram_id, request["lang"])
+    return web.json_response({"ok": True, "lines": n})
 
 
 # ---------------- discount codes (owner) ----------------
@@ -864,6 +875,7 @@ def register(app: web.Application) -> None:
     r.add_post("/api/seller/staff/invite", staff_invite)
     r.add_post("/api/seller/products/{pid}/post", post_to_channel)
     r.add_post("/api/seller/codes", add_code)
+    r.add_post("/api/seller/export", export_orders)
     r.add_post("/api/seller/codes/{cid}/toggle", toggle_code)
     r.add_delete("/api/seller/channel", unlink_channel)
     r.add_delete("/api/seller/staff/{uid}", staff_remove)

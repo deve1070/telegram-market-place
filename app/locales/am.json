@@ -227,5 +227,13 @@
  "cart_reminder": "🛒 በቅርጫትዎ ዕቃዎች ትተዋል። ዝግጁ ሲሆኑ እዚያው ይጠብቁዎታል።",
  "btn_open_cart": "🛒 ቅርጫቴን ክፈት",
  "btn_stop_reminders": "🔕 እነዚህን ማስታወሻዎች አቁም",
- "reminders_stopped": "እሺ፣ ከአሁን በኋላ የቅርጫት ማስታወሻ አይላክም።"
+ "reminders_stopped": "እሺ፣ ከአሁን በኋላ የቅርጫት ማስታወሻ አይላክም።",
+ "btn_export": "📄 ትዕዛዞችን አውጣ",
+ "export_caption": "📄 ትዕዛዞችዎ፦ {n} የትዕዛዝ መስመሮች (አዲሶቹ መጀመሪያ)። በExcel ወይም Google Sheets ይከፈታል።",
+ "low_stock": "⚠️ <b>እያለቀ ነው</b>\n{items}\nገዢዎች የሌለዎትን እንዳያዝዙ ክምችት ይሙሉ ወይም ይደብቁ።",
+ "summary_head": "📊 <b>{shop}፦ የሳምንቱ ሪፖርት</b>",
+ "summary_sales": "🛍 {n} ትዕዛዞች፣ {revenue}{change}\n(ያለፈው ሳምንት፦ {prev} ትዕዛዞች)",
+ "summary_top": "🏆 <b>በብዛት የተሸጡ</b>",
+ "summary_viewed": "👀 <b>በብዛት የታዩ</b>",
+ "summary_low": "⚠️ <b>ክምችታቸው ያነሰ</b>"
 }

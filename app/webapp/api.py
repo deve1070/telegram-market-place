@@ -36,6 +36,7 @@ from app.models import (
 from app.services import (
     addresses,
     alerts,
+    insights,
     cart,
     catalog,
     delivery,
@@ -694,6 +695,15 @@ async def _cart_json(session: AsyncSession, user: User) -> dict:
 
 
 @authed
+async def product_view(request, session, user):
+    """The app opened a product page (for the seller's "most viewed")."""
+    p = await catalog.visible_product(session, _path_id(request.match_info["pid"], "product_not_found"))
+    if p:
+        await insights.count_view(session, p.id)
+    return web.json_response({"ok": True})
+
+
+@authed
 async def get_cart(request, session, user):
     """The user's cart, shared with the chat: the Mini App shows this one."""
     return web.json_response(await _cart_json(session, user))
@@ -777,6 +787,7 @@ def register(app: web.Application) -> None:
     r.add_post("/api/checkout", checkout)
     r.add_post("/api/questions", ask_seller)
     r.add_get("/api/cart", get_cart)
+    r.add_post("/api/products/{pid}/view", product_view)
     r.add_put("/api/cart", put_cart)
     r.add_post("/api/stock-alerts", stock_alert)
     r.add_get("/api/shops/{sid}/discount", discount_preview)

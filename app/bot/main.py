@@ -30,7 +30,7 @@ from app.bot.middlewares.throttle import ThrottleMiddleware
 from app.core.config import settings
 from app.core.db import init_db, session_factory
 from app.i18n import t
-from app.services import alerts, backup
+from app.services import alerts, backup, insights
 from app.services import channels as channels_svc
 from app.services import payments as pay_svc
 from app.services import plans as plans_svc
@@ -91,7 +91,18 @@ async def buyer_messages(bot: Bot) -> None:
         await s.commit()
 
 
-BACKGROUND_TASKS = [expire_unpaid_orders, send_plan_notices, sync_channel_posts, buyer_messages, backup.daily_backup]
+async def seller_insights(bot: Bot) -> None:
+    """Low-stock alerts, and the weekly summary on Monday morning."""
+    async with session_factory() as s:
+        await insights.low_stock_alerts(bot, s)
+        await s.commit()
+    async with session_factory() as s:
+        await insights.weekly_summaries(bot, s)
+        await s.commit()
+
+
+BACKGROUND_TASKS = [expire_unpaid_orders, send_plan_notices, sync_channel_posts, buyer_messages, seller_insights,
+                    backup.daily_backup]
 
 
 async def background_loop(bot: Bot) -> None:

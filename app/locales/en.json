@@ -331,5 +331,13 @@
   "cart_reminder": "🛒 You left items in your cart. They're still there when you're ready.",
   "btn_open_cart": "🛒 Open my cart",
   "btn_stop_reminders": "🔕 Stop these reminders",
-  "reminders_stopped": "OK, no more cart reminders."
+  "reminders_stopped": "OK, no more cart reminders.",
+  "btn_export": "📄 Export orders",
+  "export_caption": "📄 Your orders: {n} order lines (newest first). Opens in Excel or Google Sheets.",
+  "low_stock": "⚠️ <b>Running low</b>\n{items}\nRestock or hide them before buyers order what you don't have.",
+  "summary_head": "📊 <b>{shop}: your week</b>",
+  "summary_sales": "🛍 {n} orders, {revenue}{change}\n(the week before: {prev} orders)",
+  "summary_top": "🏆 <b>Best sellers</b>",
+  "summary_viewed": "👀 <b>Most viewed</b>",
+  "summary_low": "⚠️ <b>Low stock</b>"
 }

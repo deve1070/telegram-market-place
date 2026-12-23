@@ -313,6 +313,9 @@ try {
   sa.click(sa.$$(".tabs button")[3]);
   await sa.waitFor(() => /New orders/.test(sa.text()) && sa.$$(".price").length >= 5, "overview");
   check("overview: shop name escaped, verified chip, plan shown", !sa.$("img[src=x]") && /Verified/.test(sa.text()) && /Free/.test(sa.text()) && /of 10 products/.test(sa.text()));
+  sa.click(sa.$("[data-act=sExport]"));
+  await sa.waitFor(() => [...sa.$$(".toast")].some(x => /Sent to your chat/.test(x.textContent)), "export sent");
+  check("overview: Export orders sends the CSV file to the seller's chat", true);
   const tileValue = label => [...sa.$$(".stall")].find(b => b.textContent.includes(label)).querySelector(".price").textContent.trim();
   check("overview: 1 new order waiting", tileValue("New orders") === "1");
 
@@ -341,7 +344,7 @@ try {
   await sa.waitFor(() => sa.$("#p-title"), "editor");
   check("editor: back button shown, categories offered", sa.tg.back.visible && sa.$$("#p-cat option").length > 3);
   await sa.tapMain();                                                             // empty name
-  check("validation: empty name explained, nothing created", /Enter a product name/.test(sa.$(".toast").textContent) && (await api("/api/shops/1/products")).body.items.length === 3);
+  check("validation: empty name explained, nothing created", [...sa.$$(".toast")].some(x => /Enter a product name/.test(x.textContent)) && (await api("/api/shops/1/products")).body.items.length === 3);
   sa.type(sa.$("#p-title"), "E2E Lamp"); sa.type(sa.$("#p-price"), "abc"); sa.type(sa.$("#p-stock"), "3");
   await sa.tapMain();
   await sa.waitFor(() => [...sa.$$(".toast")].some(t => /price above 0/.test(t.textContent)), "price error");

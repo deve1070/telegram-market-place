@@ -36,6 +36,7 @@ Object.assign(TXT.en, {
   s_variant_duplicate: "Two rows have the same combination.", s_variant_none_active: "At least one combination must be available.",
   s_condition: "Pick the condition.", s_compare_at: "The old price must be above the price (leave it empty if there's no sale).", s_free_delivery_over: "Enter an amount, or leave it empty.",
   s_code_code: "Codes are 3-20 letters, digits, - or _.", s_code_value: "Enter a discount above 0 (at most 90%).", s_code_min: "Check the minimum order.", s_code_uses: "The use limit must be 1 or more.", s_code_days: "Expiry must be 1-365 days.", s_code_taken: "You already have a code with that name.", s_value: "Enter the discount.",
+  exportOrders: "Export orders (CSV)", exportSent: "Sent to your chat with the bot.", lowStockAt: "Low-stock alert at (items left)", s_low_stock_at: "Enter a number from 0 to 1000.",
   oldPrice: "Old price (sale)", oldPriceHint: "Optional: shown crossed out", freeOver: "Free delivery from (ETB)", freeOverHint: "Empty = always charge the zone fee",
   codesTitle: "Discount codes", codesHint: "Buyers enter a code at checkout. It comes off the items, not delivery.", codeUses: "used {n}", codeMin: "min {a}", codeUntil: "until {d}", codePause: "Pause", codeResume: "Resume",
   codeName: "Code, e.g. EID10", codeValue: "Discount", codeKind: "Percent or ETB", codeMinLabel: "Minimum order (optional)", codeUsesLabel: "Use limit (optional)", codeDaysLabel: "Valid for days (optional)", codeCreate: "Create code", s_no_channel: "Link your channel first (Settings → Channel).", s_hidden_product: "This product is hidden. Show it first, then post it.", s_post_failed: "The post couldn't be sent. Check the bot is still an admin of your channel.",
@@ -61,6 +62,7 @@ Object.assign(TXT.am, {
   do_accepted: "ትዕዛዙን ተቀበል", do_packed: "ተጠቅልሏል በል", do_shipped: "ተልኳል በል", call: "ደውል", got: "ገንዘቡ ደርሶኛል", notGot: "አልደረሰኝም", cancel: "ትዕዛዝ ሰርዝ",
   addProduct: "ምርት ጨምር", save: "አስቀምጥ", saved: "ተቀምጧል", price: "ዋጋ (ብር)", pname: "ስም", descr: "መግለጫ", category: "ምድብ", stockLabel: "ክምችት",
   zones: "የመላኪያ ዞኖች", accounts: "የክፍያ አካውንቶች", add: "ጨምር", del: "ሰርዝ", copy: "ሊንክ ቅዳ", copied: "ሊንክ ተቀድቷል", codTitle: "ሲደርስ በጥሬ ገንዘብ",
+  exportOrders: "ትዕዛዞችን አውጣ (CSV)", exportSent: "ከቦቱ ጋር ባለው ቻትዎ ተልኳል።", lowStockAt: "ክምችት ሲቀር ማሳወቂያ (የቀሩ ብዛት)",
   oldPrice: "የቀድሞ ዋጋ (ቅናሽ)", oldPriceHint: "አማራጭ፦ ተሰርዞ ይታያል", freeOver: "ከዚህ ጀምሮ መላኪያ ነፃ (ብር)", freeOverHint: "ባዶ = ሁልጊዜ የዞኑ ክፍያ",
   codesTitle: "የቅናሽ ኮዶች", codesHint: "ገዢዎች ሲያዝዙ ኮድ ያስገባሉ። ቅናሹ ከዕቃዎቹ እንጂ ከመላኪያ አይቀነስም።", codeUses: "{n} ጊዜ ተጠቅሟል", codeMin: "ቢያንስ {a}", codeUntil: "እስከ {d}", codePause: "አቁም", codeResume: "ቀጥል",
   codeName: "ኮድ፣ ለምሳሌ EID10", codeValue: "ቅናሽ", codeKind: "በመቶ ወይም በብር", codeMinLabel: "ዝቅተኛ ትዕዛዝ (አማራጭ)", codeUsesLabel: "የአጠቃቀም ገደብ (አማራጭ)", codeDaysLabel: "ለስንት ቀን (አማራጭ)", codeCreate: "ኮድ ፍጠር",
@@ -112,7 +114,7 @@ function applySettings(d) {
   T.settings = d;
   Object.assign(T.sf, { name: d.shop.name, description: d.shop.description, city: d.shop.city, phone: d.shop.phone,
     address: d.shop.address, hours: d.shop.hours, policy: d.shop.policy,
-    free: d.shop.free_delivery_over == null ? "" : String(d.shop.free_delivery_over) });
+    free: d.shop.free_delivery_over == null ? "" : String(d.shop.free_delivery_over), low: String(d.shop.low_stock_at) });
   for (const k of LINK_KINDS) T.sf["l_" + k] = d.shop.links[k] || "";
 }
 const LINK_KINDS = ["telegram", "instagram", "tiktok", "facebook"];
@@ -169,7 +171,8 @@ function overviewHtml() {
     <div style="display:grid;gap:10px">${alerts.join("")}</div>
     <div class="sum"><div><span>${t("plan")}</span><span>${planLine}</span></div><div><span>${t("sProducts")}</span><span>${prods}</span></div><div><span>${t("delivered")}</span><span>${d.stats.delivered}</span></div></div>
     <p class="muted small">${t("planHint")}</p>
-    <button class="btn alt" data-act="sCopy">${t("copy")}</button>`;
+    <button class="btn alt" data-act="sCopy">${t("copy")}</button>
+    <button class="btn alt" data-act="sExport" style="margin-top:8px">📄 ${t("exportOrders")}</button>`;
 }
 
 function ordersHtml() {
@@ -249,6 +252,7 @@ function settingsHtml() {
     <div class="field" style="display:grid;grid-template-columns:1fr 110px;gap:8px"><input type="text" placeholder="${t("zoneName")}" aria-label="${t("zoneName")}" data-sf="zname" data-scope="sf" value="${esc(f.zname)}" maxlength="60">
       <input type="text" inputmode="decimal" placeholder="${t("zoneFee")}" aria-label="${t("zoneFee")}" data-sf="zfee" data-scope="sf" value="${esc(f.zfee)}"></div>
     <button class="btn alt" data-act="sZoneAdd">${t("add")}</button>
+    <div class="field" style="margin-top:12px"><label for="sf-low">${t("lowStockAt")}</label><div style="display:grid;grid-template-columns:1fr auto;gap:8px"><input id="sf-low" type="text" inputmode="numeric" data-sf="low" data-scope="sf" value="${esc(f.low)}"><button class="btn alt" data-act="sLowSave">${t("save")}</button></div></div>
     <div class="field" style="margin-top:12px"><label for="sf-free">${t("freeOver")}</label><div style="display:grid;grid-template-columns:1fr auto;gap:8px"><input id="sf-free" type="text" inputmode="decimal" data-sf="free" data-scope="sf" value="${esc(f.free)}" placeholder="${t("freeOverHint")}"><button class="btn alt" data-act="sFreeSave">${t("save")}</button></div></div>
     <h2>${t("accounts")}</h2><p class="muted small">${t("accountsHint")}</p>
     ${d.accounts.map(a => `<div class="line"><div class="grow"><div>${esc(a.label)}</div><div class="muted small">${esc(a.number)}, ${esc(a.holder)}</div></div><button class="ghost small" data-act="sAcctDel" data-id="${a.id}">${t("del")}</button></div>`).join("")}
@@ -476,6 +480,8 @@ Object.assign(A, {
     try { await api(`/api/seller/products/${T.edit.id}/post`, { method: "POST", body: {} }); buzz(); toast(t("posted")); } catch (e) { fail2(e); }
   },
   sUnlink: async () => { if (!(await ask(t("channelUnlinkAsk")))) return; try { applySettings(await api("/api/seller/channel", { method: "DELETE" })); draw(); } catch (e) { fail2(e); } },
+  sExport: async () => { try { await api("/api/seller/export", { method: "POST", body: {} }); toast(t("exportSent")); } catch (e) { fail2(e); } },
+  sLowSave: async () => { try { applySettings(await api("/api/seller/shop", { method: "PATCH", body: { low_stock_at: (T.sf.low || "").trim() } })); toast(t("saved")); draw(); } catch (e) { fail2(e); } },
   sCodeAdd: async () => {
     const f = T.sf, body = { code: f.ccode || "", kind: f.ckind === "fixed" ? "fixed" : "percent", value: num(f.cvalue || ""), min_subtotal: num(f.cmin || "") || 0, max_uses: (f.cuses || "").trim() || null, days: (f.cdays || "").trim() || null };
     try { applySettings(await api("/api/seller/codes", { method: "POST", body })); Object.assign(T.sf, { ccode: "", cvalue: "", cmin: "", cuses: "", cdays: "" }); toast(t("saved")); draw(); } catch (e) { fail2(e); }

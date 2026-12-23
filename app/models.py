@@ -69,6 +69,7 @@ class Shop(Base):
     policy: Mapped[str] = mapped_column(Text, default="")  # delivery and returns note
     links: Mapped[dict] = mapped_column(JSONB, default=dict)  # {"telegram": "handle", ...}, see services.shop_profile
     free_delivery_over: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), default=None)  # after discount
+    low_stock_at: Mapped[int] = mapped_column(default=2)  # members are told when a variant's stock falls to this
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 
@@ -210,6 +211,8 @@ class Product(Base):
     attributes: Mapped[dict] = mapped_column(JSONB, default=dict)  # descriptive details, e.g. {"RAM": "8 GB"}
     status: Mapped[str] = mapped_column(String(10), default="active")  # active|hidden
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    views: Mapped[int] = mapped_column(default=0)  # times buyers opened it (chat card or app page)
+    views_at_summary: Mapped[int] = mapped_column(default=0)  # `views` when the last weekly summary was made
     # loaded together with the product (one extra query per batch), in display order; the first one is the cover
     photos: Mapped[list["ProductPhoto"]] = relationship(
         lazy="selectin",
@@ -271,6 +274,7 @@ class ProductVariant(Base):
     sku: Mapped[str] = mapped_column(String(40), default="")  # the seller's own item code, optional
     position: Mapped[int] = mapped_column(default=0)
     active: Mapped[bool] = mapped_column(default=True)
+    low_alerted: Mapped[bool] = mapped_column(default=False)  # members were told it's low; reset when restocked
     product: Mapped["Product"] = relationship(back_populates="variants", lazy="joined")
 
     @property

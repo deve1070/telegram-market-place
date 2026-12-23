@@ -17,7 +17,7 @@ from app.core.utils import SLUG_RE, esc, etb, norm_phone
 from app.i18n import t
 from app.models import Product, ProductPhoto, Shop, User
 from app.bot.handlers.plans import plan_status_line
-from app.services import catalog, channels, discounts, members, orders, photos, plans, variants, verification
+from app.services import catalog, channels, discounts, insights, members, orders, photos, plans, variants, verification
 
 router = Router()
 
@@ -66,6 +66,7 @@ async def sell_entry(message: Message, state: FSMContext, session: AsyncSession,
     b.button(text=t("shop_orders", lang), callback_data="s:orders")
     b.button(text=t("btn_review", lang), callback_data="s:review")
     b.button(text=t("btn_post_channel", lang), callback_data="s:channel")
+    b.button(text=t("btn_export", lang), callback_data="s:export")
     if m.is_owner:  # money, plan, staff and settings are the owner's
         b.button(text=t("btn_payments", lang), callback_data="s:pay")
         b.button(text=t("btn_zones", lang), callback_data="s:zones")
@@ -142,6 +143,16 @@ async def _my_active_shop(session: AsyncSession, user: User):
     """The active shop the user works for, as owner or staff."""
     m = await members.active_membership(session, user.id)
     return m.shop if m else None
+
+
+# ---------------- order export (owner and staff) ----------------
+@router.callback_query(F.data == "s:export")
+async def cb_export(cb: CallbackQuery, session: AsyncSession, user: User, lang: str, bot: Bot):
+    m = await members.active_membership(session, user.id)
+    if not m:
+        return await cb.answer(t("not_active", lang), show_alert=True)
+    await cb.answer()
+    await insights.send_export(bot, session, m.shop, user.telegram_id, lang)
 
 
 # ---------------- discount codes (owner only) ----------------
