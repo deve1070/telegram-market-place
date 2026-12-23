@@ -206,7 +206,7 @@ class CodeForm(StatesGroup):
 def _code_label(c, lang: str) -> str:
     off = f"{c.value:g}%" if c.kind == "percent" else etb(c.value)
     uses = f"{c.used}/{c.max_uses}" if c.max_uses else str(c.used)
-    return f"{'✅' if c.active else '⏸'} {c.code} −{off} · {uses}"
+    return f"{'✅' if c.active else '⏸'} {c.code} −{off} · {uses}" + (f" · 👤 {c.partner}" if c.partner else "")
 
 
 async def _codes_view(session: AsyncSession, shop: Shop, lang: str):
@@ -216,7 +216,13 @@ async def _codes_view(session: AsyncSession, shop: Shop, lang: str):
         b.button(text=_code_label(c, lang), callback_data=f"dctog:{c.id}")
     b.button(text=t("btn_code_new", lang), callback_data="dcnew")
     b.adjust(1)
-    return t("codes_title", lang) if codes else t("codes_none", lang), b.as_markup()
+    text = t("codes_title", lang) if codes else t("codes_none", lang)
+    for c in codes[:20]:
+        if c.partner:  # a creator's code: what they brought in and what the shop owes them
+            st = await discounts.partner_stats(session, c)
+            text += "\n" + t("code_partner_line", lang, name=esc(c.partner), code=c.code, orders=st.orders,
+                              sales=etb(st.sales), owed=etb(st.owed))
+    return text, b.as_markup()
 
 
 @router.callback_query(F.data == "s:codes")

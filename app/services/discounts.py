@@ -5,13 +5,15 @@ is placed, with the code's row locked so its last allowed use can't be taken twi
 back. Free delivery applies when the items, after the discount, reach the shop's threshold."""
 
 import re
+import secrets
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import DiscountCode, Shop
+from app.models import DiscountCode, Order, Shop
 from app.services.entitlements import effective_plan, require
 
 CODE_RE = re.compile(r"^[A-Z0-9_-]{3,20}$")
@@ -19,7 +21,7 @@ CENT = Decimal("0.01")
 
 
 class Invalid(ValueError):
-    """A seller's code settings are wrong. code: code | kind | value | min | uses | days | taken"""
+    """A seller's code settings are wrong. code: code | kind | value | min | uses | days | taken | partner | commission"""
 
     def __init__(self, code: str):
         super().__init__(code)
@@ -43,7 +45,10 @@ def normalize(code: str) -> str:
 
 
 async def create(session: AsyncSession, shop: Shop, code: str, kind: str, value: Decimal,
-                 min_subtotal: Decimal = Decimal(0), max_uses: int | None = None, days: int | None = None) -> DiscountCode:
+                 min_subtotal: Decimal = Decimal(0), max_uses: int | None = None, days: int | None = None,
+                 partner: str = "", commission_percent: Decimal | None = None) -> DiscountCode:
+    """A seller's code. With `partner` (a creator's name) it is that creator's code: the dashboard and the creator's
+    page /k/<token> count its delivered orders, sales and the commission earned at `commission_percent`."""
     await require(session, shop, "promotions")  # NotInPlan on plans without discount codes
     code = normalize(code)
     if not CODE_RE.match(code):
@@ -58,11 +63,18 @@ async def create(session: AsyncSession, shop: Shop, code: str, kind: str, value:
         raise Invalid("uses")
     if days is not None and not 1 <= days <= 365:
         raise Invalid("days")
+    partner = (partner or "").strip()
+    if len(partner) > 60:
+        raise Invalid("partner")
+    if commission_percent is not None and (not partner or not 0 < commission_percent <= 50):
+        raise Invalid("commission")
     if await session.scalar(select(DiscountCode.id).where(DiscountCode.shop_id == shop.id, DiscountCode.code == code)):
         raise Invalid("taken")
     dc = DiscountCode(shop_id=shop.id, code=code, kind=kind, value=value.quantize(CENT),
                       min_subtotal=min_subtotal.quantize(CENT), max_uses=max_uses,
-                      expires_at=utcnow() + timedelta(days=days) if days else None)
+                      expires_at=utcnow() + timedelta(days=days) if days else None,
+                      partner=partner, commission_percent=commission_percent.quantize(CENT) if commission_percent else None,
+                      partner_token=secrets.token_urlsafe(18) if partner else None)
     session.add(dc)
     await session.flush()
     return dc
@@ -98,6 +110,42 @@ async def quote(session: AsyncSession, shop_id: int, code: str, subtotal: Decima
     if subtotal < dc.min_subtotal:
         raise BadCode("min", dc.min_subtotal)
     return dc, amount(dc, subtotal)
+
+
+@dataclass
+class PartnerStats:
+    orders: int  # delivered orders that used the code
+    pending: int  # orders with the code still on their way
+    sales: Decimal  # what those delivered orders paid for the items (after the discount, without delivery)
+    earned: Decimal  # commission on `sales`
+    paid: Decimal
+    owed: Decimal
+
+
+async def partner_stats(session: AsyncSession, dc: DiscountCode) -> PartnerStats:
+    where = (Order.shop_id == dc.shop_id, Order.discount_code == dc.code)
+    orders, sales = (await session.execute(
+        select(func.count(), func.coalesce(func.sum(Order.subtotal - Order.discount), 0))
+        .where(*where, Order.status == "delivered")
+    )).one()
+    pending = await session.scalar(select(func.count()).select_from(Order).where(
+        *where, Order.status.in_(["placed", "accepted", "packed", "shipped"]))) or 0
+    sales = Decimal(sales).quantize(CENT)
+    earned = (sales * (dc.commission_percent or 0) / 100).quantize(CENT, rounding=ROUND_HALF_UP)
+    return PartnerStats(orders, pending, sales, earned, dc.commission_paid, max(earned - dc.commission_paid, Decimal(0)))
+
+
+async def record_payment(session: AsyncSession, dc: DiscountCode) -> PartnerStats:
+    """The shop paid the creator everything earned so far."""
+    st = await partner_stats(session, dc)
+    dc.commission_paid = st.earned
+    return await partner_stats(session, dc)
+
+
+async def by_partner_token(session: AsyncSession, token: str) -> DiscountCode | None:
+    if not token or len(token) > 32:
+        return None
+    return await session.scalar(select(DiscountCode).where(DiscountCode.partner_token == token))
 
 
 async def release(session: AsyncSession, shop_id: int, code: str) -> None:

@@ -87,6 +87,15 @@ Object.assign(TXT.en, {
   "friendHint": "Buyers whose order arrived can invite friends with their own link. The friend gets this off their first order; the buyer gets the same off the next one once the friend's order arrives. Empty = off.",
   "friendValue": "Reward, e.g. 10",
   "s_friend_reward": "Enter a reward: 1 to 50%, or an amount above 0.",
+  "codePartner": "Creator's name (optional)",
+  "codeCommission": "Creator's commission % (optional)",
+  "partnerStats": "{o} orders delivered · {s} sales · earned {e} · owed {w}",
+  "partnerPaid": "I paid them",
+  "partnerPaidAsk": "Record that you paid the creator {a}?",
+  "partnerPage": "Copy creator's page",
+  "partnerCopied": "Link copied. Send it to the creator: it shows them the same numbers.",
+  "s_code_partner": "The creator's name can be at most 60 characters.",
+  "s_code_commission": "Commission needs a creator's name and must be above 0, at most 50%.",
 });
 Object.assign(TXT.am, {
   sOverview: "አጠቃላይ", sOrders: "ትዕዛዞች", sProducts: "ምርቶች", sSettings: "ቅንብር", newOrders: "አዲስ ትዕዛዞች", toConfirm: "የሚረጋገጡ ክፍያዎች", ordersToday: "የዛሬ ትዕዛዞች", sales30: "የ30 ቀን ሽያጭ",
@@ -144,6 +153,15 @@ Object.assign(TXT.am, {
   "friendHint": "ትዕዛዛቸው የደረሰ ገዢዎች በራሳቸው ሊንክ ጓደኞችን መጋበዝ ይችላሉ። ጓደኛው በመጀመሪያ ትዕዛዙ ይህን ቅናሽ ያገኛል፤ የጓደኛው ትዕዛዝ ሲደርስ ገዢውም በሚቀጥለው ትዕዛዝ ተመሳሳይ ቅናሽ ያገኛል። ባዶ = ጠፍቷል።",
   "friendValue": "ሽልማት፣ ለምሳሌ 10",
   "s_friend_reward": "ሽልማት ያስገቡ፦ ከ1 እስከ 50%፣ ወይም ከ0 በላይ መጠን።",
+  "codePartner": "የፈጣሪው ስም (አማራጭ)",
+  "codeCommission": "የፈጣሪው ኮሚሽን % (አማራጭ)",
+  "partnerStats": "{o} ትዕዛዞች ደርሰዋል · {s} ሽያጭ · የተገኘ {e} · የሚከፈል {w}",
+  "partnerPaid": "ከፍያለሁ",
+  "partnerPaidAsk": "ለፈጣሪው {a} እንደከፈሉ ይመዝግቡ?",
+  "partnerPage": "የፈጣሪውን ገጽ ቅዳ",
+  "partnerCopied": "ሊንኩ ተቀድቷል። ለፈጣሪው ይላኩ፦ ተመሳሳይ ቁጥሮችን ያሳያቸዋል።",
+  "s_code_partner": "የፈጣሪው ስም ቢበዛ 60 ፊደላት ሊሆን ይችላል።",
+  "s_code_commission": "ኮሚሽን የፈጣሪ ስም ይፈልጋል፣ ከ0 በላይ እና ቢበዛ 50% መሆን አለበት።",
 });
 // Afaan Oromoo and Tigrinya: drafts that need review by a native speaker (see app/i18n.py)
 Object.assign(TXT.om, {
@@ -385,6 +403,15 @@ Object.assign(TXT.om, {
   "friendHint": "Bittoonni ajajni isaanii ga'e geessituu mataa isaaniitiin michoota affeeruu danda'u. Michuun ajaja isaa jalqabaa irratti hir'isa kana argata; ajajni michuu yeroo ga'u bitaanis ajaja itti aanu irratti hir'isa walfakkaataa argata. Duwwaa = cufaa.",
   "friendValue": "Badhaasa, fkn. 10",
   "s_friend_reward": "Badhaasa galchi: 1 hanga 50%, ykn maallaqa 0 ol.",
+  "codePartner": "Maqaa uumaa (dirqama miti)",
+  "codeCommission": "Komishinii uumaa % (dirqama miti)",
+  "partnerStats": "ajajoota {o} ga'an · gurgurtaa {s} · argame {e} · kan kaffalamu {w}",
+  "partnerPaid": "Kaffaleera",
+  "partnerPaidAsk": "Uumaaf {a} akka kaffalte galmeessitaa?",
+  "partnerPage": "Fuula uumaa garagalchi",
+  "partnerCopied": "Geessituun garagalfameera. Uumaaf ergi: lakkoofsota walfakkaatan isaanitti agarsiisa.",
+  "s_code_partner": "Maqaan uumaa yoo baay'ate qubee 60 ta'uu danda'a.",
+  "s_code_commission": "Komishiniin maqaa uumaa barbaada, 0 ol fi yoo baay'ate 50% ta'uu qaba.",
 });
 Object.assign(TXT.ti, {
   "sOverview": "ሓፈሻዊ",
@@ -625,6 +652,15 @@ Object.assign(TXT.ti, {
   "friendHint": "ትእዛዞም ዝበጽሖም ዓደግቲ ብናቶም ሊንክ ኣዕሩኽ ክዕድሙ ይኽእሉ። ዓርኪ ኣብ ቀዳማይ ትእዛዙ እዚ ቅናሽ ይረክብ፤ ትእዛዝ ዓርኪ ምስ በጽሐ ዓዳጊ'ውን ኣብ ዝቕጽል ትእዛዝ ተመሳሳሊ ቅናሽ ይረክብ። ባዶ = ዕጹው።",
   "friendValue": "ሽልማት፣ ንኣብነት 10",
   "s_friend_reward": "ሽልማት ኣእትዉ፦ ካብ 1 ክሳብ 50%፣ ወይ ካብ 0 ንላዕሊ መጠን።",
+  "codePartner": "ሽም ፈጣሪ (ግዴታ ኣይኮነን)",
+  "codeCommission": "ኮሚሽን ፈጣሪ % (ግዴታ ኣይኮነን)",
+  "partnerStats": "{o} ትእዛዛት በጺሖም · {s} መሸጣ · ዝተረኽበ {e} · ዝኽፈል {w}",
+  "partnerPaid": "ከፊለዮም",
+  "partnerPaidAsk": "ንፈጣሪ {a} ከም ዝኸፈልኩም ክትምዝግቡ?",
+  "partnerPage": "ገጽ ፈጣሪ ቅዳሕ",
+  "partnerCopied": "ሊንክ ተቐዲሑ። ንፈጣሪ ስደዱዎ፦ ተመሳሳሊ ቁጽርታት የርእዮም።",
+  "s_code_partner": "ሽም ፈጣሪ እንተበዝሐ 60 ፊደላት ክኸውን ይኽእል።",
+  "s_code_commission": "ኮሚሽን ሽም ፈጣሪ የድልዮ፣ ካብ 0 ንላዕሊ ከምኡ'ውን እንተበዝሐ 50% ክኸውን ኣለዎ።",
 });
 Object.assign(TXT.am, {
   "toPack": "የሚጠቀለሉ",
@@ -887,6 +923,17 @@ function productsHtml() {
   return `<input id="spq" class="search" type="search" placeholder="${t("search")}" value="${esc(T.pq)}" aria-label="${t("search")}">${q}<div id="splist">${productList()}</div>`;
 }
 
+/* one discount code; a creator's code also shows its orders, sales and commission, and the creator's page */
+function codeLine(c) {
+  const head = `<div>${c.active ? "✅" : "⏸"} <b>${esc(c.code)}</b> −${c.kind === "percent" ? c.value + "%" : moneyText(c.value)}${c.partner ? ` · 👤 ${esc(c.partner)}` : ""}</div>
+    <div class="muted small">${t("codeUses", { n: c.used })}${c.max_uses ? " / " + c.max_uses : ""}${c.min_subtotal ? ", " + t("codeMin", { a: moneyText(c.min_subtotal) }) : ""}${c.expires_at ? ", " + t("codeUntil", { d: new Date(c.expires_at).toLocaleDateString() }) : ""}</div>`;
+  const s = c.stats;
+  const partner = s ? `<div class="small" style="margin-top:4px">${t("partnerStats", { o: s.orders, s: moneyText(s.sales), e: moneyText(s.earned), w: moneyText(s.owed) })}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${s.owed > 0 ? `<button class="ghost small" data-act="sCodePaid" data-id="${c.id}" data-owed="${esc(moneyText(s.owed))}">${t("partnerPaid")}</button>` : ""}
+    ${c.partner_url ? `<button class="ghost small" data-act="sCodePage" data-url="${esc(c.partner_url)}">${t("partnerPage")}</button>` : ""}</div>` : "";
+  return `<div class="line"><div class="grow">${head}${partner}</div><button class="ghost small" data-act="sCodeToggle" data-id="${c.id}">${c.active ? t("codePause") : t("codeResume")}</button></div>`;
+}
+
 function settingsHtml() {
   const d = T.settings, f = T.sf;
   if (!d) return spin();
@@ -908,14 +955,16 @@ function settingsHtml() {
     <h2>${t("codTitle")}</h2>
     <button class="opt" data-act="sCod" style="width:100%;background:none;text-align:left" aria-pressed="${d.shop.accept_cod}"><input type="checkbox" tabindex="-1" ${d.shop.accept_cod ? "checked" : ""} style="pointer-events:none">${d.shop.accept_cod ? t("codOn") : t("codOff")}</button>
     <h2>${t("codesTitle")}</h2><p class="muted small">${t("codesHint")}</p>
-    ${d.discount_codes.map(c => `<div class="line"><div class="grow"><div>${c.active ? "✅" : "⏸"} <b>${esc(c.code)}</b> −${c.kind === "percent" ? c.value + "%" : moneyText(c.value)}</div><div class="muted small">${t("codeUses", { n: c.used })}${c.max_uses ? " / " + c.max_uses : ""}${c.min_subtotal ? ", " + t("codeMin", { a: moneyText(c.min_subtotal) }) : ""}${c.expires_at ? ", " + t("codeUntil", { d: new Date(c.expires_at).toLocaleDateString() }) : ""}</div></div><button class="ghost small" data-act="sCodeToggle" data-id="${c.id}">${c.active ? t("codePause") : t("codeResume")}</button></div>`).join("")}
+    ${d.discount_codes.map(codeLine).join("")}
     <div class="field" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
       <input type="text" aria-label="${t("codeName")}" placeholder="${t("codeName")}" data-sf="ccode" data-scope="sf" value="${esc(f.ccode || "")}" maxlength="20" autocapitalize="characters">
       <div style="display:grid;grid-template-columns:1fr auto;gap:6px"><input type="text" inputmode="decimal" aria-label="${t("codeValue")}" placeholder="${t("codeValue")}" data-sf="cvalue" data-scope="sf" value="${esc(f.cvalue || "")}">
         <select aria-label="${t("codeKind")}" data-sf="ckind" data-scope="sf"><option value="percent" ${f.ckind !== "fixed" ? "selected" : ""}>%</option><option value="fixed" ${f.ckind === "fixed" ? "selected" : ""}>ETB</option></select></div>
       <input type="text" inputmode="decimal" aria-label="${t("codeMinLabel")}" placeholder="${t("codeMinLabel")}" data-sf="cmin" data-scope="sf" value="${esc(f.cmin || "")}">
       <input type="text" inputmode="numeric" aria-label="${t("codeUsesLabel")}" placeholder="${t("codeUsesLabel")}" data-sf="cuses" data-scope="sf" value="${esc(f.cuses || "")}">
-      <input type="text" inputmode="numeric" aria-label="${t("codeDaysLabel")}" placeholder="${t("codeDaysLabel")}" data-sf="cdays" data-scope="sf" value="${esc(f.cdays || "")}"></div>
+      <input type="text" inputmode="numeric" aria-label="${t("codeDaysLabel")}" placeholder="${t("codeDaysLabel")}" data-sf="cdays" data-scope="sf" value="${esc(f.cdays || "")}">
+      <input type="text" aria-label="${t("codePartner")}" placeholder="${t("codePartner")}" data-sf="cpartner" data-scope="sf" value="${esc(f.cpartner || "")}" maxlength="60">
+      <input type="text" inputmode="decimal" aria-label="${t("codeCommission")}" placeholder="${t("codeCommission")}" data-sf="ccomm" data-scope="sf" value="${esc(f.ccomm || "")}"></div>
     <button class="btn alt" data-act="sCodeAdd">${t("codeCreate")}</button>
     <h2>🎁 ${t("friendTitle")}</h2><p class="muted small">${t("friendHint")}</p>
     <div class="field" style="display:grid;grid-template-columns:1fr auto auto;gap:8px">
@@ -1198,9 +1247,15 @@ Object.assign(A, {
   sExport: async () => { try { await api("/api/seller/export", { method: "POST", body: {} }); toast(t("exportSent")); } catch (e) { fail2(e); } },
   sLowSave: async () => { try { applySettings(await api("/api/seller/shop", { method: "PATCH", body: { low_stock_at: (T.sf.low || "").trim() } })); toast(t("saved")); draw(); } catch (e) { fail2(e); } },
   sCodeAdd: async () => {
-    const f = T.sf, body = { code: f.ccode || "", kind: f.ckind === "fixed" ? "fixed" : "percent", value: num(f.cvalue || ""), min_subtotal: num(f.cmin || "") || 0, max_uses: (f.cuses || "").trim() || null, days: (f.cdays || "").trim() || null };
-    try { applySettings(await api("/api/seller/codes", { method: "POST", body })); Object.assign(T.sf, { ccode: "", cvalue: "", cmin: "", cuses: "", cdays: "" }); toast(t("saved")); draw(); } catch (e) { fail2(e); }
+    const f = T.sf, body = { code: f.ccode || "", kind: f.ckind === "fixed" ? "fixed" : "percent", value: num(f.cvalue || ""), min_subtotal: num(f.cmin || "") || 0, max_uses: (f.cuses || "").trim() || null, days: (f.cdays || "").trim() || null,
+      partner: (f.cpartner || "").trim(), commission: (f.ccomm || "").trim() ? num(f.ccomm) : null };
+    try { applySettings(await api("/api/seller/codes", { method: "POST", body })); Object.assign(T.sf, { ccode: "", cvalue: "", cmin: "", cuses: "", cdays: "", cpartner: "", ccomm: "" }); toast(t("saved")); draw(); } catch (e) { fail2(e); }
   },
+  sCodePaid: async el => {
+    if (!(await ask(t("partnerPaidAsk", { a: el.dataset.owed })))) return;
+    try { applySettings(await api(`/api/seller/codes/${el.dataset.id}/paid`, { method: "POST", body: {} })); toast(t("saved")); draw(); } catch (e) { fail2(e); }
+  },
+  sCodePage: async el => { try { await navigator.clipboard.writeText(el.dataset.url); toast(t("partnerCopied")); } catch (e) { toast(el.dataset.url); } },
   sCodeToggle: async el => { try { applySettings(await api(`/api/seller/codes/${el.dataset.id}/toggle`, { method: "POST", body: {} })); draw(); } catch (e) { fail2(e); } },
   sFriendSave: async () => {
     const v = (T.sf.frValue || "").trim(), body = { friend_reward: v ? { kind: T.sf.frKind || "percent", value: num(v) } : null };

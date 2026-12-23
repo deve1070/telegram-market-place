@@ -408,5 +408,17 @@
  "friend_rewarded": "🎁 ናብ <b>{shop}</b> ዝዓደምኩምዎ ዓርኪ ትእዛዙ በጺሕዎ። የቐንየልና! ኮድኩም <code>{code}</code> ኣብ ዝቕጽል ትእዛዝኩም {reward} ቅናሽ ይህበኩም (ን{days} መዓልቲ ይሰርሕ)።",
  "friend_offer": "🎁 ብ<b>{shop}</b> ሕጉስ ዲኹም? ዓርኪ ዕደሙ፦ ኣብ ቀዳማይ ትእዛዞም {reward} ቅናሽ ይረኽቡ፣ ናቶም ምስ በጽሐ ንስኹም'ውን ኣብ ዝቕጽል ትእዛዝኩም {reward} ቅናሽ ትረኽቡ።",
  "friend_share_text": "ኣነ ብቴሌግራም ካብ {shop} እእዝዝ። ኣብ ቀዳማይ ትእዛዝኩም {reward} ቅናሽ ንምርካብ ነዚ ሊንክ ክፈቱ፦",
- "btn_friend_share": "📤 ሊንክ ዕድመይ ኣካፍል"
+ "btn_friend_share": "📤 ሊንክ ዕድመይ ኣካፍል",
+ "code_partner_line": "👤 {name} · {code}፦ {orders} ትእዛዛት በጺሖም፣ {sales} መሸጣ፣ ዝኽፈል {owed}",
+ "partner_gone": "እዚ ገጽ ካብ ሕጂ ኣይርከብን።",
+ "partner_for": "ኮድ ቅናሽ ን{name}",
+ "partner_code_off": "ዓደግቲ {off} ቅናሽ ይረኽቡ",
+ "partner_orders": "ዝበጽሑ ትእዛዛት",
+ "partner_pending": "ኣብ መገዲ ዘለዉ ትእዛዛት",
+ "partner_sales": "መሸጣ (ኣቑሑ፣ ድሕሪ ቅናሽ)",
+ "partner_rate": "ኮሚሽን",
+ "partner_earned": "ዝተረኽበ ኮሚሽን",
+ "partner_paid": "ክሳብ ሕጂ ዝተኸፍለ",
+ "partner_owed": "ገና ዝኽፈል",
+ "partner_note": "ካብ ነዚ ኮድ ዝተጠቕሙ ዝበጽሑ ትእዛዛት ዝተቖጽረ። ድኳን'ውን ተመሳሳሊ ቁጽርታት ይርኢ።"
 }

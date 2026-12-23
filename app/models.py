@@ -187,6 +187,12 @@ class DiscountCode(Base):
     active: Mapped[bool] = mapped_column(default=True)
     # a personal code (invite a friend): only this buyer can use it, and the seller's code list leaves it out
     user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), default=None)
+    # a creator's code: who promotes it, their commission on delivered sales, what the shop has paid them so far, and
+    # the token of their read-only page /k/<token>
+    partner: Mapped[str] = mapped_column(String(60), default="")
+    commission_percent: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), default=None)
+    commission_paid: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0)
+    partner_token: Mapped[str | None] = mapped_column(String(32), unique=True, default=None)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
     )

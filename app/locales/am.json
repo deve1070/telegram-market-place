@@ -407,5 +407,17 @@
  "friend_rewarded": "🎁 ወደ <b>{shop}</b> የጋበዙት ጓደኛዎ ትዕዛዙ ደርሶታል። እናመሰግናለን! ኮድዎ <code>{code}</code> በሚቀጥለው ትዕዛዝዎ {reward} ቅናሽ ይሰጥዎታል (ለ{days} ቀናት ይሠራል)።",
  "friend_offer": "🎁 በ<b>{shop}</b> ደስተኛ ነዎት? ጓደኛ ይጋብዙ፦ በመጀመሪያ ትዕዛዛቸው {reward} ቅናሽ ያገኛሉ፣ የእነሱ ሲደርስ እርስዎም በሚቀጥለው ትዕዛዝዎ {reward} ቅናሽ ያገኛሉ።",
  "friend_share_text": "ከ{shop} በቴሌግራም አዝዛለሁ። በመጀመሪያ ትዕዛዝዎ {reward} ቅናሽ ለማግኘት ይህን ሊንክ ይክፈቱ፦",
- "btn_friend_share": "📤 የግብዣ ሊንኬን አጋራ"
+ "btn_friend_share": "📤 የግብዣ ሊንኬን አጋራ",
+ "code_partner_line": "👤 {name} · {code}፦ {orders} ትዕዛዞች ደርሰዋል፣ {sales} ሽያጭ፣ የሚከፈል {owed}",
+ "partner_gone": "ይህ ገጽ ከአሁን በኋላ አይገኝም።",
+ "partner_for": "ለ{name} የቅናሽ ኮድ",
+ "partner_code_off": "ገዢዎች {off} ቅናሽ ያገኛሉ",
+ "partner_orders": "የደረሱ ትዕዛዞች",
+ "partner_pending": "በመንገድ ላይ ያሉ ትዕዛዞች",
+ "partner_sales": "ሽያጭ (ዕቃዎች፣ ከቅናሽ በኋላ)",
+ "partner_rate": "ኮሚሽን",
+ "partner_earned": "የተገኘ ኮሚሽን",
+ "partner_paid": "እስካሁን የተከፈለ",
+ "partner_owed": "ገና የሚከፈል",
+ "partner_note": "ይህን ኮድ ከተጠቀሙ የደረሱ ትዕዛዞች የተቆጠረ። ሱቁ ተመሳሳይ ቁጥሮችን ያያል።"
 }

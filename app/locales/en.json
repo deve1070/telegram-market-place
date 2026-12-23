@@ -407,5 +407,17 @@
   "friend_rewarded": "🎁 A friend you invited to <b>{shop}</b> got their order. Thank you! Your code <code>{code}</code> gives you {reward} off your next order there (valid {days} days).",
   "friend_offer": "🎁 Happy with <b>{shop}</b>? Invite a friend: they get {reward} off their first order, and you get {reward} off your next one when theirs arrives.",
   "friend_share_text": "I order from {shop} on Telegram. Open this link to get {reward} off your first order:",
-  "btn_friend_share": "📤 Share my invite link"
+  "btn_friend_share": "📤 Share my invite link",
+  "code_partner_line": "👤 {name} · {code}: {orders} orders delivered, {sales} sales, owed {owed}",
+  "partner_gone": "This page is no longer available.",
+  "partner_for": "Discount code for {name}",
+  "partner_code_off": "Buyers get {off} off",
+  "partner_orders": "Orders delivered",
+  "partner_pending": "Orders on their way",
+  "partner_sales": "Sales (items, after discount)",
+  "partner_rate": "Commission",
+  "partner_earned": "Commission earned",
+  "partner_paid": "Paid so far",
+  "partner_owed": "Still owed",
+  "partner_note": "Counted from delivered orders that used this code. The shop sees the same numbers."
 }

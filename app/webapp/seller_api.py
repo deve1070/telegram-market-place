@@ -657,7 +657,7 @@ async def _settings_json(
         },
         "role": request.get("role", "owner"),
         "channel": await _channel_json(session, shop),
-        "discount_codes": [_code_json(c) for c in await discounts.list_codes(session, shop.id)],
+        "discount_codes": [await _code_json(session, c) for c in await discounts.list_codes(session, shop.id)],
         "bot_username": username,
         "staff": [
             {"id": u.id, "name": u.name or str(u.telegram_id), "role": role}
@@ -899,12 +899,20 @@ async def broadcast_send(request, session, user, shop):
 
 
 # ---------------- discount codes (owner) ----------------
-def _code_json(c) -> dict:
-    return {
+async def _code_json(session: AsyncSession, c) -> dict:
+    out = {
         "id": c.id, "code": c.code, "kind": c.kind, "value": float(c.value), "min_subtotal": float(c.min_subtotal),
         "max_uses": c.max_uses, "used": c.used, "active": c.active,
         "expires_at": c.expires_at.isoformat() + "Z" if c.expires_at else None,
+        "partner": c.partner or None,
     }
+    if c.partner:  # a creator's code: their numbers, and the page that shows them the same numbers
+        st = await discounts.partner_stats(session, c)
+        out.update(commission_percent=float(c.commission_percent) if c.commission_percent else None,
+                   stats={"orders": st.orders, "pending": st.pending, "sales": float(st.sales),
+                          "earned": float(st.earned), "paid": float(st.paid), "owed": float(st.owed)},
+                   partner_url=f"{settings.public_url}/k/{c.partner_token}" if settings.public_url else None)
+    return out
 
 
 @owner
@@ -917,9 +925,21 @@ async def add_code(request, session, user, shop):
             _money(b.get("min_subtotal") or 0, "min", allow_zero=True),
             None if b.get("max_uses") in (None, "") else _int(b["max_uses"], "uses", 1, 100000),
             None if b.get("days") in (None, "") else _int(b["days"], "days", 1, 365),
+            str(b.get("partner") or ""),
+            None if b.get("commission") in (None, "") else _money(b["commission"], "code_commission"),
         )
     except discounts.Invalid as e:
         raise ApiError(400, "code_" + e.code)
+    return web.json_response(await _settings_json(request, session, shop))
+
+
+@owner
+async def code_paid(request, session, user, shop):
+    """The shop paid the creator what they earned so far."""
+    c = await session.get(DiscountCode, _path_id(request.match_info["cid"], "code_not_found"))
+    if not c or c.shop_id != shop.id or not c.partner:
+        raise ApiError(404, "code_not_found")
+    await discounts.record_payment(session, c)
     return web.json_response(await _settings_json(request, session, shop))
 
 
@@ -1018,6 +1038,7 @@ def register(app: web.Application) -> None:
     r.add_post("/api/seller/broadcasts", broadcast_send)
     r.add_post("/api/seller/orders/{oid}/courier", courier_link)
     r.add_post("/api/seller/codes/{cid}/toggle", toggle_code)
+    r.add_post("/api/seller/codes/{cid}/paid", code_paid)
     r.add_delete("/api/seller/channel", unlink_channel)
     r.add_delete("/api/seller/staff/{uid}", staff_remove)
 

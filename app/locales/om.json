@@ -408,5 +408,17 @@
  "friend_rewarded": "🎁 Michuun ati gara <b>{shop}</b> affeerte ajaja isaa argateera. Galatoomi! Koodiin kee <code>{code}</code> ajaja kee itti aanu irratti {reward} hir'isa siif kenna (guyyaa {days}f hojjeta).",
  "friend_offer": "🎁 <b>{shop}</b>tti gammaddeettaa? Michuu affeeri: ajaja isaanii jalqabaa irratti {reward} hir'isa argatu, kan isaanii yeroo ga'u atis ajaja kee itti aanu irratti {reward} hir'isa argatta.",
  "friend_share_text": "Ani Telegram irratti {shop} irraa nan ajajadha. Ajaja kee jalqabaa irratti {reward} hir'isa argachuuf geessituu kana bani:",
- "btn_friend_share": "📤 Geessituu affeerraa koo qoodi"
+ "btn_friend_share": "📤 Geessituu affeerraa koo qoodi",
+ "code_partner_line": "👤 {name} · {code}: ajajoota {orders} ga'an, gurgurtaa {sales}, kan kaffalamu {owed}",
+ "partner_gone": "Fuulli kun kana booda hin argamu.",
+ "partner_for": "Koodii hir'isaa {name}f",
+ "partner_code_off": "Bittoonni {off} hir'isa argatu",
+ "partner_orders": "Ajajoota ga'an",
+ "partner_pending": "Ajajoota karaa irra jiran",
+ "partner_sales": "Gurgurtaa (meeshaalee, hir'isa booda)",
+ "partner_rate": "Komishinii",
+ "partner_earned": "Komishinii argame",
+ "partner_paid": "Hanga ammaatti kaffalame",
+ "partner_owed": "Ammallee kan kaffalamu",
+ "partner_note": "Ajajoota ga'an koodii kana fayyadaman irraa lakkaa'ame. Suuqiinis lakkoofsota walfakkaatan arga."
 }
