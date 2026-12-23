@@ -31,6 +31,12 @@ def test_locale_complete_and_consistent(lang):
         assert sorted(TAG.findall(v)) == sorted(TAG.findall(other[k])), (lang, k)
 
 
+@pytest.mark.parametrize("lang", ["en", "am", "om", "ti"])
+def test_no_typed_line_breaks(lang):
+    """A typed backslash-n is shown literally by Telegram ("...ETB\\n💵 Cash..."); texts need real line breaks."""
+    assert [k for k, v in _load(lang).items() if "\\n" in v] == []
+
+
 def test_menu_buttons_mean_one_thing():
     """The bot matches menu buttons by their text, so one text may not mean two different buttons."""
     keys = ["menu_browse", "menu_cart", "menu_orders", "menu_sell", "menu_lang", "menu_app", "cancel", "skip_location"]
