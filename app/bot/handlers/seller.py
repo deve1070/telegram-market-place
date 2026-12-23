@@ -89,6 +89,7 @@ async def sell_entry(message: Message, state: FSMContext, session: AsyncSession,
         b.button(text=t("btn_verify", lang), callback_data="s:verify")
         b.button(text=t("btn_staff", lang), callback_data="s:staff")
         b.button(text=t("btn_codes", lang), callback_data="s:codes")
+        b.button(text=t("btn_bcast", lang), callback_data="s:bcast")
         b.button(text=t("btn_refer", lang), callback_data="s:refer")
     b.button(text=t("share_link", lang), callback_data="s:link")
     if not m.is_owner:

@@ -215,6 +215,36 @@ class CodBlock(Base):
     )
 
 
+class Broadcast(Base):
+    """A shop's message to its past buyers (at least one delivered order, not opted out). The background loop sends
+    it in batches; `last_user_id` is how far it got (recipients go in user id order)."""
+
+    __tablename__ = "broadcasts"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
+    created_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    text: Mapped[str] = mapped_column(Text)
+    product_id: Mapped[int | None] = mapped_column(ForeignKey("products.id"), default=None)
+    status: Mapped[str] = mapped_column(String(8), default="queued")  # queued | done
+    last_user_id: Mapped[int] = mapped_column(default=0)
+    sent: Mapped[int] = mapped_column(default=0)
+    failed: Mapped[int] = mapped_column(default=0)  # blocked the bot, deleted their account
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
+    )
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime, default=None)
+
+
+class ShopOptOut(Base):
+    """A buyer stopped a shop's messages to past buyers."""
+
+    __tablename__ = "shop_opt_outs"
+    __table_args__ = (UniqueConstraint("shop_id", "user_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"))
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+
+
 class Category(Base):
     __tablename__ = "categories"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -474,6 +504,7 @@ class Plan(Base):
     channel_posts_per_day: Mapped[int] = mapped_column(default=3)  # in any 24 hours
     promotions: Mapped[bool] = mapped_column(default=False)  # discount codes and sale prices
     insights: Mapped[bool] = mapped_column(default=False)  # low-stock alerts, weekly summary, order export
+    broadcasts_per_week: Mapped[int] = mapped_column(default=0)  # messages to past buyers in any 7 days
 
 
 class SubscriptionInvoice(Base):

@@ -67,6 +67,22 @@ Object.assign(TXT.en, {
   "allowCod": "Allow cash on delivery again",
   "codAllowed": "This buyer can pay on delivery again.",
   "codAlreadyAllowed": "This buyer can already pay on delivery.",
+  "bcTitle": "Message your customers",
+  "bcHint": "Goes to the {n} buyers who received an order from you. This week: {used} of {limit}.",
+  "bcSent": "reached {n}",
+  "bcSending": "sending…",
+  "bcLimit": "You've used this week's messages. You can send again when the oldest one is 7 days old.",
+  "bcNone": "No one to message yet: messages go to buyers who received an order from you.",
+  "bcText": "Message",
+  "bcTextHint": "e.g. New shoes arrived! 10% off this week with code NEW10",
+  "bcProduct": "Show a product (optional)",
+  "bcSend": "Send to {n} customers",
+  "bcAsk": "Send this message to {n} customers?",
+  "bcQueued": "Sending now. The bot tells you when everyone has it.",
+  "s_plan_broadcasts": "Messages to your customers are part of the Basic and Pro plans. Upgrade in the bot: 💎 My plan.",
+  "s_bc_text": "Write a message first (up to 700 characters).",
+  "s_bc_product": "That product isn't available.",
+  "s_bc_no_recipients": "No one to message yet.",
 });
 Object.assign(TXT.am, {
   sOverview: "አጠቃላይ", sOrders: "ትዕዛዞች", sProducts: "ምርቶች", sSettings: "ቅንብር", newOrders: "አዲስ ትዕዛዞች", toConfirm: "የሚረጋገጡ ክፍያዎች", ordersToday: "የዛሬ ትዕዛዞች", sales30: "የ30 ቀን ሽያጭ",
@@ -104,6 +120,22 @@ Object.assign(TXT.am, {
   "allowCod": "ሲደርስ ክፍያን እንደገና ፍቀድ",
   "codAllowed": "ይህ ገዢ እንደገና ሲደርስ መክፈል ይችላል።",
   "codAlreadyAllowed": "ይህ ገዢ አስቀድሞ ሲደርስ መክፈል ይችላል።",
+  "bcTitle": "ለደንበኞችዎ መልእክት",
+  "bcHint": "ትዕዛዝ ለደረሳቸው {n} ገዢዎች ይላካል። በዚህ ሳምንት፦ ከ{limit} {used}።",
+  "bcSent": "{n} ደርሷል",
+  "bcSending": "እየተላከ…",
+  "bcLimit": "የዚህን ሳምንት መልእክቶች ተጠቅመዋል። የመጀመሪያው 7 ቀን ሲሞላው እንደገና መላክ ይችላሉ።",
+  "bcNone": "እስካሁን መልእክት የሚላክለት የለም፦ መልእክቶች ትዕዛዝ ለደረሳቸው ገዢዎች ይላካሉ።",
+  "bcText": "መልእክት",
+  "bcTextHint": "ለምሳሌ አዳዲስ ጫማዎች ገብተዋል! በዚህ ሳምንት በኮድ NEW10 10% ቅናሽ",
+  "bcProduct": "ምርት አሳይ (አማራጭ)",
+  "bcSend": "ለ{n} ደንበኞች ላክ",
+  "bcAsk": "ይህን መልእክት ለ{n} ደንበኞች ይላኩ?",
+  "bcQueued": "አሁን እየተላከ ነው። ሁሉም ሲደርሳቸው ቦቱ ይነግርዎታል።",
+  "s_plan_broadcasts": "ለደንበኞች መልእክት የBasic እና Pro ፕላኖች አካል ነው። በቦቱ ያሳድጉ፦ 💎 ፕላኔ።",
+  "s_bc_text": "መጀመሪያ መልእክት ይጻፉ (እስከ 700 ፊደላት)።",
+  "s_bc_product": "ያ ምርት አይገኝም።",
+  "s_bc_no_recipients": "እስካሁን መልእክት የሚላክለት የለም።",
 });
 // Afaan Oromoo and Tigrinya: drafts that need review by a native speaker (see app/i18n.py)
 Object.assign(TXT.om, {
@@ -325,6 +357,22 @@ Object.assign(TXT.om, {
   "allowCod": "Yeroo ga'u kaffaluu irra deebi'ii hayyami",
   "codAllowed": "Bitaan kun irra deebi'ee yeroo ga'u kaffaluu danda'a.",
   "codAlreadyAllowed": "Bitaan kun duraanuu yeroo ga'u kaffaluu danda'a.",
+  "bcTitle": "Maamiltoota keetiif ergaa",
+  "bcHint": "Bittoota {n} ajajni irraa ga'eef ergama. Torban kana: {limit} keessaa {used}.",
+  "bcSent": "{n} ga'e",
+  "bcSending": "ergamaa jira…",
+  "bcLimit": "Ergaa torban kanaa fayyadamteetta. Inni jalqabaa guyyaa 7 yeroo guutu irra deebitee erguu dandeessa.",
+  "bcNone": "Ammaaf namni ergaan itti ergamu hin jiru: ergaan bittoota ajajni irraa ga'eef ergama.",
+  "bcText": "Ergaa",
+  "bcTextHint": "fkn. Kophee haaraan dhufeera! Torban kana koodii NEW10n 10% hir'isa",
+  "bcProduct": "Oomisha agarsiisi (dirqama miti)",
+  "bcSend": "Maamiltoota {n}f ergi",
+  "bcAsk": "Ergaa kana maamiltoota {n}f ergitaa?",
+  "bcQueued": "Amma ergamaa jira. Yeroo hundi argatan botiin sitti hima.",
+  "s_plan_broadcasts": "Ergaan maamiltootaaf karoorota Basic fi Pro keessatti argama. Botii keessatti ol guddisi: 💎 Karoora koo.",
+  "s_bc_text": "Dura ergaa barreessi (hanga qubee 700).",
+  "s_bc_product": "Oomishni sun hin argamu.",
+  "s_bc_no_recipients": "Ammaaf namni ergaan itti ergamu hin jiru.",
 });
 Object.assign(TXT.ti, {
   "sOverview": "ሓፈሻዊ",
@@ -545,6 +593,22 @@ Object.assign(TXT.ti, {
   "allowCod": "ምስ በጽሐ ክፍሊት እንደገና ፍቐድ",
   "codAllowed": "እዚ ዓዳጊ እንደገና ምስ በጽሐ ክኸፍል ይኽእል።",
   "codAlreadyAllowed": "እዚ ዓዳጊ ድሮ ምስ በጽሐ ክኸፍል ይኽእል።",
+  "bcTitle": "ንዓማዊልኩም መልእኽቲ",
+  "bcHint": "ትእዛዝ ንዝበጽሖም {n} ዓደግቲ ይለኣኽ። ኣብዚ ሰሙን፦ ካብ {limit} {used}።",
+  "bcSent": "{n} በጺሑ",
+  "bcSending": "ይለኣኽ ኣሎ…",
+  "bcLimit": "ናይዚ ሰሙን መልእኽትታት ተጠቒምኩም። እቲ ቀዳማይ 7 መዓልቲ ምስ መልአ እንደገና ክትሰዱ ትኽእሉ።",
+  "bcNone": "ክሳብ ሕጂ መልእኽቲ ዝለኣኸሉ የለን፦ መልእኽትታት ትእዛዝ ንዝበጽሖም ዓደግቲ ይለኣኹ።",
+  "bcText": "መልእኽቲ",
+  "bcTextHint": "ንኣብነት ሓደሽቲ ጫማታት ኣትዮም! ኣብዚ ሰሙን ብኮድ NEW10 10% ቅናሽ",
+  "bcProduct": "ፍርያት ኣርኢ (ግዴታ ኣይኮነን)",
+  "bcSend": "ን{n} ዓማዊል ስደድ",
+  "bcAsk": "ነዚ መልእኽቲ ን{n} ዓማዊል ክትሰዱዎ?",
+  "bcQueued": "ሕጂ ይለኣኽ ኣሎ። ኩሎም ምስ በጽሖም ቦት ክሕብረኩም እዩ።",
+  "s_plan_broadcasts": "መልእኽቲ ንዓማዊል ኣካል ፕላናት Basic ከምኡ'ውን Pro እዩ። ኣብ ቦት ኣልዕሉ፦ 💎 ፕላነይ።",
+  "s_bc_text": "መጀመርታ መልእኽቲ ጽሓፉ (ክሳብ 700 ፊደላት)።",
+  "s_bc_product": "እቲ ፍርያት ኣይርከብን።",
+  "s_bc_no_recipients": "ክሳብ ሕጂ መልእኽቲ ዝለኣኸሉ የለን።",
 });
 Object.assign(TXT.am, {
   "toPack": "የሚጠቀለሉ",
@@ -655,7 +719,11 @@ const LOCALE = { en: "en-GB", am: "am-ET", om: "om-ET", ti: "ti-ET" };
 const when = iso => new Date(iso).toLocaleString(LOCALE[X.lang] || "en-GB", { dateStyle: "short", timeStyle: "short" });
 
 /* ---------- loading ---------- */
-async function loadOverview() { try { T.ov = await api("/api/seller/overview"); } catch (e) { fail2(e); } if (S.view === "seller") draw(); }
+async function loadOverview() {
+  try { T.ov = await api("/api/seller/overview"); } catch (e) { fail2(e); }
+  if (isOwner()) try { T.bc = await api("/api/seller/broadcasts"); } catch (e) { fail2(e); }
+  if (S.view === "seller") draw();
+}
 async function loadOrders(more) {
   if (!more) { T.opage = 0; T.orders = null; if (S.view === "seller") draw(); }
   try {
@@ -737,7 +805,24 @@ function overviewHtml() {
     <div class="sum"><div><span>${t("plan")}</span><span>${planLine}</span></div><div><span>${t("sProducts")}</span><span>${prods}</span></div><div><span>${t("delivered")}</span><span>${d.stats.delivered}</span></div></div>
     <p class="muted small">${t("planHint")}</p>
     <button class="btn alt" data-act="sCopy">${t("copy")}</button>
-    <button class="btn alt" data-act="sExport" style="margin-top:8px">📄 ${t("exportOrders")}</button>`;
+    <button class="btn alt" data-act="sExport" style="margin-top:8px">📄 ${t("exportOrders")}</button>${broadcastHtml()}`;
+}
+/* messages to past buyers (owner only) */
+function broadcastHtml() {
+  const b = T.bc, f = T.sf;
+  if (!isOwner() || !b) return "";
+  const head = `<h2 style="margin-top:22px">📣 ${t("bcTitle")}</h2><p class="muted small">${t("bcHint", { n: b.recipients, used: b.used, limit: b.limit })}</p>`;
+  const recent = b.recent.length ? `<div class="sum">${b.recent.map(r => `<div><span>${when(r.created_at)} · ${esc(r.text.slice(0, 40))}${r.text.length > 40 ? "…" : ""}</span>
+    <span>${r.status === "done" ? t("bcSent", { n: r.sent }) : t("bcSending")}</span></div>`).join("")}</div>` : "";
+  let form;
+  if (!b.limit) form = `<p class="muted small">${t("s_plan_broadcasts")}</p>`;
+  else if (b.used >= b.limit) form = `<p class="muted small">${t("bcLimit")}</p>`;
+  else if (!b.recipients) form = `<p class="muted small">${t("bcNone")}</p>`;
+  else form = `<div class="field"><label for="sbc-text">${t("bcText")}</label><textarea id="sbc-text" data-sf="bcText" data-scope="sf" maxlength="${b.max_length}" placeholder="${t("bcTextHint")}">${esc(f.bcText || "")}</textarea></div>
+    <div class="field"><label for="sbc-prod">${t("bcProduct")}</label><select id="sbc-prod" data-sf="bcProduct" data-scope="sf"><option value="">${t("none")}</option>
+      ${b.products.map(p => `<option value="${p.id}" ${String(f.bcProduct) === String(p.id) ? "selected" : ""}>${esc(p.title)}</option>`).join("")}</select></div>
+    <button class="btn" data-act="sBcast">${t("bcSend", { n: b.recipients })}</button>`;
+  return head + form + recent;
 }
 
 function ordersHtml() {
@@ -1078,6 +1163,15 @@ Object.assign(A, {
     if (parts.length && parts.length !== 2) return toast(t("s_pickup"));
     const body = { pickup: parts.length ? { lat: parts[0], lng: parts[1] } : null, km_base_fee: num(f.kmBase || ""), km_fee: num(f.kmFee || ""), km_max: (f.kmMax || "").trim() };
     try { applySettings(await api("/api/seller/shop", { method: "PATCH", body })); toast(t("saved")); draw(); } catch (e) { fail2(e); }
+  },
+  sBcast: async () => {
+    const text = (T.sf.bcText || "").trim();
+    if (!text) return toast(t("s_bc_text"));
+    if (!(await ask(t("bcAsk", { n: T.bc.recipients })))) return;
+    try {
+      T.bc = await api("/api/seller/broadcasts", { method: "POST", body: { text, product_id: T.sf.bcProduct || null } });
+      T.sf.bcText = ""; T.sf.bcProduct = ""; buzz(); toast(t("bcQueued")); draw();
+    } catch (e) { fail2(e); }
   },
   sExport: async () => { try { await api("/api/seller/export", { method: "POST", body: {} }); toast(t("exportSent")); } catch (e) { fail2(e); } },
   sLowSave: async () => { try { applySettings(await api("/api/seller/shop", { method: "PATCH", body: { low_stock_at: (T.sf.low || "").trim() } })); toast(t("saved")); draw(); } catch (e) { fail2(e); } },

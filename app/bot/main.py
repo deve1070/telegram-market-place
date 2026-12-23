@@ -13,6 +13,7 @@ from app.bot import server
 from app.bot.handlers import (
     admin,
     adminpanel,
+    broadcasts,
     buyer,
     channels,
     delivery,
@@ -32,12 +33,17 @@ from app.core.config import settings
 from app.core.db import init_db, session_factory
 from app.i18n import t
 from app.services import alerts, backup, insights
+from app.services import broadcasts as broadcasts_svc
 from app.services import channels as channels_svc
 from app.services import payments as pay_svc
 from app.services import plans as plans_svc
 from app.services.catalog import seed_categories
 
 log = logging.getLogger("market")
+# order matters: menu/start first so menu buttons always win over FSM text steps
+ROUTERS = [start.router, admin.router, adminpanel.router, verification.router, seller.router, channels.router,
+           broadcasts.router, payments.router, delivery.router, plans.router, reviews.router, reports.router,
+           questions.router, inline.router, buyer.router]
 _last_alert = 0.0
 
 
@@ -92,6 +98,13 @@ async def buyer_messages(bot: Bot) -> None:
         await s.commit()
 
 
+async def customer_messages(bot: Bot) -> None:
+    """Shops' messages to their past buyers, in batches."""
+    async with session_factory() as s:
+        await broadcasts_svc.run(bot, s)
+        await s.commit()
+
+
 async def seller_insights(bot: Bot) -> None:
     """Low-stock alerts, and the weekly summary on Monday morning."""
     async with session_factory() as s:
@@ -102,8 +115,8 @@ async def seller_insights(bot: Bot) -> None:
         await s.commit()
 
 
-BACKGROUND_TASKS = [expire_unpaid_orders, send_plan_notices, sync_channel_posts, buyer_messages, seller_insights,
-                    backup.daily_backup]
+BACKGROUND_TASKS = [expire_unpaid_orders, send_plan_notices, sync_channel_posts, buyer_messages, customer_messages,
+                    seller_insights, backup.daily_backup]
 
 
 async def background_loop(bot: Bot) -> None:
@@ -150,23 +163,7 @@ def build_dispatcher(storage=None) -> Dispatcher:
         )
     dp.update.outer_middleware(DbSessionMiddleware())
     dp.update.outer_middleware(UserMiddleware())
-    # order matters: menu/start first so menu buttons always win over FSM text steps
-    dp.include_routers(
-        start.router,
-        admin.router,
-        adminpanel.router,
-        verification.router,
-        seller.router,
-        channels.router,
-        payments.router,
-        delivery.router,
-        plans.router,
-        reviews.router,
-        reports.router,
-        questions.router,
-        inline.router,
-        buyer.router,
-    )
+    dp.include_routers(*ROUTERS)
     dp.errors.register(on_error)
     return dp
 

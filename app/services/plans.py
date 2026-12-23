@@ -24,11 +24,12 @@ log = logging.getLogger(__name__)
 PLAN_DAYS = 30
 REMIND_DAYS = 3
 UNLIMITED = 10_000
-# key, name, price ETB / 30 days, products, featured, helpers, channel posts / 24 h, promotions, insights
+# key, name, price ETB / 30 days, products, featured, helpers, channel posts / 24 h, promotions, insights,
+# messages to past buyers / 7 days
 DEFAULT_PLANS = [
-    ("free", "Free", 0, 10, False, 0, 3, False, False),
-    ("basic", "Basic", 300, 100, False, 1, 30, True, True),
-    ("pro", "Pro", 800, UNLIMITED, True, 3, UNLIMITED, True, True),
+    ("free", "Free", 0, 10, False, 0, 3, False, False, 0),
+    ("basic", "Basic", 300, 100, False, 1, 30, True, True, 1),
+    ("pro", "Pro", 800, UNLIMITED, True, 3, UNLIMITED, True, True, 3),
 ]
 
 
@@ -72,8 +73,8 @@ async def seed_plans(session: AsyncSession) -> None:
         return
     session.add_all(
         Plan(key=k, name=n, price=Decimal(p), max_products=m, featured=f, max_staff=st, channel_posts_per_day=cp,
-             promotions=pr, insights=ins)
-        for k, n, p, m, f, st, cp, pr, ins in DEFAULT_PLANS
+             promotions=pr, insights=ins, broadcasts_per_week=bc)
+        for k, n, p, m, f, st, cp, pr, ins, bc in DEFAULT_PLANS
     )
 
 

@@ -28,7 +28,7 @@ from app.models import (
 )
 from app.payments.base import PROVIDERS
 from app.core.config import settings
-from app.services import entitlements
+from app.services import broadcasts, entitlements
 from app.services import (
     catalog,
     channels,
@@ -852,6 +852,41 @@ async def export_orders(request, session, user, shop):
     return web.json_response({"ok": True, "lines": n})
 
 
+# ---------------- messages to past buyers (owner) ----------------
+async def _broadcast_info(session: AsyncSession, shop: Shop) -> dict:
+    used, limit = await broadcasts.quota(session, shop)
+    products = (await session.scalars(
+        select(Product).where(Product.shop_id == shop.id, Product.status == "active").order_by(Product.id.desc()).limit(50)
+    )).all()
+    return {
+        "recipients": await broadcasts.count_recipients(session, shop.id),
+        "used": used, "limit": limit, "max_length": broadcasts.TEXT_MAX,
+        "products": [{"id": p.id, "title": p.title} for p in products],
+        "recent": [{"text": b.text, "status": b.status, "sent": b.sent, "failed": b.failed,
+                    "created_at": b.created_at.isoformat() + "Z"} for b in await broadcasts.recent(session, shop.id)],
+    }
+
+
+@owner
+async def broadcast_info(request, session, user, shop):
+    return web.json_response(await _broadcast_info(session, shop))
+
+
+@owner
+async def broadcast_send(request, session, user, shop):
+    b = await _json(request)
+    pid = b.get("product_id")
+    try:
+        await broadcasts.create(session, shop, user, str(b.get("text") or ""),
+                                _int(pid, "bc_product") if pid not in (None, "") else None)
+    except entitlements.NotInPlan as e:
+        raise ApiError(402, "plan_broadcasts", plan=e.plan.name)
+    except broadcasts.Invalid as e:
+        raise ApiError(400, "bc_" + e.code)
+    await session.commit()
+    return web.json_response(await _broadcast_info(session, shop))
+
+
 # ---------------- discount codes (owner) ----------------
 def _code_json(c) -> dict:
     return {
@@ -968,6 +1003,8 @@ def register(app: web.Application) -> None:
     r.add_post("/api/seller/products/{pid}/post", post_to_channel)
     r.add_post("/api/seller/codes", add_code)
     r.add_post("/api/seller/export", export_orders)
+    r.add_get("/api/seller/broadcasts", broadcast_info)
+    r.add_post("/api/seller/broadcasts", broadcast_send)
     r.add_post("/api/seller/orders/{oid}/courier", courier_link)
     r.add_post("/api/seller/codes/{cid}/toggle", toggle_code)
     r.add_delete("/api/seller/channel", unlink_channel)

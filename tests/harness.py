@@ -19,40 +19,9 @@ def fresh_dispatcher(storage=None):
     """Production builds ONE dispatcher per process. Tests build several, and aiogram lets a router belong to only
     one parent, so detach the module-level routers before building another dispatcher."""
     from app.bot import main
-    from app.bot.handlers import (
-        admin,
-        adminpanel,
-        buyer,
-        channels,
-        delivery,
-        inline,
-        payments,
-        plans,
-        questions,
-        reports,
-        reviews,
-        seller,
-        start,
-        verification,
-    )
 
-    for module in (
-        admin,
-        adminpanel,
-        buyer,
-        channels,
-        delivery,
-        inline,
-        payments,
-        plans,
-        questions,
-        reports,
-        reviews,
-        seller,
-        start,
-        verification,
-    ):
-        module.router._parent_router = None
+    for router in main.ROUTERS:
+        router._parent_router = None
     return main.build_dispatcher(storage)
 
 

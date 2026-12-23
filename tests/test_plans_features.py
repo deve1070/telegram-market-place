@@ -185,10 +185,10 @@ async def _run():
         async with session_factory() as s:
             st_ = await moderation.stats(s)
         assert st_["plan_revenue_30d"] == 1400 and st_["plan_invoices_30d"] == 3
-        await tg.say(ADMIN, "/planfeatures basic 2 50 yes no")
-        assert "2 helpers · 50 posts/day · promotions on · insights off" in tg.last(ADMIN)
+        await tg.say(ADMIN, "/planfeatures basic 2 50 4 yes no")
+        assert "2 helpers · 50 posts/day · 4 customer messages/week · promotions on · insights off" in tg.last(ADMIN)
         await tg.say(ADMIN, "/plans")
-        assert "2 helpers · 50 posts/day · promotions" in tg.last(ADMIN)
+        assert "2 helpers · 50 posts/day · 4 customer messages/week · promotions" in tg.last(ADMIN)
         await tg.say(ADMIN, "/planfeatures basic two")
         assert "Usage" in tg.last(ADMIN)
     finally:

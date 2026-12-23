@@ -339,6 +339,7 @@ async def cmd_plans(message: Message, session: AsyncSession):
     rows = "\n".join(
         f"<code>{p.key}</code> {esc(p.name)} — {etb(p.price)}/30d · {plans.limit_label(p.max_products)} products"
         f" · {p.max_staff} helpers · {plans.limit_label(p.channel_posts_per_day)} posts/day"
+        f" · {p.broadcasts_per_week} customer messages/week"
         f"{' · promotions' if p.promotions else ''}{' · insights' if p.insights else ''}"
         f"{' · featured' if p.featured else ''}"
         for p in await plans.list_plans(session)
@@ -354,7 +355,8 @@ async def cmd_plans(message: Message, session: AsyncSession):
     await message.answer(
         f"💎 <b>Plans</b>\n{rows}\n\n<b>Where sellers pay you:</b>\n{acct}\n\n"
         "Edit: <code>/setplan basic 300 100</code> (key, price ETB, max products)\n"
-        "Features: <code>/planfeatures basic 1 30 yes yes</code> (key, helpers, channel posts/day, promotions, insights)\n"
+        "Features: <code>/planfeatures basic 1 30 1 yes yes</code> (key, helpers, channel posts/day, "
+        "customer messages/week, promotions, insights)\n"
         "Grant: <code>/grant shopslug pro 30</code> (free trial or gift)"
     )
 
@@ -381,13 +383,16 @@ async def cmd_planfeatures(message: Message, command: CommandObject, session: As
     plan = await plans.get_plan(session, args[0]) if args else None
     yes = {"yes": True, "no": False}
     try:
-        staff, posts, promo, ins = int(args[1]), int(args[2]), yes[args[3].lower()], yes[args[4].lower()]
+        staff, posts, msgs = int(args[1]), int(args[2]), int(args[3])
+        promo, ins = yes[args[4].lower()], yes[args[5].lower()]
     except (IndexError, ValueError, KeyError):
-        return await message.answer("Usage: <code>/planfeatures basic 1 30 yes yes</code>")
-    if not plan or staff < 0 or posts < 0:
+        return await message.answer("Usage: <code>/planfeatures basic 1 30 1 yes yes</code>")
+    if not plan or staff < 0 or posts < 0 or msgs < 0:
         return await message.answer("Unknown plan key or invalid numbers. See /plans")
-    plan.max_staff, plan.channel_posts_per_day, plan.promotions, plan.insights = staff, posts, promo, ins
+    plan.max_staff, plan.channel_posts_per_day, plan.broadcasts_per_week = staff, posts, msgs
+    plan.promotions, plan.insights = promo, ins
     await message.answer(f"✅ {esc(plan.name)}: {staff} helpers · {plans.limit_label(posts)} posts/day · "
+                         f"{msgs} customer messages/week · "
                          f"promotions {'on' if promo else 'off'} · insights {'on' if ins else 'off'}")
 
 
