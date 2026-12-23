@@ -8,6 +8,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import CartItem, Product, ProductVariant, User
 
 
+async def _lock(session: AsyncSession, user_id: int) -> None:
+    """Every change to a cart starts by locking the user's row, so two requests changing one cart at once (the
+    app saving its cart while the order is placed) run one after the other. Without it one locks a cart row and
+    waits for the user row while the other holds the user row and waits for that cart row, and Postgres aborts
+    one of them."""
+    await session.execute(select(User.id).where(User.id == user_id).with_for_update())
+
+
 async def _touch(session: AsyncSession, user_id: int) -> None:
     """The cart changed: the reminder clock starts again."""
     await session.execute(
@@ -30,6 +38,7 @@ async def get_items(
 
 
 async def clear(session: AsyncSession, user_id: int) -> None:
+    await _lock(session, user_id)
     await session.execute(delete(CartItem).where(CartItem.user_id == user_id))
     await _touch(session, user_id)
 
@@ -38,6 +47,7 @@ async def add(session: AsyncSession, user_id: int, variant: ProductVariant) -> t
     """Returns (ok, cart_was_reset). A cart holds items from ONE shop only."""
     product = variant.product
     reset = False
+    await _lock(session, user_id)
     items = await get_items(session, user_id)
     if items and items[0][2].shop_id != product.shop_id:
         await clear(session, user_id)
@@ -57,6 +67,7 @@ async def add(session: AsyncSession, user_id: int, variant: ProductVariant) -> t
 async def replace(session: AsyncSession, user_id: int, lines: list[tuple[ProductVariant, int]]) -> None:
     """Make the cart exactly these lines (the Mini App saving its cart). Quantities are capped at the stock; lines
     from another shop than the first, switched-off variants and hidden products are dropped."""
+    await _lock(session, user_id)
     await session.execute(delete(CartItem).where(CartItem.user_id == user_id))
     shop_id = None
     for v, qty in lines:
