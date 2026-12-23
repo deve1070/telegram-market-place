@@ -11,9 +11,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certifi
     && apt-get purge -y curl gnupg && apt-get autoremove -y && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY . .
-# run as an unprivileged user
-RUN useradd --system --uid 10001 app && chown -R app /srv
+# run as an unprivileged user; the files are owned by it as they are copied (a separate chown would store them twice)
+RUN useradd --system --uid 10001 app
+COPY --chown=app . .
 USER app
 EXPOSE 8080
 CMD ["python", "-m", "app.bot.main"]

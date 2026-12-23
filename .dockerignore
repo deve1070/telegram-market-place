@@ -1,0 +1,17 @@
+# Only what the bot needs goes into the image. Never secrets (.env), editor folders or test tools.
+.git
+.env
+.env.*
+!.env.example
+!.env.production.example
+.vscode
+.idea
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+.coverage
+venv
+.venv
+tests/e2e/node_modules
+COMMIT_MSG.tmp
+MANIFEST.sha256
