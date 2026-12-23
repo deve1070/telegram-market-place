@@ -32,7 +32,7 @@ precedence.
 | `WEBHOOK_SECRET` | random, 16+ characters of letters, digits, `_` or `-`. Generate one: `openssl rand -hex 24` |
 | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` (Railway's private address; the bot converts it to the form it needs) |
 | `REDIS_URL` | `${{Redis.REDIS_URL}}` |
-| `BACKUP_CHAT_ID` | optional, your numeric Telegram id: a database backup is sent to you every night (see 5) |
+| `BACKUP_CHAT_ID` | optional, your numeric Telegram id: a database backup is sent to you every night (see 6) |
 | `PLATFORM_ACCOUNTS` | where sellers pay you for plans, e.g. `telebirr|0911223344|Your Name` |
 
 The payment-check variables from `.env.example` (`TELEBIRR_RECEIPT_BASE`, `VERIFIER_PROXY`, …) work the same way.
@@ -49,7 +49,14 @@ After a deploy:
 Database changes are applied automatically at startup (migrations in `app/migrations`), before the bot accepts
 updates.
 
-## 5. Backups
+## 5. One-time settings in @BotFather
+
+- **Inline sharing** (`@yourbot shoes` in any chat lists products): send `/setinline` to @BotFather, pick your bot,
+  and give a placeholder such as `Search products…`.
+- **Channel posting**: nothing to set up here. Each seller adds the bot as an admin of their own channel; the bot
+  links it automatically.
+
+## 6. Backups
 
 With `BACKUP_CHAT_ID` set, the bot sends a compressed database dump to that chat every night at 03:00 Addis Ababa
 time. Keep that chat private: the file contains buyers' names, phones and addresses.
@@ -63,7 +70,7 @@ gunzip -c market-YYYY-MM-DD.sql.gz | psql "<the database's public URL from Railw
 Files above 50 MB (Telegram's limit for bots) are not sent; the bot tells you instead, and it's time for another
 backup destination. Also check whether your Railway plan includes Postgres backups, and turn them on if it does.
 
-## 6. Moving your existing data (optional)
+## 7. Moving your existing data (optional)
 
 To bring your local database's shops and orders to Railway:
 

@@ -25,6 +25,7 @@ def fresh_dispatcher(storage=None):
         buyer,
         channels,
         delivery,
+        inline,
         payments,
         plans,
         questions,
@@ -41,6 +42,7 @@ def fresh_dispatcher(storage=None):
         buyer,
         channels,
         delivery,
+        inline,
         payments,
         plans,
         questions,
@@ -213,6 +215,11 @@ class Tg:
         if media_group_id:
             m["media_group_id"] = media_group_id
         await self._feed({"message": m})
+
+    async def inline(self, uid, query, name="User"):
+        """`uid` types "@bot <query>" in some chat."""
+        await self._feed({"inline_query": {"id": str(next(_ids)), "from": self._user(uid, name), "query": query,
+                                           "offset": ""}})
 
     async def location(self, uid, lat, lng, name="User"):
         await self._feed(
