@@ -20,6 +20,7 @@ async def _run():
     from sqlalchemy import select
 
     from app.bot.main import prepare_database
+    from tests.factories import reset_database
     from app.core.db import Base, engine, init_db, session_factory
     from app.models import OrderItem, Product, Shop, User
     from app.services import variants
@@ -27,9 +28,7 @@ async def _run():
     from tests.harness import Tg
 
     await engine.dispose()
-    async with engine.begin() as c:
-        await c.run_sync(Base.metadata.drop_all)
-    await init_db()
+    await reset_database()
     await prepare_database()
     async with session_factory() as s:
         owner = User(telegram_id=SELLER, name="Seller", language="en")

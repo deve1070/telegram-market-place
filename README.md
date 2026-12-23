@@ -4,6 +4,9 @@ Hybrid design: one engine, two entry points.
 - **Directory:** `/start` → 🛍 Shops lists every active shop.
 - **Storefront:** `https://t.me/<bot>?start=shop_<slug>` opens one seller's shop directly.
 
+## Deploy
+On Railway: see [RAILWAY.md](RAILWAY.md). On your own server: see [DEPLOY.md](DEPLOY.md).
+
 ## Run
 1. Create a bot with @BotFather, copy the token.
 2. `cp .env.example .env` and set `BOT_TOKEN` and `ADMIN_IDS` (your Telegram numeric id, from @userinfobot).

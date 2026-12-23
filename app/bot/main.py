@@ -28,6 +28,7 @@ from app.bot.middlewares.throttle import ThrottleMiddleware
 from app.core.config import settings
 from app.core.db import init_db, session_factory
 from app.i18n import t
+from app.services import backup
 from app.services import payments as pay_svc
 from app.services import plans as plans_svc
 from app.services.catalog import seed_categories
@@ -36,41 +37,52 @@ log = logging.getLogger("market")
 _last_alert = 0.0
 
 
-async def expiry_loop(bot: Bot) -> None:
-    """Every minute: cancel unpaid online orders past their window (stock restored); plan reminders and downgrades."""
-    while True:
+async def expire_unpaid_orders(bot: Bot) -> None:
+    """Cancel unpaid online orders past their payment window (their stock goes back)."""
+    async with session_factory() as s:
+        expired = await pay_svc.expire_unpaid(s)
+        await s.commit()
+    for tg_id, lang, code in expired:
         try:
-            async with session_factory() as s:
-                expired = await pay_svc.expire_unpaid(s)
-                await s.commit()
-            for tg_id, lang, code in expired:
-                try:
-                    await bot.send_message(tg_id, t("order_expired", lang, code=code))
-                except Exception:
-                    pass
-            async with session_factory() as s:
-                notices = await plans_svc.plan_notices(s)
-                free = await plans_svc.get_plan(s, "free")
-                await s.commit()
-            for tg_id, lang, kind, name, days in notices:
-                try:
-                    msg = (
-                        t("plan_soon", lang, plan=name, days=days)
-                        if kind == "soon"
-                        else t(
-                            "plan_expired",
-                            lang,
-                            plan=name,
-                            limit=plans_svc.limit_label(
-                                free.max_products if free else 10
-                            ),
-                        )
-                    )
-                    await bot.send_message(tg_id, msg)
-                except Exception:
-                    pass
+            await bot.send_message(tg_id, t("order_expired", lang, code=code))
         except Exception:
-            logging.exception("background loop failed")
+            pass
+
+
+async def send_plan_notices(bot: Bot) -> None:
+    """Plan ending soon / plan ended (the shop moves to Free)."""
+    async with session_factory() as s:
+        notices = await plans_svc.plan_notices(s)
+        free = await plans_svc.get_plan(s, "free")
+        await s.commit()
+    for tg_id, lang, kind, name, days in notices:
+        try:
+            msg = (
+                t("plan_soon", lang, plan=name, days=days)
+                if kind == "soon"
+                else t(
+                    "plan_expired",
+                    lang,
+                    plan=name,
+                    limit=plans_svc.limit_label(free.max_products if free else 10),
+                )
+            )
+            await bot.send_message(tg_id, msg)
+        except Exception:
+            pass
+
+
+# Run once a minute, in this order. Each task is separate: one that fails is logged and the others still run.
+BACKGROUND_TASKS = [expire_unpaid_orders, send_plan_notices, backup.daily_backup]
+
+
+async def background_loop(bot: Bot) -> None:
+    while True:
+        for task in BACKGROUND_TASKS:
+            try:
+                await task(bot)
+            except Exception:
+                log.exception("background task %s failed", task.__name__)
         await asyncio.sleep(60)
 
 
@@ -146,7 +158,7 @@ async def run_polling() -> None:
     await prepare_database()
     bot, dp = make_bot(), build_dispatcher()
     await bot.delete_webhook(drop_pending_updates=True)
-    asyncio.create_task(expiry_loop(bot))
+    asyncio.create_task(background_loop(bot))
     await dp.start_polling(bot)
 
 
@@ -182,7 +194,7 @@ def run_webhook() -> None:
         secret=settings.webhook_secret,
         path=server.webhook_path(),
         on_start=prepare_database,
-        background=expiry_loop,
+        background=background_loop,
     )
     web.run_app(app, host=settings.web_host, port=settings.web_port, access_log=None)
 

@@ -399,3 +399,11 @@ class SavedAddress(Base):
     used_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
     )
+
+
+class JobRun(Base):
+    """When a scheduled job (daily backup, weekly summary) last ran, so it runs once per slot even across restarts."""
+
+    __tablename__ = "job_runs"
+    name: Mapped[str] = mapped_column(String(40), primary_key=True)
+    last_run_at: Mapped[datetime] = mapped_column(DateTime)  # naive UTC

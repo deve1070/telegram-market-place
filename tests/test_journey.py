@@ -18,6 +18,7 @@ def test_full_journey():
 async def _journey():
     from sqlalchemy import select
 
+    from tests.factories import reset_database
     from app.core.db import Base, engine, init_db, session_factory
     from app.models import Order, Product, Report, SellerVerification, Shop
     from tests.harness import Tg
@@ -25,9 +26,7 @@ async def _journey():
     await (
         engine.dispose()
     )  # drop pooled connections created in another test's event loop
-    async with engine.begin() as c:
-        await c.run_sync(Base.metadata.drop_all)
-    await init_db()
+    await reset_database()
     from app.bot.main import prepare_database
 
     await prepare_database()

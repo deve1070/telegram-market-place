@@ -19,6 +19,7 @@ def test_payment_flow():
 
 async def _run():
     from sqlalchemy.exc import IntegrityError
+    from tests.factories import reset_database
     from app.core.db import Base, engine, init_db, session_factory
     from app.models import Payment, Product, Shop, ShopPaymentAccount, User
     from tests.factories import make_product
@@ -28,9 +29,7 @@ async def _run():
     from app.services import payments as pay
     from app.services.payments import utcnow
 
-    async with engine.begin() as c:
-        await c.run_sync(Base.metadata.drop_all)
-    await init_db()
+    await reset_database()
 
     async with session_factory() as s:
         owner, buyer = User(telegram_id=1, name="Seller"), User(telegram_id=2, name="Buyer", phone="+251911000000")

@@ -1,3 +1,4 @@
+from pydantic import AliasChoices, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -37,13 +38,37 @@ class Settings(BaseSettings):
     webhook_base_url: str = ""
     webhook_secret: str = ""  # A-Z a-z 0-9 _ -  (16+ chars). Used in the URL path AND as Telegram's secret header.
     web_host: str = "0.0.0.0"
-    web_port: int = 8080
+    web_port: int = Field(8080, validation_alias=AliasChoices("PORT", "WEB_PORT"))  # Railway sets PORT
     throttle_limit: int = (
         20  # max updates per user per window; the rest are dropped silently
     )
     throttle_window: int = 5  # seconds
 
     webapp_base_url: str = ""  # optional override (e.g. an https tunnel); normally derived from WEBHOOK_BASE_URL
+    railway_public_domain: str = ""  # set by Railway, e.g. myshop.up.railway.app; fills WEBHOOK_BASE_URL when it is empty
+
+    # daily database backup, sent as a file to this Telegram chat (empty = off: the dump contains buyers' details)
+    backup_chat_id: int | None = None
+
+    @field_validator("database_url")
+    @classmethod
+    def _async_driver(cls, url: str) -> str:
+        """Railway and most hosts give postgresql:// or postgres://; the app talks to Postgres through asyncpg."""
+        for prefix in ("postgres://", "postgresql://"):
+            if url.startswith(prefix):
+                return "postgresql+asyncpg://" + url[len(prefix):]
+        return url
+
+    @field_validator("backup_chat_id", mode="before")
+    @classmethod
+    def _empty_is_off(cls, v):
+        return None if v in ("", None) else v
+
+    @model_validator(mode="after")
+    def _railway_domain(self):
+        if not self.webhook_base_url and self.railway_public_domain:
+            self.webhook_base_url = f"https://{self.railway_public_domain}"
+        return self
 
     @property
     def webapp_url(self) -> str:

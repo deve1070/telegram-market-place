@@ -24,6 +24,7 @@ async def _run():
     from sqlalchemy import select
     from app.bot import server
     from app.bot.main import prepare_database
+    from tests.factories import reset_database
     from app.core.db import Base, engine, init_db, session_factory
     from app.models import (
         DeliveryZone,
@@ -50,9 +51,7 @@ async def _run():
     registry.FETCHERS["telebirr"] = lookup_down
 
     await engine.dispose()
-    async with engine.begin() as c:
-        await c.run_sync(Base.metadata.drop_all)
-    await init_db()
+    await reset_database()
     await prepare_database()
     webapp_api._photo_cache.clear()
     seller_api._upload_log.clear()

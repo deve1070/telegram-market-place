@@ -8,14 +8,13 @@ from sqlalchemy import select
 
 async def main():
     from app.bot.main import prepare_database
+    from tests.factories import reset_database
     from app.core.db import Base, engine, init_db, session_factory
     from app.models import DeliveryZone, Product, ProductPhoto, Shop, ShopPaymentAccount, User
     from app.services import variants
     from tests.factories import make_product
 
-    async with engine.begin() as c:
-        await c.run_sync(Base.metadata.drop_all)
-    await init_db()
+    await reset_database()
     await prepare_database()
     async with session_factory() as s:
         owner = User(telegram_id=2001, name="Seller Sam", language="en")

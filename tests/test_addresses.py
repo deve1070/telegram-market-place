@@ -14,14 +14,13 @@ def test_address_book():
 
 
 async def _run():
+    from tests.factories import reset_database
     from app.core.db import Base, engine, init_db, session_factory
     from app.models import User
     from app.services import addresses as ad
 
     await engine.dispose()
-    async with engine.begin() as c:
-        await c.run_sync(Base.metadata.drop_all)
-    await init_db()
+    await reset_database()
     try:
         async with session_factory() as s:
             u1, u2 = User(telegram_id=1, name="A"), User(telegram_id=2, name="B")
