@@ -14,10 +14,10 @@ from app.core.utils import esc, etb
 from app.i18n import t
 from app.models import Order, OrderItem, Product, ProductVariant, Shop, User
 from app.services import jobs, members
+from app.services.orders import SALE_STATUSES
 from app.services.entitlements import effective_plan
 
 SUMMARY_WEEKDAY, SUMMARY_HOUR_UTC = 0, 6  # Monday 09:00 in Addis Ababa
-COUNTED = ("placed", "accepted", "packed", "shipped", "delivered")  # orders that count as sales
 EXPORT_MAX = 5000  # order lines per export file
 
 
@@ -70,7 +70,7 @@ async def low_stock_alerts(bot: Bot, session: AsyncSession) -> int:
 async def _sales(session: AsyncSession, shop_id: int, start: datetime, end: datetime) -> tuple[int, float]:
     row = (await session.execute(
         select(func.count(Order.id), func.coalesce(func.sum(Order.total), 0))
-        .where(Order.shop_id == shop_id, Order.status.in_(COUNTED), Order.created_at >= start, Order.created_at < end)
+        .where(Order.shop_id == shop_id, Order.status.in_(SALE_STATUSES), Order.created_at >= start, Order.created_at < end)
     )).one()
     return row[0], float(row[1])
 
@@ -82,7 +82,7 @@ async def summary_text(session: AsyncSession, shop: Shop, now: datetime, lang: s
     top = (await session.execute(
         select(OrderItem.title, OrderItem.variant_label, func.sum(OrderItem.qty).label("q"))
         .join(Order, Order.id == OrderItem.order_id)
-        .where(Order.shop_id == shop.id, Order.status.in_(COUNTED), Order.created_at >= week)
+        .where(Order.shop_id == shop.id, Order.status.in_(SALE_STATUSES), Order.created_at >= week)
         .group_by(OrderItem.title, OrderItem.variant_label).order_by(func.sum(OrderItem.qty).desc()).limit(3)
     )).all()
     viewed = (await session.scalars(

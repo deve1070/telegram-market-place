@@ -22,6 +22,7 @@ from app.services import cart, discounts, distance, friends
 # seller-driven transitions; buyer confirms "delivered"
 NEXT_STATUS = {"placed": "accepted", "accepted": "packed", "packed": "shipped"}
 CANCELLABLE = {"awaiting_payment", "placed", "accepted"}
+SALE_STATUSES = ("placed", "accepted", "packed", "shipped", "delivered")  # orders that count as sales
 # a cash-on-delivery order the buyer can refuse at the door: it may already be with a courier
 REFUSABLE = {"accepted", "packed", "shipped"}
 

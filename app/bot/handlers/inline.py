@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Product, Shop, User
-from app.services import channels, members
+from app.services import channels, members, social_proof
 
 router = Router()
 RESULTS = 20
@@ -35,8 +35,10 @@ async def search(session: AsyncSession, user: User, text: str) -> list[tuple[Pro
 async def on_inline(query: InlineQuery, session: AsyncSession, user: User, lang: str, bot: Bot):
     username = (await bot.me()).username
     results = []
-    for p, shop in await search(session, user, query.query):
-        text, buttons = channels.render(p, shop, lang, username)
+    found = await search(session, user, query.query)
+    sold = await social_proof.sold_counts(session, [p.id for p, _s in found])
+    for p, shop in found:
+        text, buttons = channels.render(p, shop, lang, username, sold.get(p.id, 0))
         markup = channels.markup(buttons)
         if p.photos:
             results.append(InlineQueryResultCachedPhoto(

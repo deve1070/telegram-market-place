@@ -49,6 +49,7 @@ from app.services import (
     questions,
     reviews,
     shop_profile,
+    social_proof,
 )
 from app.services import payments as pay_svc
 from app.webapp.auth import validate_init_data
@@ -173,9 +174,11 @@ def variant_json(v: ProductVariant) -> dict:
     }
 
 
-def product_json(p: Product) -> dict:
+def product_json(p: Product, sold: int = 0) -> dict:
     """`price` is the lowest price (with `price_varies` when variants differ), `stock` the sum over variants. Only
-    switched-on variants are listed; buyers pick one by its id."""
+    switched-on variants are listed; buyers pick one by its id. `sold`: [number, rounded down] or null (see
+    social_proof)."""
+    shown = social_proof.shown(sold)
     return {
         "id": p.id,
         "shop_id": p.shop_id,
@@ -192,6 +195,7 @@ def product_json(p: Product) -> dict:
         "stock": p.total_stock,
         "photos": [ph.id for ph in p.photos],  # display order, first = cover; served by /api/photos/{id}
         "category_id": p.category_id,
+        "sold": list(shown) if shown else None,
     }
 
 
@@ -424,8 +428,9 @@ async def shop_products(request, session, user):
             q.order_by(Product.id.desc()).limit(PAGE + 1).offset(page_no * PAGE)
         )
     ).all()
+    sold = await social_proof.sold_counts(session, [p.id for p in rows[:PAGE]])
     return web.json_response(
-        {"items": [product_json(p) for p in rows[:PAGE]], "has_more": len(rows) > PAGE}
+        {"items": [product_json(p, sold.get(p.id, 0)) for p in rows[:PAGE]], "has_more": len(rows) > PAGE}
     )
 
 
@@ -437,7 +442,8 @@ async def product_detail(request, session, user):
     if not p or p.status != "active":
         raise ApiError(404, "product_not_found")
     await _active_shop(session, p.shop_id)
-    return web.json_response({"product": product_json(p)})
+    sold = await social_proof.sold_counts(session, [p.id])
+    return web.json_response({"product": product_json(p, sold.get(p.id, 0))})
 
 
 @authed

@@ -419,5 +419,7 @@
   "partner_earned": "Commission earned",
   "partner_paid": "Paid so far",
   "partner_owed": "Still owed",
-  "partner_note": "Counted from delivered orders that used this code. The shop sees the same numbers."
+  "partner_note": "Counted from delivered orders that used this code. The shop sees the same numbers.",
+  "proof_sold": "🔥 {n} sold",
+  "proof_sold_plus": "🔥 {n}+ sold"
 }

@@ -420,5 +420,7 @@
  "partner_earned": "Komishinii argame",
  "partner_paid": "Hanga ammaatti kaffalame",
  "partner_owed": "Ammallee kan kaffalamu",
- "partner_note": "Ajajoota ga'an koodii kana fayyadaman irraa lakkaa'ame. Suuqiinis lakkoofsota walfakkaatan arga."
+ "partner_note": "Ajajoota ga'an koodii kana fayyadaman irraa lakkaa'ame. Suuqiinis lakkoofsota walfakkaatan arga.",
+ "proof_sold": "🔥 {n} gurgurameera",
+ "proof_sold_plus": "🔥 {n}+ gurgurameera"
 }

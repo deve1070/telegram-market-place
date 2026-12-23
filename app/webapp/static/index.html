@@ -972,6 +972,8 @@
             "inviteFriend": "Invite a friend: you both get {r} off",
             "yourCode": "Your welcome code {c} is filled in at checkout.",
             "e_friend_not_allowed": "Invites open after your first order from this shop arrives.",
+            "soldN": "{n} sold",
+            "soldPlus": "{n}+ sold",
           },
           am: {
             shops: "ሱቆች",
@@ -1085,6 +1087,8 @@
             "inviteFriend": "ጓደኛ ይጋብዙ፦ ሁለታችሁም {r} ቅናሽ ታገኛላችሁ",
             "yourCode": "የእንኳን ደህና መጡ ኮድዎ {c} ሲያዝዙ ይሞላል።",
             "e_friend_not_allowed": "ግብዣዎች ከዚህ ሱቅ የመጀመሪያ ትዕዛዝዎ ሲደርስ ይከፈታሉ።",
+            "soldN": "{n} ተሽጧል",
+            "soldPlus": "ከ{n} በላይ ተሽጧል",
           },
         };
         /* Afaan Oromoo and Tigrinya are drafts written without a native speaker: have them reviewed before
@@ -1232,6 +1236,8 @@
           "inviteFriend": "Michuu affeeri: lachuu keessan {r} hir'isa argattu",
           "yourCode": "Koodiin baga nagaan dhuftee kee {c} yeroo ajajattu guutama.",
           "e_friend_not_allowed": "Affeerraan erga ajajni kee jalqabaa suuqii kana irraa ga'ee booda banama.",
+          "soldN": "{n} gurgurameera",
+          "soldPlus": "{n}+ gurgurameera",
         };
         TXT.ti = {
           "shops": "ድኳናት",
@@ -1376,6 +1382,8 @@
           "inviteFriend": "ዓርኪ ዕደሙ፦ ክልቴኹም {r} ቅናሽ ትረኽቡ",
           "yourCode": "ኮድ እንቋዕ ብደሓን መጻእኩም {c} ኣብ ምእዛዝ ይመልእ።",
           "e_friend_not_allowed": "ዕድመታት ቀዳማይ ትእዛዝኩም ካብዚ ድኳን ምስ በጽሐ ይኽፈቱ።",
+          "soldN": "{n} ተሸይጡ",
+          "soldPlus": "ልዕሊ {n} ተሸይጡ",
         };
         Object.assign(TXT.am, {
           "phoneHint": "0911 22 33 44",
@@ -1729,6 +1737,9 @@
         }
         /* lowest price, with "from" when the variants cost different amounts */
         const was = (old) => (old ? `<s class="muted small">${moneyText(old)}</s> ` : "");
+        /* "🔥 12 sold" / "🔥 50+ sold" (the server leaves it out below 3) */
+        const soldHtml = (p) =>
+          p.sold ? `<div class="muted small">🔥 ${t(p.sold[1] ? "soldPlus" : "soldN", { n: p.sold[0] })}</div>` : "";
         const priceHtml = (p) =>
           p.price_varies
             ? `<small>${t("from")}</small> ${was(p.compare_at)}${money(p.price)}`
@@ -1876,7 +1887,7 @@
               );
             const specs = Object.entries(p.attributes || {});
             return `<div class="page">${gallery(p)}
-      <h1>${esc(p.title)}</h1><div class="price" style="font-size:22px">${v ? was(v.compare_at) + money(v.price) : priceHtml(p)}</div>
+      <h1>${esc(p.title)}</h1><div class="price" style="font-size:22px">${v ? was(v.compare_at) + money(v.price) : priceHtml(p)}</div>${soldHtml(p)}
       <div class="chips">${p.brand ? `<span class="chip">${esc(p.brand)}</span>` : ""}<span class="chip">${t("cond_" + p.condition)}</span></div>
       <p class="muted small">${out ? t("soldOut") : `${stock} ${t("inStock")}`}${shop ? `, ${esc(shop.name)}` : ""}</p>
       ${optionsHtml(p)}
@@ -1986,7 +1997,7 @@
               ? `<button class="btn alt" data-act="product" data-id="${p.id}">${t("chooseOptions")}</button>`
               : `<button class="btn" data-act="quickAdd" data-id="${p.id}">${t("addToCart")} · ${moneyText(ready[0].price)}</button>`;
           return `<div class="pcard fcard" data-act="product" data-id="${p.id}">${gallery(p)}
-    <div class="ftitle">${esc(p.title)}</div><div class="price">${priceHtml(p)}</div>
+    <div class="ftitle">${esc(p.title)}</div><div class="price">${priceHtml(p)}</div>${soldHtml(p)}
     <div class="chips">${p.brand ? `<span class="chip">${esc(p.brand)}</span>` : ""}<span class="chip">${t("cond_" + p.condition)}</span>${p.stock < 1 ? `<span class="chip">${t("soldOut")}</span>` : ""}</div>
     ${opts}
     ${p.description ? `<p class="fdesc${long ? " folded" : ""}">${esc(p.description)}</p>${long ? `<button class="ghost small" data-act="unfold">${t("more")}</button>` : ""}` : ""}
@@ -2004,7 +2015,7 @@
               (
                 p,
               ) => `<button class="pcard" data-act="product" data-id="${p.id}">${thumb(p)}
-    <div class="pt">${esc(p.title)}</div><div class="price">${priceHtml(p)}</div>${p.stock < 1 ? `<div class="muted small">${t("soldOut")}</div>` : ""}</button>`,
+    <div class="pt">${esc(p.title)}</div><div class="price">${priceHtml(p)}</div>${soldHtml(p)}${p.stock < 1 ? `<div class="muted small">${t("soldOut")}</div>` : ""}</button>`,
             )
             .join("")}</div>
     ${S.more ? `<p><button class="btn alt" data-act="more">${t("more")}</button></p>` : ""}`;

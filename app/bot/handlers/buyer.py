@@ -40,6 +40,7 @@ from app.services import (
     plans,
     reviews,
     shop_profile,
+    social_proof,
     variants,
 )
 
@@ -179,24 +180,32 @@ def _details(p, lang: str) -> str:
     return "\n".join(lines)
 
 
-def _product_text(p, lang: str, limit: int | None = None) -> str:
-    """The product card. With `limit` the description is shortened so the whole card fits in that many characters
-    (the markup is counted too, which errs on the safe side)."""
+def _product_text(p, lang: str, proof: str = "", limit: int | None = None) -> str:
+    """The product card, with the "sold" and stars line (social_proof.line) under it. With `limit` the description
+    is shortened so the whole card fits in that many characters (the markup is counted too, which errs on the safe
+    side)."""
     fields = dict(
         title=esc(p.title),
         details=_details(p, lang),
         price=price_label(p, lang),
         stock=p.total_stock,
     )
+    tail = "\n" + proof if proof else ""
     gap = "\n\n"  # the description is its own paragraph; without one no empty lines are left behind
-    text = t("product_card", lang, desc=gap + esc(p.description) if p.description else "", **fields)
+    text = t("product_card", lang, desc=gap + esc(p.description) if p.description else "", **fields) + tail
     if limit is None or len(text) <= limit:
         return text
-    room = limit - len(t("product_card", lang, desc=gap, **fields)) - 1
+    room = limit - len(t("product_card", lang, desc=gap, **fields) + tail) - 1
     desc = p.description[: max(0, room)]
     while desc and len(esc(desc)) > room:  # escaping makes "<", ">", "&" longer, so shorten until it fits
         desc = desc[:-1]
-    return t("product_card", lang, desc=gap + esc(desc.rstrip()) + "…", **fields)
+    return t("product_card", lang, desc=gap + esc(desc.rstrip()) + "…", **fields) + tail
+
+
+async def _proof(session: AsyncSession, p, lang: str) -> str:
+    """The product's "sold" count and its shop's stars, for the card."""
+    sold = (await social_proof.sold_counts(session, [p.id])).get(p.id, 0)
+    return social_proof.line(sold, await catalog.get_shop(session, p.shop_id), lang)
 
 
 def _product_kb(p, idx: int, lang: str):
@@ -219,17 +228,17 @@ def _product_kb(p, idx: int, lang: str):
     return b.as_markup()
 
 
-async def send_product_card(message: Message, p, lang: str, session: AsyncSession | None = None):
+async def send_product_card(message: Message, p, lang: str, session: AsyncSession):
+    proof = await _proof(session, p, lang)
     if p.photos:
         await message.answer_photo(
             p.photos[0].file_id,
-            caption=_product_text(p, lang, CAPTION_MAX),
+            caption=_product_text(p, lang, proof, CAPTION_MAX),
             reply_markup=_product_kb(p, 0, lang),
         )
     else:
-        await message.answer(_product_text(p, lang), reply_markup=_product_kb(p, 0, lang))
-    if session is not None:
-        await insights.count_view(session, p.id)
+        await message.answer(_product_text(p, lang, proof), reply_markup=_product_kb(p, 0, lang))
+    await insights.count_view(session, p.id)
 
 
 @router.callback_query(F.data.startswith("pph:"))
@@ -240,7 +249,7 @@ async def cb_product_photo(cb: CallbackQuery, session: AsyncSession, lang: str):
         return await cb.answer(t("no_products", lang), show_alert=True)
     i = int(idx) % len(p.photos)  # the photo list may have changed since the buttons were made
     await cb.message.edit_media(
-        InputMediaPhoto(media=p.photos[i].file_id, caption=_product_text(p, lang, CAPTION_MAX)),
+        InputMediaPhoto(media=p.photos[i].file_id, caption=_product_text(p, lang, await _proof(session, p, lang), CAPTION_MAX)),
         reply_markup=_product_kb(p, i, lang),
     )
     await cb.answer()
