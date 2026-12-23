@@ -218,5 +218,14 @@
  "code_invalid_min": "ዝቅተኛው ትዕዛዝ ከ0 ማነስ አይችልም።",
  "code_invalid_uses": "የአጠቃቀም ገደቡ 1 ወይም ከዚያ በላይ መሆን አለበት።",
  "code_invalid_days": "ማብቂያው ከ1-365 ቀናት መሆን አለበት።",
- "code_invalid_taken": "በዚህ ስም ኮድ አስቀድመው አለዎት።"
+ "code_invalid_taken": "በዚህ ስም ኮድ አስቀድመው አለዎት።",
+ "btn_notify_back": "🔔 ሲመለስ አሳውቁኝ",
+ "notify_set": "🔔 ሲመለስ እዚህ መልዕክት እንልክልዎታለን።",
+ "notify_in_stock": "አሁን አለ።",
+ "stock_back": "🔔 <b>{name}</b> ተመልሷል፣ {price}።",
+ "btn_view_product": "👀 እይ",
+ "cart_reminder": "🛒 በቅርጫትዎ ዕቃዎች ትተዋል። ዝግጁ ሲሆኑ እዚያው ይጠብቁዎታል።",
+ "btn_open_cart": "🛒 ቅርጫቴን ክፈት",
+ "btn_stop_reminders": "🔕 እነዚህን ማስታወሻዎች አቁም",
+ "reminders_stopped": "እሺ፣ ከአሁን በኋላ የቅርጫት ማስታወሻ አይላክም።"
 }

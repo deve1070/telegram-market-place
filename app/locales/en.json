@@ -322,5 +322,14 @@
   "code_invalid_min": "The minimum order can't be negative.",
   "code_invalid_uses": "The use limit must be 1 or more.",
   "code_invalid_days": "Expiry must be 1-365 days.",
-  "code_invalid_taken": "You already have a code with that name."
+  "code_invalid_taken": "You already have a code with that name.",
+  "btn_notify_back": "🔔 Tell me when it's back",
+  "notify_set": "🔔 We'll message you here when it's back in stock.",
+  "notify_in_stock": "It's in stock right now.",
+  "stock_back": "🔔 <b>{name}</b> is back in stock, {price}.",
+  "btn_view_product": "👀 View",
+  "cart_reminder": "🛒 You left items in your cart. They're still there when you're ready.",
+  "btn_open_cart": "🛒 Open my cart",
+  "btn_stop_reminders": "🔕 Stop these reminders",
+  "reminders_stopped": "OK, no more cart reminders."
 }

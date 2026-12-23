@@ -35,6 +35,7 @@ from app.models import (
 )
 from app.services import (
     addresses,
+    alerts,
     cart,
     catalog,
     delivery,
@@ -677,6 +678,55 @@ async def order_pay(request, session, user):
     return web.json_response({"ok": True})
 
 
+# ---------------- the shared cart, and back-in-stock alerts ----------------
+async def _cart_json(session: AsyncSession, user: User) -> dict:
+    rows = await cart.get_items(session, user.id)
+    shop = await session.get(Shop, rows[0][2].shop_id) if rows else None
+    return {
+        "shop_id": shop.id if shop else None,
+        "shop_name": shop.name if shop else "",
+        "items": [
+            {"vid": v.id, "pid": p.id, "title": p.title, "label": v.label, "price": float(v.price), "qty": c.qty,
+             "stock": v.stock, "photo": p.photos[0].id if p.photos else None}
+            for c, v, p in rows
+        ],
+    }
+
+
+@authed
+async def get_cart(request, session, user):
+    """The user's cart, shared with the chat: the Mini App shows this one."""
+    return web.json_response(await _cart_json(session, user))
+
+
+@authed
+async def put_cart(request, session, user):
+    """The Mini App saves its cart after each change: {"items": [{"variant_id", "qty"}]}. The answer is the cart as
+    stored (quantities capped at the stock, unavailable lines dropped)."""
+    raw = (await _json(request)).get("items")
+    if not isinstance(raw, list) or len(raw) > MAX_ITEMS:
+        raise ApiError(400, "items")
+    lines = []
+    for it in raw:
+        if not isinstance(it, dict):
+            raise ApiError(400, "items")
+        v = await session.get(ProductVariant, _int(it.get("variant_id"), "items"))
+        if v:
+            lines.append((v, _int(it.get("qty"), "items", 1, MAX_QTY)))
+    await cart.replace(session, user.id, lines)
+    return web.json_response(await _cart_json(session, user))
+
+
+@authed
+async def stock_alert(request, session, user):
+    v = await session.get(ProductVariant, _int((await _json(request)).get("variant_id"), "variant_not_found"))
+    if not v or not v.active or not await catalog.visible_product(session, v.product_id):
+        raise ApiError(404, "variant_not_found")
+    if not await alerts.request_alert(session, user, v):
+        raise ApiError(409, "in_stock")
+    return web.json_response({"ok": True})
+
+
 # ---------------- discount codes ----------------
 @authed
 async def discount_preview(request, session, user):
@@ -726,6 +776,9 @@ def register(app: web.Application) -> None:
     r.add_get("/api/products/{pid}", product_detail)
     r.add_post("/api/checkout", checkout)
     r.add_post("/api/questions", ask_seller)
+    r.add_get("/api/cart", get_cart)
+    r.add_put("/api/cart", put_cart)
+    r.add_post("/api/stock-alerts", stock_alert)
     r.add_get("/api/shops/{sid}/discount", discount_preview)
     r.add_get("/api/addresses", my_addresses)
     r.add_delete("/api/addresses/{aid}", delete_address)

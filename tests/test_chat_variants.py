@@ -63,9 +63,9 @@ async def _run():
         assert "Which one of" in tg.last(BUYER)
         kb = str(tg.last_markup(BUYER))
         assert "S — 500.00 ETB" in kb
-        assert "M — sold out" in kb and "L —" not in kb  # sold out shown but inert, switched off hidden
+        assert "M — sold out 🔔" in kb and "L —" not in kb  # sold out offers an alert, switched off hidden
         await tg.press(BUYER, "M — sold out")
-        assert tg.alerts()[-1] == ""  # nothing happens
+        assert "when it's back" in tg.alerts()[-1]  # not added to the cart: a back-in-stock request
         await tg.press(BUYER, "S —")
         await tg.press(BUYER, "S —")
         await tg.press(BUYER, "S —")  # only 2 in stock

@@ -108,7 +108,8 @@ try {
   click(radioCard.querySelector("[data-act=unfold]"));
   check("…'more' unfolds it in place (still on the list) and becomes 'less'",
     !radioCard.querySelector(".fdesc").classList.contains("folded") && /Show less/.test(radioCard.querySelector("[data-act=unfold]").textContent) && $$(".fcard").length === 3);
-  check("a sold-out product's button is disabled", $$(".fcard").find(c => /Sold out lamp/.test(c.textContent)).querySelector("button[disabled]"));
+  check("a sold-out product offers a back-in-stock alert instead of Add to cart",
+    /when it's back/.test($$(".fcard").find(c => /Sold out lamp/.test(c.textContent)).querySelector("[data-act=notifyMe]").textContent));
   const quick = shoesCard().querySelector("[data-act=quickAdd]");
   check("a product without options can be added straight from the list", quick && /Add to cart · 1,500 ETB/.test(quick.textContent));
   click(quick);
@@ -282,7 +283,15 @@ try {
   await dl.waitFor(() => /Choose options/.test(dl.tg.main.text), "options product page");
   const roast = name => [...dl.$$("[data-act=pick]")].find(b => b.textContent === name);
   check("product page: main button asks for a choice and is disabled", !dl.tg.main.enabled && roast("Light") && roast("Dark"));
-  check("sold-out variant is shown but can't be picked", roast("Dark").disabled && !roast("Light").disabled);
+  check("a sold-out variant is crossed out, but can be picked to ask for an alert", roast("Dark").classList.contains("soldout") && !roast("Dark").disabled && !roast("Light").classList.contains("soldout"));
+  dl.click(roast("Dark"));
+  await dl.waitFor(() => dl.$("[data-act=notifyMe]"), "alert button");
+  check("…picking it shows Sold out and a back-in-stock button", /Sold out/.test(dl.tg.main.text) && !dl.tg.main.enabled);
+  dl.click(dl.$("[data-act=notifyMe]"));
+  await dl.waitFor(() => [...dl.$$(".toast")].some(x => /when it's back/.test(x.textContent)), "alert set");
+  check("…which records the request", true);
+  dl.click(roast("Dark"));  // a second tap clears the choice again
+  await dl.waitFor(() => /Choose options/.test(dl.tg.main.text), "choice cleared");
   check("brand, condition and details are shown", /Yirga/.test(dl.text()) && /New/.test(dl.text()) && /Origin/.test(dl.$(".specs").textContent) && /Sidamo/.test(dl.$(".specs").textContent));
   dl.click(roast("Light"));
   await dl.waitFor(() => /Add to cart · 350 ETB/.test(dl.tg.main.text) && dl.tg.main.enabled, "light roast chosen");

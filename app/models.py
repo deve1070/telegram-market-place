@@ -32,6 +32,9 @@ class User(Base):
     current_shop_id: Mapped[int | None] = mapped_column(
         default=None
     )  # storefront context
+    reminders_off: Mapped[bool] = mapped_column(default=False)  # no "items left in your cart" reminders
+    cart_updated_at: Mapped[datetime | None] = mapped_column(DateTime, default=None)  # naive UTC
+    cart_reminded: Mapped[bool] = mapped_column(default=False)  # reminded since the cart last changed
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 
@@ -168,6 +171,19 @@ class DiscountCode(Base):
     used: Mapped[int] = mapped_column(default=0)  # placed orders using it (a cancelled order gives its use back)
     expires_at: Mapped[datetime | None] = mapped_column(DateTime, default=None)  # naive UTC
     active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
+    )
+
+
+class StockAlert(Base):
+    """A buyer asked to be told when a sold-out variant has stock again. Deleted once they are told."""
+
+    __tablename__ = "stock_alerts"
+    __table_args__ = (UniqueConstraint("user_id", "variant_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    variant_id: Mapped[int] = mapped_column(ForeignKey("product_variants.id"), index=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
     )

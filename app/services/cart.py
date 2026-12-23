@@ -1,7 +1,19 @@
-from sqlalchemy import delete, select
+"""One cart per user, shared by the chat and the Mini App (which saves its cart here). A cart holds one shop's items."""
+
+from datetime import datetime, timezone
+
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import CartItem, Product, ProductVariant
+from app.models import CartItem, Product, ProductVariant, User
+
+
+async def _touch(session: AsyncSession, user_id: int) -> None:
+    """The cart changed: the reminder clock starts again."""
+    await session.execute(
+        update(User).where(User.id == user_id)
+        .values(cart_updated_at=datetime.now(timezone.utc).replace(tzinfo=None), cart_reminded=False)
+    )
 
 
 async def get_items(
@@ -19,6 +31,7 @@ async def get_items(
 
 async def clear(session: AsyncSession, user_id: int) -> None:
     await session.execute(delete(CartItem).where(CartItem.user_id == user_id))
+    await _touch(session, user_id)
 
 
 async def add(session: AsyncSession, user_id: int, variant: ProductVariant) -> tuple[bool, bool]:
@@ -37,4 +50,22 @@ async def add(session: AsyncSession, user_id: int, variant: ProductVariant) -> t
         existing.qty = new_qty
     else:
         session.add(CartItem(user_id=user_id, variant_id=variant.id, qty=1))
+    await _touch(session, user_id)
     return True, reset
+
+
+async def replace(session: AsyncSession, user_id: int, lines: list[tuple[ProductVariant, int]]) -> None:
+    """Make the cart exactly these lines (the Mini App saving its cart). Quantities are capped at the stock; lines
+    from another shop than the first, switched-off variants and hidden products are dropped."""
+    await session.execute(delete(CartItem).where(CartItem.user_id == user_id))
+    shop_id = None
+    for v, qty in lines:
+        p = v.product
+        if shop_id is None:
+            shop_id = p.shop_id
+        qty = min(qty, v.stock)
+        if p.shop_id != shop_id or p.status != "active" or not v.active or qty < 1:
+            continue
+        session.add(CartItem(user_id=user_id, variant_id=v.id, qty=qty))
+    await session.flush()
+    await _touch(session, user_id)

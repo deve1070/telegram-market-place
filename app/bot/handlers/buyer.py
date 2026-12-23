@@ -28,6 +28,7 @@ from app.i18n import all_t, t
 from app.models import DeliveryZone, ProductVariant, ShopPaymentAccount, User
 from app.services import (
     addresses,
+    alerts,
     cart,
     catalog,
     delivery,
@@ -205,10 +206,12 @@ def _product_kb(p, idx: int, lang: str):
             InlineKeyboardButton(text="▶", callback_data=f"pph:{p.id}:{(idx + 1) % n}"),
         )
     ready = variants.buyable(p)
-    if p.options and ready:  # the buyer picks a variant first
+    if p.options and p.active_variants:  # the buyer picks a variant first (sold-out ones offer an alert)
         b.row(InlineKeyboardButton(text=t("btn_choose_options", lang), callback_data=f"opts:{p.id}"))
     elif ready:  # no options: the product's only variant
         b.row(InlineKeyboardButton(text=t("add_to_cart", lang), callback_data=f"addv:{ready[0].id}"))
+    elif p.active_variants:  # sold out
+        b.row(InlineKeyboardButton(text=t("btn_notify_back", lang), callback_data=f"notify:{p.active_variants[0].id}"))
     b.row(InlineKeyboardButton(text=t("q_btn_ask", lang), callback_data=f"ask:{p.id}"))
     return b.as_markup()
 
@@ -253,13 +256,36 @@ async def cb_options(cb: CallbackQuery, session: AsyncSession, lang: str):
     for v in p.active_variants:
         if v.stock > 0:
             b.button(text=f"{v.label} — {etb(v.price)}", callback_data=f"addv:{v.id}")
-        else:
-            b.button(text=f"{v.label} — {t('variant_sold_out', lang)}", callback_data="noop")
+        else:  # sold out: ask to be told when it's back
+            b.button(text=f"{v.label} — {t('variant_sold_out', lang)} 🔔", callback_data=f"notify:{v.id}")
     b.adjust(1)
     await cb.message.answer(
         t("choose_variant", lang, title=esc(p.title)), reply_markup=b.as_markup()
     )
     await cb.answer()
+
+
+@router.callback_query(F.data.regexp(r"^notify:\d+$"))
+async def cb_notify(cb: CallbackQuery, session: AsyncSession, user: User, lang: str):
+    v = await session.get(ProductVariant, int(cb.data.split(":")[1]))
+    if not v or not v.active:
+        return await cb.answer()
+    if not await alerts.request_alert(session, user, v):
+        return await cb.answer(t("notify_in_stock", lang), show_alert=True)
+    await cb.answer(t("notify_set", lang), show_alert=True)
+
+
+@router.callback_query(F.data == "showcart")
+async def cb_show_cart(cb: CallbackQuery, session: AsyncSession, user: User, lang: str):
+    await show_cart(cb.message, session, user, lang)
+    await cb.answer()
+
+
+@router.callback_query(F.data == "remoff")
+async def cb_reminders_off(cb: CallbackQuery, user: User, lang: str):
+    user.reminders_off = True
+    await cb.message.edit_reply_markup(reply_markup=None)
+    await cb.answer(t("reminders_stopped", lang), show_alert=True)
 
 
 # ---------------- cart ----------------

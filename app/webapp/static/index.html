@@ -212,6 +212,9 @@
         border-radius: 999px;
         border: 1px solid var(--line);
       }
+      .cat.soldout {
+        text-decoration: line-through;
+      }
       .cat:disabled {
         opacity: 0.4;
         text-decoration: line-through;
@@ -835,6 +838,9 @@
             chooseOptions: "Choose options",
             productGone: "This product is no longer available.",
             askSeller: "Ask the seller",
+            notifyBack: "Tell me when it's back",
+            notifySet: "We'll message you in the bot when it's back.",
+            e_in_stock: "It's in stock now.",
             discount: "Discount",
             discountCode: "Discount code",
             codeHint: "Discount code (optional)",
@@ -980,6 +986,9 @@
             chooseOptions: "አማራጭ ይምረጡ",
             productGone: "ይህ ምርት ከአሁን በኋላ የለም።",
             askSeller: "ሻጩን ይጠይቁ",
+            notifyBack: "ሲመለስ አሳውቁኝ",
+            notifySet: "ሲመለስ በቦቱ መልዕክት እንልክልዎታለን።",
+            e_in_stock: "አሁን አለ።",
             discount: "ቅናሽ",
             discountCode: "የቅናሽ ኮድ",
             codeHint: "የቅናሽ ኮድ (አማራጭ)",
@@ -1154,13 +1163,41 @@
           fatal: "",
           review: { open: null, stars: 0 },
         };
+        let cartPush = null,
+          cartRev = 0;
         const saveCart = () => {
           try {
             localStorage.setItem("cart.v2", JSON.stringify(S.cart));
           } catch (e) {
             /* private mode */
           }
+          clearTimeout(cartPush);
+          const rev = ++cartRev;
+          cartPush = setTimeout(() => pushCart(rev), 400); // a burst of +/- taps is saved once
         };
+        /* save the cart on the server; its answer (quantities capped at stock) is taken unless the cart changed since */
+        async function pushCart(rev) {
+          try {
+            const c = await api("/api/cart", {
+              method: "PUT",
+              body: { items: S.cart.items.map((i) => ({ variant_id: i.vid, qty: i.qty })) },
+            });
+            if (rev === cartRev) takeServerCart(c);
+          } catch (e) {
+            /* offline: kept locally, saved with the next change */
+          }
+        }
+        function takeServerCart(c) {
+          S.cart = c.items.length
+            ? { shopId: c.shop_id, shopName: c.shop_name, items: c.items }
+            : emptyCart();
+          try {
+            localStorage.setItem("cart.v2", JSON.stringify(S.cart));
+          } catch (e) {
+            /* private mode */
+          }
+          if (["cart", "shop", "shops"].includes(S.view)) draw();
+        }
         const cartCount = () => S.cart.items.reduce((n, i) => n + i.qty, 0);
         const cartTotal = () =>
           S.cart.items.reduce((n, i) => n + i.qty * i.price, 0);
@@ -1358,10 +1395,12 @@
           );
         }
         /* a value can be picked if some in-stock variant has it and agrees with what is chosen for the other options */
-        const canPick = (p, name, value) =>
+        /* a value can be picked if some variant has it and agrees with what is chosen for the other options;
+           it is marked sold out when none of those has stock (picking it offers a back-in-stock alert) */
+        const canPick = (p, name, value, inStockOnly = false) =>
           p.variants.some(
             (v) =>
-              v.stock > 0 &&
+              (!inStockOnly || v.stock > 0) &&
               v.values[name] === value &&
               (p.options || []).every(
                 (o) =>
@@ -1378,7 +1417,7 @@
                   .filter((x) => p.variants.some((v) => v.values[o.name] === x))
                   .map(
                     (x) =>
-                      `<button class="cat" data-act="pick" data-o="${esc(o.name)}" data-v="${esc(x)}" aria-pressed="${S.sel[o.name] === x}" ${canPick(p, o.name, x) || S.sel[o.name] === x ? "" : "disabled"}>${esc(x)}</button>`,
+                      `<button class="cat${canPick(p, o.name, x, true) ? "" : " soldout"}" data-act="pick" data-o="${esc(o.name)}" data-v="${esc(x)}" aria-pressed="${S.sel[o.name] === x}" ${canPick(p, o.name, x) || S.sel[o.name] === x ? "" : "disabled"}>${esc(x)}</button>`,
                   )
                   .join("")}</div></div>`,
             )
@@ -1496,6 +1535,7 @@
       <p class="muted small">${out ? t("soldOut") : `${stock} ${t("inStock")}`}${shop ? `, ${esc(shop.name)}` : ""}</p>
       ${optionsHtml(p)}
       ${p.description ? `<p>${esc(p.description)}</p>` : ""}
+      ${out && (v || !(p.options || []).length) ? `<p><button class="btn alt" data-act="notifyMe" data-vid="${(v || p.variants[0]).id}">🔔 ${t("notifyBack")}</button></p>` : ""}
       <div id="askbox">${askHtml()}</div>
       ${specs.length ? `<h2>${t("details")}</h2><table class="specs">${specs.map(([k, val]) => `<tr><td>${esc(k)}</td><td>${esc(val)}</td></tr>`).join("")}</table>` : ""}
       ${v && !out ? `<div class="stepper" role="group"><button data-act="pqty" data-d="-1" aria-label="−">−</button><span>${S.qty}</span><button data-act="pqty" data-d="1" aria-label="+">+</button></div>` : ""}</div>`;
@@ -1592,7 +1632,9 @@
             p.description.length > LONG_DESC ||
             p.description.split("\n").length > 5;
           const action = !ready.length
-            ? `<button class="btn alt" disabled>${t("soldOut")}</button>`
+            ? (p.options || []).length
+              ? `<button class="btn alt" data-act="product" data-id="${p.id}">${t("chooseOptions")}</button>`
+              : `<button class="btn alt" data-act="notifyMe" data-vid="${p.variants[0].id}">🔔 ${t("notifyBack")}</button>`
             : (p.options || []).length
               ? `<button class="btn alt" data-act="product" data-id="${p.id}">${t("chooseOptions")}</button>`
               : `<button class="btn" data-act="quickAdd" data-id="${p.id}">${t("addToCart")} · ${moneyText(ready[0].price)}</button>`;
@@ -2103,6 +2145,18 @@
             setHtml("codebox", codeHtml());
             refreshTotals();
           },
+          notifyMe: async (el) => {
+            try {
+              await api("/api/stock-alerts", {
+                method: "POST",
+                body: { variant_id: Number(el.dataset.vid) },
+              });
+            } catch (e) {
+              return fail(e);
+            }
+            buzz();
+            toast(t("notifySet"));
+          },
           askOpen: () => {
             S.ask = true;
             setHtml("askbox", askHtml());
@@ -2419,6 +2473,10 @@
             S.me = await api("/api/me");
             lang = S.me.language === "am" ? "am" : "en";
             S.shops = (await api("/api/shops")).shops;
+            // one cart for the chat and the app: the server's, unless only this device has one (then it is saved)
+            const serverCart = await api("/api/cart");
+            if (serverCart.items.length || !S.cart.items.length) takeServerCart(serverCart);
+            else pushCart(cartRev);
           } catch (e) {
             S.fatal = e && e.status === 401 ? t("e_unauthorized") : errText(e);
             S.fatalRetry = !(e && e.status === 401);
