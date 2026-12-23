@@ -240,6 +240,18 @@ try {
 
   // ---------------------------------------------------------------- 5. deep link
   await api("/api/lang", BUYER, { method: "POST", body: JSON.stringify({ language: "en" }) });
+  // product link: /app?product=<id> opens that product's page, with Back leading to its shop
+  const radioId = (await api("/api/shops/1/products")).body.items.find(p => p.title === "Old radio").id;
+  const pl = await openApp(initData(BUYER), `?product=${radioId}`);
+  await pl.waitFor(() => /Add to cart/.test(pl.tg.main.text) && /Old radio/.test(pl.text()), "product link");
+  check("product link opens the product page directly", pl.tg.back.visible && /200 ETB/.test(pl.tg.main.text));
+  pl.tg.back.handler();
+  await pl.waitFor(() => pl.$$(".pcard").length === 3, "back to its shop");
+  check("…and Back leads to the product's shop", /Awesome/.test(pl.$("h1").textContent));
+  const missingProduct = await openApp(initData(BUYER), "?product=999999");
+  await missingProduct.waitFor(() => missingProduct.$(".toast"), "missingProduct toast");
+  check("a product link to a missing product says so", /no longer available/.test(missingProduct.$(".toast").textContent));
+
   const dl = await openApp(initData(BUYER), "?shop=2");
   await dl.waitFor(() => /Quiet Corner/.test(dl.text()) && dl.$$(".pcard").length === 1, "deep link shop");
   check("deep link /app?shop=<id> opens that shop", true);

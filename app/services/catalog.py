@@ -52,6 +52,20 @@ async def get_product(session: AsyncSession, product_id: int):
     return await session.get(Product, product_id)
 
 
+def product_link(bot_username: str, product_id: int) -> str:
+    """Opens the product card in the bot's chat (channel posts and inline sharing use it)."""
+    return f"https://t.me/{bot_username}?start=p_{product_id}"
+
+
+async def visible_product(session: AsyncSession, product_id: int) -> Product | None:
+    """The product if buyers may see it: shown by its seller, in an active shop."""
+    p = await session.get(Product, product_id)
+    if not p or p.status != "active":
+        return None
+    shop = await session.get(Shop, p.shop_id)
+    return p if shop and shop.status == "active" else None
+
+
 # Suggested details per category (by English name) in each language. Sellers may fill them, leave them empty, or add
 # their own; the names are stored as typed, so a product reads in the language its seller wrote it in.
 _COMMON = {"en": ["Warranty", "Country of origin"], "am": ["ዋስትና", "የተመረተበት ሀገር"]}

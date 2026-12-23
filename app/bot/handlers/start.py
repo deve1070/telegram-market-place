@@ -23,8 +23,15 @@ def lang_kb():
 
 
 async def apply_payload(message: Message, session: AsyncSession, user: User, lang: str, payload: str | None):
-    """Deep links: t.me/<bot>?start=shop_<slug> opens that seller's storefront; staff_<token> joins a shop as staff."""
-    if payload and payload.startswith("shop_"):
+    """Deep links: t.me/<bot>?start=shop_<slug> opens that seller's storefront; p_<id> opens one product;
+    staff_<token> joins a shop as staff."""
+    if payload and payload.startswith("p_") and payload[2:].isdigit():
+        p = await catalog.visible_product(session, int(payload[2:]))
+        if not p:
+            return await message.answer(t("product_gone", lang))
+        user.current_shop_id = p.shop_id
+        await buyer.send_product_card(message, p, lang)
+    elif payload and payload.startswith("shop_"):
         shop = await catalog.get_shop_by_slug(session, payload[5:])
         if shop and shop.status == "active":
             await buyer.open_shop(message, session, user, lang, shop)

@@ -833,6 +833,7 @@
             inStock: "in stock",
             from: "from",
             chooseOptions: "Choose options",
+            productGone: "This product is no longer available.",
             layout: "Layout",
             since: "selling here since {d}",
             deliveredN: "{n} orders delivered",
@@ -960,6 +961,7 @@
             inStock: "በክምችት",
             from: "ጀምሮ",
             chooseOptions: "አማራጭ ይምረጡ",
+            productGone: "ይህ ምርት ከአሁን በኋላ የለም።",
             layout: "አቀማመጥ",
             since: "ከ{d} ጀምሮ እዚህ ይሸጣል",
             deliveredN: "{n} ትዕዛዞች ደርሰዋል",
@@ -1782,6 +1784,20 @@
           }
           if (S.view === "shop") draw();
         }
+        async function openProduct(id) {
+          let p;
+          try {
+            p = (await api("/api/products/" + encodeURIComponent(id))).product;
+          } catch (e) {
+            toast(t("productGone"));
+            return;
+          }
+          await openShop(p.shop_id); // the product page needs its shop (name, delivery, payment)
+          S.product = p;
+          S.qty = 1;
+          preselect(p);
+          go("product");
+        }
         async function loadProducts(reset) {
           if (reset) {
             S.page = 0;
@@ -2318,13 +2334,13 @@
             tab("seller");
             return;
           }
-          // deep links: /app?shop=<id>   or   t.me/<bot>/<app>?startapp=shop_<slug>
-          const param =
-            new URLSearchParams(location.search).get("shop") ||
-            ((W.initDataUnsafe && W.initDataUnsafe.start_param) || "").replace(
-              /^shop_/,
-              "",
-            );
+          // deep links: /app?product=<id> or startapp=p_<id> opens one product; /app?shop=<id> or startapp=shop_<slug> a shop
+          const qs = new URLSearchParams(location.search),
+            sp = (W.initDataUnsafe && W.initDataUnsafe.start_param) || "";
+          const productId =
+            qs.get("product") || (/^p_\d+$/.test(sp) ? sp.slice(2) : "");
+          if (productId) return openProduct(productId);
+          const param = qs.get("shop") || sp.replace(/^shop_/, "");
           const wanted = S.shops.find(
             (s) => String(s.id) === param || s.slug === param,
           );

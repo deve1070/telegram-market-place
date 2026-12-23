@@ -256,5 +256,6 @@
   "staff_invite_used": "This invite link was already used. Ask the shop owner for a new one.",
   "staff_invite_expired": "This invite link has expired. Ask the shop owner for a new one.",
   "staff_invite_member": "You already belong to a shop, so you can't join another one.",
-  "owner_only": "Only the shop owner can do this."
+  "owner_only": "Only the shop owner can do this.",
+  "product_gone": "This product is no longer available."
 }
