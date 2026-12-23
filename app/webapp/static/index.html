@@ -1568,6 +1568,7 @@
           }
           if (["cart", "shop", "shops"].includes(S.view)) draw();
         }
+        let langSave = Promise.resolve(); // the language saves still on their way, in tap order
         const cartCount = () => S.cart.items.reduce((n, i) => n + i.qty, 0);
         const cartTotal = () =>
           S.cart.items.reduce((n, i) => n + i.qty * i.price, 0);
@@ -2549,18 +2550,15 @@
                 behavior: "smooth",
               });
           },
-          lang: async () => {
+          lang: () => {
             const order = Object.keys(LANG_NAMES); // each tap moves to the next language
             lang = order[(order.indexOf(lang) + 1) % order.length];
             draw();
-            try {
-              await api("/api/lang", {
-                method: "POST",
-                body: { language: lang },
-              });
-            } catch (e) {
-              /* cosmetic */
-            }
+            // saves go one after the other: sent together, an earlier tap's save could reach the server last and win
+            const chosen = lang;
+            langSave = langSave
+              .then(() => api("/api/lang", { method: "POST", body: { language: chosen } }))
+              .catch(() => {}); // cosmetic
           },
           shop: (el) => openShop(Number(el.dataset.id)),
           product: (el) => {
