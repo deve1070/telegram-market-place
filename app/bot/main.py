@@ -14,6 +14,7 @@ from app.bot.handlers import (
     admin,
     adminpanel,
     buyer,
+    channels,
     delivery,
     payments,
     plans,
@@ -29,6 +30,7 @@ from app.core.config import settings
 from app.core.db import init_db, session_factory
 from app.i18n import t
 from app.services import backup
+from app.services import channels as channels_svc
 from app.services import payments as pay_svc
 from app.services import plans as plans_svc
 from app.services.catalog import seed_categories
@@ -73,7 +75,14 @@ async def send_plan_notices(bot: Bot) -> None:
 
 
 # Run once a minute, in this order. Each task is separate: one that fails is logged and the others still run.
-BACKGROUND_TASKS = [expire_unpaid_orders, send_plan_notices, backup.daily_backup]
+async def sync_channel_posts(bot: Bot) -> None:
+    """Edit channel posts whose product changed (sold out, back in stock, new price, hidden)."""
+    async with session_factory() as s:
+        await channels_svc.sync_posts(bot, s)
+        await s.commit()
+
+
+BACKGROUND_TASKS = [expire_unpaid_orders, send_plan_notices, sync_channel_posts, backup.daily_backup]
 
 
 async def background_loop(bot: Bot) -> None:
@@ -127,6 +136,7 @@ def build_dispatcher(storage=None) -> Dispatcher:
         adminpanel.router,
         verification.router,
         seller.router,
+        channels.router,
         payments.router,
         delivery.router,
         plans.router,

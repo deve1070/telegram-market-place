@@ -10,7 +10,7 @@ async def main():
     from app.bot.main import prepare_database
     from tests.factories import reset_database
     from app.core.db import Base, engine, init_db, session_factory
-    from app.models import DeliveryZone, Product, ProductPhoto, Shop, ShopMember, ShopPaymentAccount, User
+    from app.models import DeliveryZone, Product, ProductPhoto, Shop, ShopChannel, ShopMember, ShopPaymentAccount, User
     from app.services import variants
     from tests.factories import make_product
 
@@ -97,6 +97,7 @@ async def main():
         s.add(helper)
         await s.flush()
         s.add(ShopMember(shop_id=shop.id, user_id=helper.id, role="staff"))
+        s.add(ShopChannel(shop_id=shop.id, chat_id=-1009988776655, title="Stall Channel", username="stallchannel"))
         await s.commit()
     await engine.dispose()
     print("seeded")

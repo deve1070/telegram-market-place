@@ -17,7 +17,7 @@ from app.core.utils import SLUG_RE, esc, etb, norm_phone
 from app.i18n import t
 from app.models import Product, ProductPhoto, Shop, User
 from app.bot.handlers.plans import plan_status_line
-from app.services import catalog, members, orders, photos, plans, variants, verification
+from app.services import catalog, channels, members, orders, photos, plans, variants, verification
 
 router = Router()
 
@@ -65,6 +65,7 @@ async def sell_entry(message: Message, state: FSMContext, session: AsyncSession,
     b.button(text=t("my_products", lang), callback_data="s:prods")
     b.button(text=t("shop_orders", lang), callback_data="s:orders")
     b.button(text=t("btn_review", lang), callback_data="s:review")
+    b.button(text=t("btn_post_channel", lang), callback_data="s:channel")
     if m.is_owner:  # money, plan, staff and settings are the owner's
         b.button(text=t("btn_payments", lang), callback_data="s:pay")
         b.button(text=t("btn_zones", lang), callback_data="s:zones")
@@ -314,7 +315,16 @@ def _done_kb(lang: str):
 
 @router.message(AddProduct.photo, F.photo)
 async def add_photo(message: Message, state: FSMContext, lang: str):
+    await collect_photo(message, state, lang)
+
+
+async def collect_photo(message: Message, state: FSMContext, lang: str, imported: bool = False):
+    """Add one photo to the product being created. With `imported` (a post forwarded from a channel) and no product
+    started yet, this starts one; an album's other photos then arrive here too."""
     async with _photo_locks[message.from_user.id]:
+        if imported and await state.get_state() is None:
+            await state.set_state(AddProduct.photo)
+            await state.set_data({"imported": True})
         d = await state.get_data()
         got = d.get("photos", [])
         if len(got) >= photos.MAX_PHOTOS:
@@ -330,7 +340,8 @@ async def add_photo(message: Message, state: FSMContext, lang: str):
             upd["caption"] = message.caption
         await state.update_data(**upd)
     if announce:
-        await message.answer(t("photo_added", lang, max=photos.MAX_PHOTOS), reply_markup=_done_kb(lang))
+        key = "import_started" if d.get("imported") else "photo_added"
+        await message.answer(t(key, lang, max=photos.MAX_PHOTOS), reply_markup=_done_kb(lang))
 
 
 @router.callback_query(AddProduct.photo, F.data == "pdone")
@@ -339,12 +350,24 @@ async def add_photos_done(cb: CallbackQuery, state: FSMContext, session: AsyncSe
     if not d.get("photos"):
         return await cb.answer(t("send_photo_first", lang), show_alert=True)
     await cb.answer()
-    parts = [x.strip() for x in (d.get("caption") or "").split("|")]
-    if len(parts) == 3 and parts[0] and _num(parts[1]) and _num(parts[2], integer=True):
+    caption = d.get("caption") or ""
+    parts = [x.strip() for x in caption.split("|")]
+    if len(parts) == 3 and parts[0] and _num(parts[1]) and _num(parts[2], integer=True):  # "title | price | stock"
         await state.update_data(title=parts[0][:150], price=str(_num(parts[1])), stock=_num(parts[2], integer=True))
         return await _ask_condition(cb.message, state, lang)
-    await state.set_state(AddProduct.title)
-    await cb.message.answer(t("ask_title", lang))
+    title, description = channels.split_caption(caption)
+    if not title:
+        await state.set_state(AddProduct.title)
+        return await cb.message.answer(t("ask_title", lang))
+    # a caption (typically a forwarded channel post): first line = title, the rest = description, price if it has one
+    price = channels.find_price(caption)
+    await state.update_data(title=title, description=description)
+    if price is None:
+        await state.set_state(AddProduct.price)
+        return await cb.message.answer(t("import_ask_price", lang, title=esc(title)))
+    await state.update_data(price=str(price))
+    await state.set_state(AddProduct.stock)
+    await cb.message.answer(t("import_ask_stock", lang, title=esc(title), price=etb(price)))
 
 
 @router.message(AddProduct.photo)
@@ -425,9 +448,16 @@ async def add_category(cb: CallbackQuery, state: FSMContext, session: AsyncSessi
         plan = await plans.effective_plan(session, shop)
         return await cb.answer(t("plan_limit", lang, plan=plan.name, limit=plans.limit_label(limit), used=used), show_alert=True)
     p = Product(shop_id=shop.id, category_id=int(cb.data.split(":")[1]), title=d["title"],
+                description=d.get("description", ""),
                 brand=d.get("brand", ""), condition=d.get("condition", "new"), options=[], attributes={},
                 photos=[ProductPhoto(file_id=f, position=i) for i, f in enumerate(d["photos"])], variants=[])
     variants.set_single(p, Decimal(d["price"]), d["stock"])
     session.add(p)
-    await cb.message.answer(t("product_saved_more" if settings.webapp_url else "product_saved", lang))
+    await session.flush()
+    kb = None
+    if await channels.get_channel(session, shop.id):  # offer to post it right away
+        b = InlineKeyboardBuilder()
+        b.button(text=t("btn_post_channel", lang), callback_data=f"chpost:{p.id}")
+        kb = b.as_markup()
+    await cb.message.answer(t("product_saved_more" if settings.webapp_url else "product_saved", lang), reply_markup=kb)
     await cb.answer()

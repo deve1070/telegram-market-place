@@ -26,7 +26,7 @@ from app.models import (
     User,
 )
 from app.payments.base import PROVIDERS
-from app.services import catalog, delivery, members, orders, photos, plans, shop_profile, variants
+from app.services import catalog, channels, delivery, members, orders, photos, plans, shop_profile, variants
 from app.services import payments as pay_svc
 from app.webapp import api as base
 from app.webapp.api import ApiError, _int, _json, _path_id, authed
@@ -593,6 +593,8 @@ async def _settings_json(
             "links": {k: (shop.links or {}).get(k, "") for k in shop_profile.LINK_SITES},
         },
         "role": request.get("role", "owner"),
+        "channel": await _channel_json(session, shop),
+        "bot_username": username,
         "staff": [
             {"id": u.id, "name": u.name or str(u.telegram_id), "role": role}
             for u, role in await members.list_members(session, shop.id)
@@ -745,6 +747,38 @@ async def delete_account(request, session, user, shop):
     return web.json_response(await _settings_json(request, session, shop))
 
 
+# ---------------- channel ----------------
+async def _channel_json(session: AsyncSession, shop: Shop) -> dict | None:
+    ch = await channels.get_channel(session, shop.id)
+    return {"title": ch.title, "username": ch.username} if ch else None
+
+
+@seller
+async def post_to_channel(request, session, user, shop):
+    p = await _my_product(session, shop, request.match_info["pid"])
+    if p.status != "active":
+        raise ApiError(409, "hidden_product")
+    try:
+        post, ch = await channels.post_product(request.app[BOT_KEY], session, p)
+    except channels.NoChannel:
+        raise ApiError(409, "no_channel")
+    except channels.PostFailed:
+        raise ApiError(502, "post_failed")
+    return web.json_response({"ok": True, "url": channels.post_url(ch, post.message_id)})
+
+
+@owner
+async def unlink_channel(request, session, user, shop):
+    ch = await channels.get_channel(session, shop.id)
+    if ch:
+        await channels.unlink(session, ch.chat_id)
+        try:
+            await request.app[BOT_KEY].leave_chat(ch.chat_id)  # so it doesn't link itself again
+        except Exception:
+            log.info("could not leave channel %s", ch.chat_id, exc_info=True)
+    return web.json_response(await _settings_json(request, session, shop))
+
+
 # ---------------- staff (owner only) ----------------
 @owner
 async def staff_invite(request, session, user, shop):
@@ -785,6 +819,8 @@ def register(app: web.Application) -> None:
     r.add_post("/api/seller/accounts", add_account)
     r.add_delete("/api/seller/accounts/{aid}", delete_account)
     r.add_post("/api/seller/staff/invite", staff_invite)
+    r.add_post("/api/seller/products/{pid}/post", post_to_channel)
+    r.add_delete("/api/seller/channel", unlink_channel)
     r.add_delete("/api/seller/staff/{uid}", staff_remove)
 
 

@@ -390,6 +390,16 @@ try {
   await hp.waitFor(() => hp.$$("[data-act=sTab]").length, "helper dashboard");
   check("staff dashboard: overview, orders and products, but no Settings",
     hp.$$("[data-act=sTab]").length === 3 && ![...hp.$$("[data-act=sTab]")].some(b => /Settings/.test(b.textContent)));
+  check("settings: the linked channel is shown, with Unlink", /Stall Channel/.test(sa.text()) && /@stallchannel/.test(sa.text()) && sa.$("[data-act=sUnlink]"));
+
+  // posting a product to the channel from its editor (the helper may too)
+  hp.click([...hp.$$("[data-act=sTab]")].find(b => /Products/.test(b.textContent)));
+  await hp.waitFor(() => hp.$$("[data-act=sEdit]").length, "helper products");
+  hp.click([...hp.$$("[data-act=sEdit]")].find(b => /Leather shoes/.test(b.textContent)));
+  await hp.waitFor(() => hp.$("[data-act=sPost]"), "post button");
+  hp.click(hp.$("[data-act=sPost]"));
+  await hp.waitFor(() => [...hp.$$(".toast")].some(x => /Posted to your channel/.test(x.textContent)), "posted");
+  check("product editor: Post to channel sends the post", true);
   sa.type(sa.$("#sf-city"), "Bahir Dar"); sa.click(sa.$("[data-act=sSaveInfo]"));
   let city = ""; for (let i = 0; i < 60 && city !== "Bahir Dar"; i++) { city = (await api("/api/seller/settings", SELLER)).body.shop.city; if (city !== "Bahir Dar") await sleep(50); }
   check("shop details saved", city === "Bahir Dar", city);

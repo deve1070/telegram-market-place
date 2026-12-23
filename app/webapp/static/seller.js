@@ -34,7 +34,10 @@ Object.assign(TXT.en, {
   s_options: "Check the options: each needs a name and at least one value, with no value twice (at most 2 options, 12 values each).",
   s_variants: "Fill in a price and stock for the product.", s_variant_values: "A row of the table doesn't match the options. Check the option values.",
   s_variant_duplicate: "Two rows have the same combination.", s_variant_none_active: "At least one combination must be available.",
-  s_condition: "Pick the condition.", s_owner_only: "Only the shop owner can do this.",
+  s_condition: "Pick the condition.", s_no_channel: "Link your channel first (Settings → Channel).", s_hidden_product: "This product is hidden. Show it first, then post it.", s_post_failed: "The post couldn't be sent. Check the bot is still an admin of your channel.",
+  channelTitle: "Channel", channelLinkedHint: "Post products from each product's page. Posts update themselves when a product sells out or changes.",
+  channelHowTo: "Link your Telegram channel: open it → Administrators → Add administrator → @{bot}, allow Post messages and Edit messages of others. The bot confirms in the chat.",
+  channelUnlink: "Unlink channel", channelUnlinkAsk: "Unlink this channel? The bot leaves it, and its posts stop updating.", postToChannel: "Post to channel", posted: "Posted to your channel", s_owner_only: "Only the shop owner can do this.",
   staffTitle: "Staff", staffHint: "Helpers can handle orders, products and payment confirmations. Payment accounts, plan, staff and these settings stay with you.",
   inviteStaff: "Invite a helper", inviteLink: "Send this link to your helper. It works once, for {h} hours:", staffRemoveAsk: "Remove this helper from your shop?", s_links: "Check the links: give your username on that site (e.g. @my_shop), or a link to your page there.",
   profile: "Shop profile", profileHint: "Buyers see this on your shop page and in the bot.", logo: "Logo", cover: "Cover picture",
@@ -54,6 +57,9 @@ Object.assign(TXT.am, {
   do_accepted: "ትዕዛዙን ተቀበል", do_packed: "ተጠቅልሏል በል", do_shipped: "ተልኳል በል", call: "ደውል", got: "ገንዘቡ ደርሶኛል", notGot: "አልደረሰኝም", cancel: "ትዕዛዝ ሰርዝ",
   addProduct: "ምርት ጨምር", save: "አስቀምጥ", saved: "ተቀምጧል", price: "ዋጋ (ብር)", pname: "ስም", descr: "መግለጫ", category: "ምድብ", stockLabel: "ክምችት",
   zones: "የመላኪያ ዞኖች", accounts: "የክፍያ አካውንቶች", add: "ጨምር", del: "ሰርዝ", copy: "ሊንክ ቅዳ", copied: "ሊንክ ተቀድቷል", codTitle: "ሲደርስ በጥሬ ገንዘብ",
+  channelTitle: "ቻናል", channelLinkedHint: "ምርቶችን ከእያንዳንዱ ምርት ገጽ ይለጥፉ። ምርቱ ሲያልቅ ወይም ሲቀየር ልጥፎቹ ራሳቸው ይዘምናሉ።",
+  channelHowTo: "የቴሌግራም ቻናልዎን ያገናኙ፦ ቻናሉን ይክፈቱ → Administrators → Add administrator → @{bot}፣ Post messages እና Edit messages of others ይፍቀዱ። ቦቱ በቻቱ ያረጋግጣል።",
+  channelUnlink: "ቻናሉን አላቅቅ", channelUnlinkAsk: "ይህን ቻናል ያላቅቁ? ቦቱ ከቻናሉ ይወጣል፣ ልጥፎቹም መዘመን ያቆማሉ።", postToChannel: "ወደ ቻናል ለጥፍ", posted: "ወደ ቻናልዎ ተለጥፏል",
   staffTitle: "ሰራተኞች", staffHint: "ረዳቶች ትዕዛዞችን፣ ምርቶችንና የክፍያ ማረጋገጫዎችን ማስተናገድ ይችላሉ። የክፍያ አካውንቶች፣ ፕላን፣ ሰራተኞችና እነዚህ ቅንብሮች በእርስዎ እጅ ይቆያሉ።",
   inviteStaff: "ረዳት ጋብዝ", inviteLink: "ይህን ሊንክ ለረዳትዎ ይላኩ። አንድ ጊዜ፣ ለ{h} ሰዓት ይሰራል፦", staffRemoveAsk: "ይህን ረዳት ከሱቅዎ ያስወግዱ?",
   profile: "የሱቅ መገለጫ", profileHint: "ገዢዎች ይህን በሱቅዎ ገጽና በቦቱ ላይ ያያሉ።", logo: "ሎጎ", cover: "የሽፋን ምስል",
@@ -232,6 +238,9 @@ function settingsHtml() {
     <div class="field"><input type="${prov.wallet ? "tel" : "text"}" inputmode="numeric" placeholder="${prov.wallet ? t("walletNumber") : t("number")}" aria-label="${t("number")}" data-sf="anum" data-scope="sf" value="${esc(f.anum)}"></div>
     <div class="field"><input type="text" placeholder="${t("holder")}" aria-label="${t("holder")}" data-sf="aholder" data-scope="sf" value="${esc(f.aholder)}" maxlength="100"></div>
     <button class="btn alt" data-act="sAcctAdd">${t("add")}</button>
+    <h2>${t("channelTitle")}</h2>
+    ${d.channel ? `<p>✅ ${esc(d.channel.title)}${d.channel.username ? ` <span class="muted small">@${esc(d.channel.username)}</span>` : ""}</p><p class="muted small">${t("channelLinkedHint")}</p><button class="ghost small" data-act="sUnlink">${t("channelUnlink")}</button>`
+      : `<p class="muted small">${t("channelHowTo", { bot: esc(d.bot_username || "") })}</p>`}
     <h2>${t("staffTitle")}</h2><p class="muted small">${t("staffHint")}</p>
     ${d.staff.map(m => `<div class="line"><div class="grow">${m.role === "owner" ? "👑" : "👤"} ${esc(m.name)}</div>${m.role === "staff" ? `<button class="ghost small" data-act="sStaffDel" data-id="${m.id}">${t("del")}</button>` : ""}</div>`).join("")}
     ${T.invite ? `<p class="small" style="word-break:break-all">${t("inviteLink", { h: T.invite.hours })}<br>${esc(T.invite.link)}</p><button class="btn alt" data-act="sInviteCopy">${t("copy")}</button>` : `<button class="btn alt" data-act="sInvite">${t("inviteStaff")}</button>`}
@@ -262,7 +271,8 @@ V.sprod = function () {
     <div class="field"><label for="p-desc">${t("descr")}</label><textarea id="p-desc" data-ep="description" maxlength="1000">${esc(p.description)}</textarea></div>
     ${priceStockHtml(p)}
     ${detailsHtml(p)}
-    ${p.id ? `<button class="btn alt" data-act="sToggle">${p.status === "hidden" ? t("show") : t("hide")}</button>` : ""}</div>`;
+    ${p.id ? `<button class="btn alt" data-act="sToggle">${p.status === "hidden" ? t("show") : t("hide")}</button>` : ""}
+    ${p.id && p.status === "active" && T.settings && T.settings.channel ? `<button class="btn alt" data-act="sPost" style="margin-top:8px">📢 ${t("postToChannel")}</button>` : ""}</div>`;
 };
 
 /* ---------- price, stock, options and variants ----------
@@ -441,6 +451,10 @@ Object.assign(A, {
     const p = T.edit, status = p.status === "hidden" ? "active" : "hidden";
     try { const r = await api(`/api/seller/products/${p.id}`, { method: "PATCH", body: { status } }); p.status = r.product.status; T.products = null; draw(); loadProducts(false); } catch (e) { fail2(e); }
   },
+  sPost: async () => {
+    try { await api(`/api/seller/products/${T.edit.id}/post`, { method: "POST", body: {} }); buzz(); toast(t("posted")); } catch (e) { fail2(e); }
+  },
+  sUnlink: async () => { if (!(await ask(t("channelUnlinkAsk")))) return; try { applySettings(await api("/api/seller/channel", { method: "DELETE" })); draw(); } catch (e) { fail2(e); } },
   sInvite: async () => { try { T.invite = await api("/api/seller/staff/invite", { method: "POST", body: {} }); draw(); } catch (e) { fail2(e); } },
   sInviteCopy: async () => { try { await navigator.clipboard.writeText(T.invite.link); toast(t("copied")); } catch (e) { toast(T.invite.link); } },
   sStaffDel: async el => { if (!(await ask(t("staffRemoveAsk")))) return; try { applySettings(await api(`/api/seller/staff/${el.dataset.id}`, { method: "DELETE" })); toast(t("saved")); draw(); } catch (e) { fail2(e); } },

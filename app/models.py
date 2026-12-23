@@ -92,6 +92,38 @@ class StaffInvite(Base):
     used_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), default=None)
 
 
+class ShopChannel(Base):
+    """The seller's Telegram channel, linked when the owner adds the bot there as an admin. One per shop."""
+
+    __tablename__ = "shop_channels"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), unique=True)
+    chat_id: Mapped[int] = mapped_column(BigInteger, unique=True)
+    title: Mapped[str] = mapped_column(String(128), default="")
+    username: Mapped[str | None] = mapped_column(String(64), default=None)  # public channels only
+    linked_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
+    )
+
+
+class ChannelPost(Base):
+    """A product post the bot made in a seller's channel. `signature` is a hash of what the post shows, so the sync
+    loop can tell when the product changed and the post needs editing."""
+
+    __tablename__ = "channel_posts"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id"), index=True)
+    chat_id: Mapped[int] = mapped_column(BigInteger)
+    message_id: Mapped[int]
+    has_photo: Mapped[bool] = mapped_column(default=True)  # photo post (caption) or text post
+    signature: Mapped[str] = mapped_column(String(40))
+    active: Mapped[bool] = mapped_column(default=True)  # False once deleted in the channel or the channel unlinked
+    posted_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
+    )
+
+
 class Category(Base):
     __tablename__ = "categories"
     id: Mapped[int] = mapped_column(primary_key=True)

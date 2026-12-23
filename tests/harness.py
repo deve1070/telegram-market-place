@@ -23,6 +23,7 @@ def fresh_dispatcher(storage=None):
         admin,
         adminpanel,
         buyer,
+        channels,
         delivery,
         payments,
         plans,
@@ -37,6 +38,7 @@ def fresh_dispatcher(storage=None):
         admin,
         adminpanel,
         buyer,
+        channels,
         delivery,
         payments,
         plans,
@@ -54,6 +56,7 @@ class FakeSession(BaseSession):
     def __init__(self):
         super().__init__()
         self.calls: list[tuple[str, dict]] = []
+        self.fail_next: dict[str, Exception] = {}  # method name -> error raised (once) by the next such call
 
     async def close(self):
         pass
@@ -67,6 +70,8 @@ class FakeSession(BaseSession):
         name = type(method).__name__
         data = method.model_dump(exclude_none=True)
         self.calls.append((name, data))
+        if name in self.fail_next:
+            raise self.fail_next.pop(name)
         chat_id = data.get("chat_id", 1)
 
         def msg():
@@ -167,6 +172,43 @@ class Tg:
         if caption:
             m["caption"] = caption
         if media_group_id:  # one photo of an album: Telegram sends each as its own update
+            m["media_group_id"] = media_group_id
+        await self._feed({"message": m})
+
+    async def channel_admin(self, uid, chat_id, title="My Channel", status="administrator", can_post=True,
+                            username=None, name="User"):
+        """Telegram's report that `uid` changed the bot's membership in a channel."""
+        bot_member = {"user": {"id": BOT_ID, "is_bot": True, "first_name": "Test"}, "status": status}
+        if status == "administrator":
+            bot_member.update({
+                "can_be_edited": False, "is_anonymous": False, "can_manage_chat": True, "can_delete_messages": True,
+                "can_manage_video_chats": False, "can_restrict_members": False, "can_promote_members": False,
+                "can_change_info": False, "can_invite_users": True, "can_post_stories": False,
+                "can_edit_stories": False, "can_delete_stories": False,
+                "can_post_messages": can_post, "can_edit_messages": can_post,
+            })
+        chat = {"id": chat_id, "type": "channel", "title": title}
+        if username:
+            chat["username"] = username
+        await self._feed({"my_chat_member": {
+            "chat": chat, "from": self._user(uid, name), "date": 1700000000,
+            "old_chat_member": {"user": {"id": BOT_ID, "is_bot": True, "first_name": "Test"}, "status": "left"},
+            "new_chat_member": bot_member,
+        }})
+
+    async def forward_photo(self, uid, channel_id, caption=None, media_group_id=None, name="User"):
+        """`uid` forwards a photo post from a channel to the bot."""
+        n = next(_ids)
+        m = {
+            "message_id": n, "date": 1700000000, "chat": {"id": uid, "type": "private"},
+            "from": self._user(uid, name),
+            "forward_origin": {"type": "channel", "date": 1690000000, "message_id": 77,
+                               "chat": {"id": channel_id, "type": "channel", "title": "My Channel"}},
+            "photo": [{"file_id": f"fwd-{n}", "file_unique_id": f"fu{n}", "width": 10, "height": 10}],
+        }
+        if caption:
+            m["caption"] = caption
+        if media_group_id:
             m["media_group_id"] = media_group_id
         await self._feed({"message": m})
 
