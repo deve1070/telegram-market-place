@@ -108,11 +108,11 @@ async def _run():
         assert (await call("POST", "/api/seller/codes", BASIC_OWNER, {"code": "BASIC5", "kind": "percent", "value": 5}))[0] == 200
         async with session_factory() as s:
             shop = await s.get(Shop, basic_id)
-            await discounts.quote(s, basic_id, "BASIC5", Decimal(100))  # works on Basic
+            await discounts.quote(s, basic_id, "BASIC5", Decimal(100), user_id=1)  # works on Basic
             shop.plan_expires_at = discounts.utcnow() - timedelta(minutes=1)  # the plan ran out: Free now
             await s.flush()
             with pytest.raises(discounts.BadCode):
-                await discounts.quote(s, basic_id, "BASIC5", Decimal(100))
+                await discounts.quote(s, basic_id, "BASIC5", Decimal(100), user_id=1)
             on_plan(shop, "basic")
             await s.commit()
 

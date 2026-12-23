@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.bot.handlers import payments as pay_h
 from app.bot.handlers import reviews as reviews_h
 from app.bot.keyboards import main_menu
-from app.bot.notify import notify_new_order, notify_shop_delivered
+from app.bot.notify import notify_new_order, notify_order_delivered
 from app.bot.views import buyer_order_kb, item_name, order_text
 from app.core.config import settings
 from app.core.utils import esc, etb, norm_phone
@@ -35,6 +35,7 @@ from app.services import (
     delivery,
     discounts,
     distance,
+    friends,
     orders,
     plans,
     reviews,
@@ -570,9 +571,14 @@ async def _confirm(
         else None
     )
     discount = Decimal(0)
+    if not data.get("discount_code") and not data.get("own_code_offered"):
+        mine = await friends.my_code(session, shop.id, user.id)  # e.g. from a friend's invite: fill it in once
+        if mine:
+            data["discount_code"] = mine.code
+            await state.update_data(discount_code=mine.code, own_code_offered=True)
     if data.get("discount_code"):
         try:
-            _dc, discount = await discounts.quote(session, shop.id, data["discount_code"], subtotal)
+            _dc, discount = await discounts.quote(session, shop.id, data["discount_code"], subtotal, user.id)
         except discounts.BadCode:  # e.g. used up meanwhile: drop it, the buyer can enter another
             await state.update_data(discount_code=None)
     by_distance = distance.quote(shop, data.get("lat"), data.get("lng"))  # too far was handled before
@@ -635,7 +641,7 @@ async def got_discount_code(message: Message, state: FSMContext, session: AsyncS
         return await message.answer(t("cart_empty", lang))
     subtotal = sum(v.price * c.qty for c, v, _p in rows)
     try:
-        _dc, off = await discounts.quote(session, rows[0][2].shop_id, message.text, subtotal)
+        _dc, off = await discounts.quote(session, rows[0][2].shop_id, message.text, subtotal, user.id)
     except discounts.BadCode as e:
         await message.answer(_bad_code_text(e.reason, e.minimum, lang))
     else:
@@ -776,4 +782,4 @@ async def cb_received(
         t("rate_prompt", lang), reply_markup=reviews_h.rating_kb(o.id)
     )
     await cb.answer()
-    await notify_shop_delivered(bot, session, o)
+    await notify_order_delivered(bot, session, o)

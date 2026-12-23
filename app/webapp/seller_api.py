@@ -28,7 +28,7 @@ from app.models import (
 )
 from app.payments.base import PROVIDERS
 from app.core.config import settings
-from app.services import broadcasts, entitlements
+from app.services import broadcasts, entitlements, friends
 from app.services import (
     catalog,
     channels,
@@ -652,6 +652,8 @@ async def _settings_json(
             "km_base_fee": float(shop.km_base_fee) if shop.km_base_fee is not None else None,
             "km_fee": float(shop.km_fee) if shop.km_fee is not None else None,
             "km_max": shop.km_max,
+            "friend_reward": {"kind": shop.friend_reward_kind, "value": float(shop.friend_reward_value)}
+            if shop.friend_reward_value is not None else None,
         },
         "role": request.get("role", "owner"),
         "channel": await _channel_json(session, shop),
@@ -752,6 +754,15 @@ async def update_shop(request, session, user, shop):
     if "free_delivery_over" in b:  # empty = always charge the zone's fee
         v = b["free_delivery_over"]
         shop.free_delivery_over = None if v in (None, "") else _money(v, "free_delivery_over")
+    if "friend_reward" in b:  # {"kind": "percent"|"fixed", "value": 10}, or null to stop offering it
+        fr = b["friend_reward"]
+        value = None if not isinstance(fr, dict) or fr.get("value") in (None, "") else _money(fr["value"], "friend_reward")
+        try:
+            await friends.set_reward(session, shop, fr.get("kind") if value is not None else None, value)
+        except entitlements.NotInPlan as e:
+            raise ApiError(402, "plan_promotions", plan=e.plan.name)
+        except friends.Invalid:
+            raise ApiError(400, "friend_reward")
     return web.json_response(await _settings_json(request, session, shop))
 
 

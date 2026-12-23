@@ -10,7 +10,7 @@ from app.bot.keyboards import main_menu
 from app.i18n import LANGS, all_t, t
 from app.models import User
 from app.core.utils import esc
-from app.services import catalog, members
+from app.services import catalog, friends, members
 
 router = Router()
 
@@ -35,6 +35,19 @@ async def apply_payload(message: Message, session: AsyncSession, user: User, lan
         shop = await catalog.get_shop_by_slug(session, payload[5:])
         if shop and shop.status == "active":
             await buyer.open_shop(message, session, user, lang, shop)
+    elif payload and payload.startswith("f_"):  # a buyer's invite to a shop: a code for the friend's first order
+        try:
+            w = await friends.accept(session, payload[2:], user)
+        except friends.NotAccepted as e:
+            if e.reason not in ("unknown", "off"):
+                await message.answer(t("friend_not_" + e.reason, lang))
+            if e.shop:  # the shop still opens, without the welcome code
+                await buyer.open_shop(message, session, user, lang, e.shop)
+            return
+        await message.answer(t("friend_welcome", lang, name=esc(w.inviter.name.split(" ")[0] or "?"),
+                               shop=esc(w.shop.name), reward=friends.reward_label(w.shop), code=w.code.code,
+                               days=friends.CODE_DAYS))
+        await buyer.open_shop(message, session, user, lang, w.shop)
     elif payload and payload.startswith("ref_"):  # a seller's invitation to open a shop here
         shop = await catalog.get_shop_by_slug(session, payload[4:])
         if shop and shop.status == "active" and not await members.get_membership(session, user.id):

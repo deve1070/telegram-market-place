@@ -80,6 +80,9 @@ class Shop(Base):
     km_base_fee: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), default=None)
     km_fee: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), default=None)  # per started km, straight line
     km_max: Mapped[int | None] = mapped_column(default=None)  # beyond this the shop doesn't deliver
+    # "invite a friend": the friend's first order and the inviter's next one get this off; None = not offered
+    friend_reward_kind: Mapped[str | None] = mapped_column(String(8), default=None)  # percent | fixed
+    friend_reward_value: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 
@@ -182,6 +185,36 @@ class DiscountCode(Base):
     used: Mapped[int] = mapped_column(default=0)  # placed orders using it (a cancelled order gives its use back)
     expires_at: Mapped[datetime | None] = mapped_column(DateTime, default=None)  # naive UTC
     active: Mapped[bool] = mapped_column(default=True)
+    # a personal code (invite a friend): only this buyer can use it, and the seller's code list leaves it out
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), default=None)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
+    )
+
+
+class FriendInvite(Base):
+    """A buyer's personal "invite a friend" link for one shop: /start f_<token>."""
+
+    __tablename__ = "friend_invites"
+    __table_args__ = (UniqueConstraint("shop_id", "user_id"),)
+    token: Mapped[str] = mapped_column(String(16), primary_key=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"))
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+
+
+class FriendReferral(Base):
+    """A new customer came to a shop through a buyer's invite. When the friend's first order there is delivered,
+    the inviter gets a personal code and `rewarded_order_id` records which order earned it."""
+
+    __tablename__ = "friend_referrals"
+    __table_args__ = (UniqueConstraint("shop_id", "friend_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"))
+    friend_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    inviter_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    friend_code_id: Mapped[int] = mapped_column(ForeignKey("discount_codes.id"))
+    inviter_code_id: Mapped[int | None] = mapped_column(ForeignKey("discount_codes.id"), default=None)
+    rewarded_order_id: Mapped[int | None] = mapped_column(ForeignKey("orders.id"), default=None)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
     )

@@ -69,8 +69,10 @@ async def create(session: AsyncSession, shop: Shop, code: str, kind: str, value:
 
 
 async def list_codes(session: AsyncSession, shop_id: int) -> list[DiscountCode]:
+    """The seller's own codes. Personal codes (invite a friend) are made by the bot and left out."""
     return list((await session.scalars(
-        select(DiscountCode).where(DiscountCode.shop_id == shop_id).order_by(DiscountCode.active.desc(), DiscountCode.id.desc())
+        select(DiscountCode).where(DiscountCode.shop_id == shop_id, DiscountCode.user_id.is_(None))
+        .order_by(DiscountCode.active.desc(), DiscountCode.id.desc())
     )).all())
 
 
@@ -79,14 +81,14 @@ def amount(dc: DiscountCode, subtotal: Decimal) -> Decimal:
     return min(off, subtotal).quantize(CENT, rounding=ROUND_HALF_UP)
 
 
-async def quote(session: AsyncSession, shop_id: int, code: str, subtotal: Decimal,
+async def quote(session: AsyncSession, shop_id: int, code: str, subtotal: Decimal, user_id: int,
                 lock: bool = False) -> tuple[DiscountCode, Decimal]:
-    """(code row, amount off) if the code can be used on an order of this subtotal; BadCode otherwise.
+    """(code row, amount off) if this buyer can use the code on an order of this subtotal; BadCode otherwise.
     With lock (when placing the order) the row stays locked until commit."""
     q = select(DiscountCode).where(DiscountCode.shop_id == shop_id, DiscountCode.code == normalize(code))
     dc = await session.scalar(q.with_for_update() if lock else q)
-    if dc is None or not dc.active:
-        raise BadCode("unknown")
+    if dc is None or not dc.active or (dc.user_id is not None and dc.user_id != user_id):
+        raise BadCode("unknown")  # someone else's personal code looks like no code at all
     if not (await effective_plan(session, await session.get(Shop, shop_id))).promotions:
         raise BadCode("unknown")  # the shop's plan no longer includes discount codes
     if dc.expires_at is not None and dc.expires_at < utcnow():

@@ -4,7 +4,7 @@ delivered" button. Plain HTML, every value escaped. In the shop owner's language
 from aiohttp import web
 
 from app.bot.handlers import reviews as reviews_h
-from app.bot.notify import notify_buyer_status, notify_shop_delivered
+from app.bot.notify import notify_buyer_status, notify_order_delivered
 from app.core.db import session_factory
 from app.core.utils import esc, etb
 from app.i18n import t
@@ -84,7 +84,7 @@ async def delivered(request: web.Request) -> web.Response:
                                    reply_markup=reviews_h.rating_kb(o.id))
         except Exception:
             pass
-        await notify_shop_delivered(bot, s, o)
+        await notify_order_delivered(bot, s, o)
     body = f"<h1>✅ {esc(t('courier_done', lang, code=o.code))}</h1><p class='muted'>{esc(shop.name)}</p>"
     return _page(lang, shop.name, body)
 

@@ -17,7 +17,7 @@ from app.models import (
     ShopPaymentAccount,
     User,
 )
-from app.services import cart, discounts, distance
+from app.services import cart, discounts, distance, friends
 
 # seller-driven transitions; buyer confirms "delivered"
 NEXT_STATUS = {"placed": "accepted", "accepted": "packed", "packed": "shipped"}
@@ -130,7 +130,7 @@ async def place_order(
     discount, code = Decimal(0), None
     if discount_code:
         try:
-            dc, discount = await discounts.quote(session, shop_id, discount_code, subtotal, lock=True)
+            dc, discount = await discounts.quote(session, shop_id, discount_code, subtotal, user.id, lock=True)
         except discounts.BadCode as e:
             raise BadDiscount(e.reason, e.minimum)
         dc.used += 1
@@ -239,6 +239,7 @@ async def mark_delivered(session: AsyncSession, order: Order) -> None:
     order.status = "delivered"
     if order.payment_method == "cod":
         order.payment_status = "paid"
+    await friends.on_delivered(session, order)  # a friend's first delivered order earns the inviter a code
 
 
 def can_refuse(order: Order) -> bool:

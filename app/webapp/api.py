@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bot.handlers import payments as pay_h
 from app.bot.handlers import reviews as reviews_h
-from app.bot.notify import notify_new_order, notify_shop_delivered
+from app.bot.notify import notify_new_order, notify_order_delivered
 from app.core.config import settings
 from app.core.db import session_factory
 from app.core.utils import esc, norm_phone
@@ -41,6 +41,7 @@ from app.services import (
     delivery,
     discounts,
     distance,
+    friends,
     insights,
     members,
     orders,
@@ -372,6 +373,7 @@ async def shop_detail(request, session, user):
     ).all()
     accounts = await pay_svc.list_accounts(session, shop.id)
     cod_blocked = await orders.cod_blocked(session, shop.id, user.id)
+    mine = await friends.my_code(session, shop.id, user.id)
     return web.json_response(
         {
             "shop": shop_json(shop, featured),
@@ -384,6 +386,9 @@ async def shop_detail(request, session, user):
                 for z in await delivery.list_zones(session, shop.id)
             ],
             "free_delivery_over": float(shop.free_delivery_over) if shop.free_delivery_over is not None else None,
+            "my_code": mine.code if mine else None,  # a personal code (invite a friend) checkout fills in
+            "can_invite": await friends.can_invite(session, shop, user),
+            "friend_reward": friends.reward_label(shop) if shop.friend_reward_value is not None else None,
             "by_distance": distance.enabled(shop),  # a buyer pin is then priced by distance, without a zone
             "methods": {
                 # a buyer who refused a cash-on-delivery order here must pay first in this shop
@@ -631,7 +636,7 @@ async def order_received(request, session, user):
         raise ApiError(409, "bad_state")
     await orders.mark_delivered(session, o)
     await session.commit()
-    await notify_shop_delivered(request.app[BOT_KEY], session, o)
+    await notify_order_delivered(request.app[BOT_KEY], session, o)
     return web.json_response({"ok": True})
 
 
@@ -769,10 +774,24 @@ async def discount_preview(request, session, user):
     except InvalidOperation:
         raise ApiError(400, "subtotal")
     try:
-        dc, off = await discounts.quote(session, shop.id, request.query.get("code", ""), subtotal)
+        dc, off = await discounts.quote(session, shop.id, request.query.get("code", ""), subtotal, user.id)
     except discounts.BadCode as e:
         raise ApiError(409, "code_" + e.reason, minimum=float(e.minimum) if e.minimum is not None else None)
     return web.json_response({"code": dc.code, "discount": float(off)})
+
+
+# ---------------- invite a friend ----------------
+@authed
+async def friend_invite(request, session, user):
+    """The buyer's personal invite link for this shop, and the text to share it with."""
+    shop = await _active_shop(session, _path_id(request.match_info["sid"], "shop_not_found"))
+    if not await friends.can_invite(session, shop, user):
+        raise ApiError(403, "friend_not_allowed")
+    link = await friends.invite_link(session, shop, user, (await request.app[BOT_KEY].me()).username)
+    await session.commit()
+    reward = friends.reward_label(shop)
+    return web.json_response({"link": link, "reward": reward,
+                              "text": t("friend_share_text", request["lang"], shop=shop.name, reward=reward)})
 
 
 # ---------------- ask the seller ----------------
@@ -813,6 +832,7 @@ def register(app: web.Application) -> None:
     r.add_put("/api/cart", put_cart)
     r.add_post("/api/stock-alerts", stock_alert)
     r.add_get("/api/shops/{sid}/discount", discount_preview)
+    r.add_post("/api/shops/{sid}/invite", friend_invite)
     r.add_get("/api/shops/{sid}/delivery-quote", delivery_quote)
     r.add_get("/api/addresses", my_addresses)
     r.add_delete("/api/addresses/{aid}", delete_address)

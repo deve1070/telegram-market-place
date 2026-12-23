@@ -969,6 +969,9 @@
             e_http_500: "The shop server had a problem. Try again in a moment.",
             "st_refused": "Refused at delivery",
             "e_cod_blocked": "This shop asks you to pay before delivery, because an earlier cash-on-delivery order was refused.",
+            "inviteFriend": "Invite a friend: you both get {r} off",
+            "yourCode": "Your welcome code {c} is filled in at checkout.",
+            "e_friend_not_allowed": "Invites open after your first order from this shop arrives.",
           },
           am: {
             shops: "ሱቆች",
@@ -1079,6 +1082,9 @@
             myShop: "ሱቄ",
             "st_refused": "ሲደርስ አልተቀበለም",
             "e_cod_blocked": "ቀደም ሲል ሲደርስ የሚከፈል ትዕዛዝ ስላልተቀበሉ ይህ ሱቅ ከመላኪያ በፊት እንዲከፍሉ ይጠይቃል።",
+            "inviteFriend": "ጓደኛ ይጋብዙ፦ ሁለታችሁም {r} ቅናሽ ታገኛላችሁ",
+            "yourCode": "የእንኳን ደህና መጡ ኮድዎ {c} ሲያዝዙ ይሞላል።",
+            "e_friend_not_allowed": "ግብዣዎች ከዚህ ሱቅ የመጀመሪያ ትዕዛዝዎ ሲደርስ ይከፈታሉ።",
           },
         };
         /* Afaan Oromoo and Tigrinya are drafts written without a native speaker: have them reviewed before
@@ -1223,6 +1229,9 @@
           "e_http_500": "Sarvarri suuqii rakkoo qaba. Yeroo muraasa booda yaali.",
           "st_refused": "Yeroo geessamu didame",
           "e_cod_blocked": "Ajajni duraan yeroo ga'u kaffalamu waan didameef, suuqiin kun geejjiba dura akka kaffaltu si gaafata.",
+          "inviteFriend": "Michuu affeeri: lachuu keessan {r} hir'isa argattu",
+          "yourCode": "Koodiin baga nagaan dhuftee kee {c} yeroo ajajattu guutama.",
+          "e_friend_not_allowed": "Affeerraan erga ajajni kee jalqabaa suuqii kana irraa ga'ee booda banama.",
         };
         TXT.ti = {
           "shops": "ድኳናት",
@@ -1364,6 +1373,9 @@
           "e_http_500": "ሰርቨር ድኳን ጸገም ኣጋጢምዎ። ድሕሪ ቅሩብ ፈትኑ።",
           "st_refused": "ኣብ ምብጻሕ ተነጺጉ",
           "e_cod_blocked": "ቀደም ምስ በጽሐ ዝኽፈል ትእዛዝ ስለ ዝተነጸገ፣ እዚ ድኳን ቅድሚ ምብጻሕ ክትከፍሉ ይሓትት።",
+          "inviteFriend": "ዓርኪ ዕደሙ፦ ክልቴኹም {r} ቅናሽ ትረኽቡ",
+          "yourCode": "ኮድ እንቋዕ ብደሓን መጻእኩም {c} ኣብ ምእዛዝ ይመልእ።",
+          "e_friend_not_allowed": "ዕድመታት ቀዳማይ ትእዛዝኩም ካብዚ ድኳን ምስ በጽሐ ይኽፈቱ።",
         };
         Object.assign(TXT.am, {
           "phoneHint": "0911 22 33 44",
@@ -1688,7 +1700,12 @@
           const links = p.links
             .map((l) => `<button class="ghost small" data-act="link" data-url="${esc(l.url)}">${t("link_" + l.kind)}</button>`)
             .join("");
-          return `<div class="info">${rows}</div>${links ? `<div class="chips">${links}</div>` : ""}`;
+          const friend = d.can_invite
+            ? `<button class="btn alt" data-act="invite" data-id="${d.shop.id}" style="margin-top:10px">🎁 ${t("inviteFriend", { r: esc(d.friend_reward) })}</button>`
+            : d.my_code
+              ? `<div class="info">🎁 ${t("yourCode", { c: esc(d.my_code) })}</div>`
+              : "";
+          return `<div class="info">${rows}</div>${links ? `<div class="chips">${links}</div>` : ""}${friend}`;
         }
         const thumb = (p) =>
           p.photos && p.photos.length
@@ -2369,6 +2386,10 @@
                 : null;
           go("checkout");
           pinChanged(); // a saved address may carry a pin: price its delivery
+          if (S.shop.my_code && !S.form.discount && !S.form.code) {
+            S.form.code = S.shop.my_code; // a personal code, e.g. from a friend's invite
+            A.codeApply();
+          }
         }
         function setErr(msg) {
           S.error = msg;
@@ -2662,6 +2683,16 @@
               tg.LocationManager.openSettings();
             } catch (e) {
               /* not available on this client */
+            }
+          },
+          invite: async (el) => {
+            try {
+              const r = await api(`/api/shops/${el.dataset.id}/invite`, { method: "POST", body: {} });
+              const u = `https://t.me/share/url?url=${encodeURIComponent(r.link)}&text=${encodeURIComponent(r.text)}`;
+              if (W.openTelegramLink) W.openTelegramLink(u);
+              else window.open(u, "_blank");
+            } catch (e) {
+              toast(errText(e));
             }
           },
           link: (el) => {

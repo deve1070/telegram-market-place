@@ -400,5 +400,13 @@
  "bc_stopped": "🔕 Kana booda {shop} irraa ergaa hin argattu. Ajajoonni kee fi odeeffannoon isaanii akkuma duraatti dhufu.",
  "bc_restart": "↩️ Deebisi",
  "bc_restarted": "🔔 Irra deebitee {shop} irraa ergaa ni argatta.",
- "bc_done": "📣 Ergaan kee maamiltoota {sent} ga'eera. {failed} argachuu hin dandeenye (botii dhorkan ykn Telegram dhiisan)."
+ "bc_done": "📣 Ergaan kee maamiltoota {sent} ga'eera. {failed} argachuu hin dandeenye (botii dhorkan ykn Telegram dhiisan).",
+ "friend_welcome": "🎁 {name} gara <b>{shop}</b> si affeereera. Koodiin kee <code>{code}</code> ajaja kee jalqabaa irratti {reward} hir'isa siif kenna (guyyaa {days}f hojjeta). Yeroo ajajattu ofumaan guutama.",
+ "friend_not_own": "Sun geessituu affeerraa kee ofii dha: michuu keetiif ergi.",
+ "friend_not_customer": "Suuqii kana irraa duraan ajajatteetta, koodiin baga nagaan dhuftee maamiltoota haaraa qofaaf.",
+ "friend_not_invited": "Suuqii kanaaf duraan koodii baga nagaan dhuftee qabda.",
+ "friend_rewarded": "🎁 Michuun ati gara <b>{shop}</b> affeerte ajaja isaa argateera. Galatoomi! Koodiin kee <code>{code}</code> ajaja kee itti aanu irratti {reward} hir'isa siif kenna (guyyaa {days}f hojjeta).",
+ "friend_offer": "🎁 <b>{shop}</b>tti gammaddeettaa? Michuu affeeri: ajaja isaanii jalqabaa irratti {reward} hir'isa argatu, kan isaanii yeroo ga'u atis ajaja kee itti aanu irratti {reward} hir'isa argatta.",
+ "friend_share_text": "Ani Telegram irratti {shop} irraa nan ajajadha. Ajaja kee jalqabaa irratti {reward} hir'isa argachuuf geessituu kana bani:",
+ "btn_friend_share": "📤 Geessituu affeerraa koo qoodi"
 }

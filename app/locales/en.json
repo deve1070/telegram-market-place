@@ -399,5 +399,13 @@
   "bc_stopped": "🔕 You won't get messages from {shop} any more. Your orders and their updates still come as usual.",
   "bc_restart": "↩️ Undo",
   "bc_restarted": "🔔 You'll get messages from {shop} again.",
-  "bc_done": "📣 Your message reached {sent} customers. {failed} couldn't get it (they blocked the bot or left Telegram)."
+  "bc_done": "📣 Your message reached {sent} customers. {failed} couldn't get it (they blocked the bot or left Telegram).",
+  "friend_welcome": "🎁 {name} invited you to <b>{shop}</b>. Your code <code>{code}</code> gives you {reward} off your first order there (valid {days} days). It's filled in for you at checkout.",
+  "friend_not_own": "That's your own invite link: send it to a friend.",
+  "friend_not_customer": "You've already ordered from this shop, so the welcome code is only for new customers.",
+  "friend_not_invited": "You already have a welcome code for this shop.",
+  "friend_rewarded": "🎁 A friend you invited to <b>{shop}</b> got their order. Thank you! Your code <code>{code}</code> gives you {reward} off your next order there (valid {days} days).",
+  "friend_offer": "🎁 Happy with <b>{shop}</b>? Invite a friend: they get {reward} off their first order, and you get {reward} off your next one when theirs arrives.",
+  "friend_share_text": "I order from {shop} on Telegram. Open this link to get {reward} off your first order:",
+  "btn_friend_share": "📤 Share my invite link"
 }

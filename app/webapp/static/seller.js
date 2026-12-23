@@ -83,6 +83,10 @@ Object.assign(TXT.en, {
   "s_bc_text": "Write a message first (up to 700 characters).",
   "s_bc_product": "That product isn't available.",
   "s_bc_no_recipients": "No one to message yet.",
+  "friendTitle": "Invite a friend",
+  "friendHint": "Buyers whose order arrived can invite friends with their own link. The friend gets this off their first order; the buyer gets the same off the next one once the friend's order arrives. Empty = off.",
+  "friendValue": "Reward, e.g. 10",
+  "s_friend_reward": "Enter a reward: 1 to 50%, or an amount above 0.",
 });
 Object.assign(TXT.am, {
   sOverview: "አጠቃላይ", sOrders: "ትዕዛዞች", sProducts: "ምርቶች", sSettings: "ቅንብር", newOrders: "አዲስ ትዕዛዞች", toConfirm: "የሚረጋገጡ ክፍያዎች", ordersToday: "የዛሬ ትዕዛዞች", sales30: "የ30 ቀን ሽያጭ",
@@ -136,6 +140,10 @@ Object.assign(TXT.am, {
   "s_bc_text": "መጀመሪያ መልእክት ይጻፉ (እስከ 700 ፊደላት)።",
   "s_bc_product": "ያ ምርት አይገኝም።",
   "s_bc_no_recipients": "እስካሁን መልእክት የሚላክለት የለም።",
+  "friendTitle": "ጓደኛ ይጋብዙ",
+  "friendHint": "ትዕዛዛቸው የደረሰ ገዢዎች በራሳቸው ሊንክ ጓደኞችን መጋበዝ ይችላሉ። ጓደኛው በመጀመሪያ ትዕዛዙ ይህን ቅናሽ ያገኛል፤ የጓደኛው ትዕዛዝ ሲደርስ ገዢውም በሚቀጥለው ትዕዛዝ ተመሳሳይ ቅናሽ ያገኛል። ባዶ = ጠፍቷል።",
+  "friendValue": "ሽልማት፣ ለምሳሌ 10",
+  "s_friend_reward": "ሽልማት ያስገቡ፦ ከ1 እስከ 50%፣ ወይም ከ0 በላይ መጠን።",
 });
 // Afaan Oromoo and Tigrinya: drafts that need review by a native speaker (see app/i18n.py)
 Object.assign(TXT.om, {
@@ -373,6 +381,10 @@ Object.assign(TXT.om, {
   "s_bc_text": "Dura ergaa barreessi (hanga qubee 700).",
   "s_bc_product": "Oomishni sun hin argamu.",
   "s_bc_no_recipients": "Ammaaf namni ergaan itti ergamu hin jiru.",
+  "friendTitle": "Michuu affeeri",
+  "friendHint": "Bittoonni ajajni isaanii ga'e geessituu mataa isaaniitiin michoota affeeruu danda'u. Michuun ajaja isaa jalqabaa irratti hir'isa kana argata; ajajni michuu yeroo ga'u bitaanis ajaja itti aanu irratti hir'isa walfakkaataa argata. Duwwaa = cufaa.",
+  "friendValue": "Badhaasa, fkn. 10",
+  "s_friend_reward": "Badhaasa galchi: 1 hanga 50%, ykn maallaqa 0 ol.",
 });
 Object.assign(TXT.ti, {
   "sOverview": "ሓፈሻዊ",
@@ -609,6 +621,10 @@ Object.assign(TXT.ti, {
   "s_bc_text": "መጀመርታ መልእኽቲ ጽሓፉ (ክሳብ 700 ፊደላት)።",
   "s_bc_product": "እቲ ፍርያት ኣይርከብን።",
   "s_bc_no_recipients": "ክሳብ ሕጂ መልእኽቲ ዝለኣኸሉ የለን።",
+  "friendTitle": "ዓርኪ ዕደሙ",
+  "friendHint": "ትእዛዞም ዝበጽሖም ዓደግቲ ብናቶም ሊንክ ኣዕሩኽ ክዕድሙ ይኽእሉ። ዓርኪ ኣብ ቀዳማይ ትእዛዙ እዚ ቅናሽ ይረክብ፤ ትእዛዝ ዓርኪ ምስ በጽሐ ዓዳጊ'ውን ኣብ ዝቕጽል ትእዛዝ ተመሳሳሊ ቅናሽ ይረክብ። ባዶ = ዕጹው።",
+  "friendValue": "ሽልማት፣ ንኣብነት 10",
+  "s_friend_reward": "ሽልማት ኣእትዉ፦ ካብ 1 ክሳብ 50%፣ ወይ ካብ 0 ንላዕሊ መጠን።",
 });
 Object.assign(TXT.am, {
   "toPack": "የሚጠቀለሉ",
@@ -747,7 +763,8 @@ function applySettings(d) {
     free: d.shop.free_delivery_over == null ? "" : String(d.shop.free_delivery_over), low: String(d.shop.low_stock_at),
     pin: d.shop.pickup ? `${d.shop.pickup.lat}, ${d.shop.pickup.lng}` : "",
     kmBase: d.shop.km_base_fee == null ? "" : String(d.shop.km_base_fee), kmFee: d.shop.km_fee == null ? "" : String(d.shop.km_fee),
-    kmMax: d.shop.km_max == null ? "" : String(d.shop.km_max) });
+    kmMax: d.shop.km_max == null ? "" : String(d.shop.km_max),
+    frValue: d.shop.friend_reward ? String(d.shop.friend_reward.value) : "", frKind: d.shop.friend_reward ? d.shop.friend_reward.kind : "percent" });
   for (const k of LINK_KINDS) T.sf["l_" + k] = d.shop.links[k] || "";
 }
 const LINK_KINDS = ["telegram", "instagram", "tiktok", "facebook"];
@@ -900,6 +917,11 @@ function settingsHtml() {
       <input type="text" inputmode="numeric" aria-label="${t("codeUsesLabel")}" placeholder="${t("codeUsesLabel")}" data-sf="cuses" data-scope="sf" value="${esc(f.cuses || "")}">
       <input type="text" inputmode="numeric" aria-label="${t("codeDaysLabel")}" placeholder="${t("codeDaysLabel")}" data-sf="cdays" data-scope="sf" value="${esc(f.cdays || "")}"></div>
     <button class="btn alt" data-act="sCodeAdd">${t("codeCreate")}</button>
+    <h2>🎁 ${t("friendTitle")}</h2><p class="muted small">${t("friendHint")}</p>
+    <div class="field" style="display:grid;grid-template-columns:1fr auto auto;gap:8px">
+      <input type="text" inputmode="decimal" aria-label="${t("friendValue")}" placeholder="${t("friendValue")}" data-sf="frValue" data-scope="sf" value="${esc(f.frValue)}">
+      <select aria-label="${t("codeKind")}" data-sf="frKind" data-scope="sf"><option value="percent" ${f.frKind !== "fixed" ? "selected" : ""}>%</option><option value="fixed" ${f.frKind === "fixed" ? "selected" : ""}>ETB</option></select>
+      <button class="btn alt" data-act="sFriendSave">${t("save")}</button></div>
     <h2>${t("zones")}</h2><p class="muted small">${t("zonesHint")}</p>
     ${d.zones.map(z => `<div class="line"><div class="grow">${esc(z.name)}</div><div>${z.fee ? moneyText(z.fee) : t("free")}</div><button class="ghost small" data-act="sZoneDel" data-id="${z.id}">${t("del")}</button></div>`).join("")}
     <div class="field" style="display:grid;grid-template-columns:1fr 110px;gap:8px"><input type="text" placeholder="${t("zoneName")}" aria-label="${t("zoneName")}" data-sf="zname" data-scope="sf" value="${esc(f.zname)}" maxlength="60">
@@ -1180,6 +1202,10 @@ Object.assign(A, {
     try { applySettings(await api("/api/seller/codes", { method: "POST", body })); Object.assign(T.sf, { ccode: "", cvalue: "", cmin: "", cuses: "", cdays: "" }); toast(t("saved")); draw(); } catch (e) { fail2(e); }
   },
   sCodeToggle: async el => { try { applySettings(await api(`/api/seller/codes/${el.dataset.id}/toggle`, { method: "POST", body: {} })); draw(); } catch (e) { fail2(e); } },
+  sFriendSave: async () => {
+    const v = (T.sf.frValue || "").trim(), body = { friend_reward: v ? { kind: T.sf.frKind || "percent", value: num(v) } : null };
+    try { applySettings(await api("/api/seller/shop", { method: "PATCH", body })); toast(t("saved")); draw(); } catch (e) { fail2(e); }
+  },
   sFreeSave: async () => { try { applySettings(await api("/api/seller/shop", { method: "PATCH", body: { free_delivery_over: num(T.sf.free || "") } })); toast(t("saved")); draw(); } catch (e) { fail2(e); } },
   sInvite: async () => { try { T.invite = await api("/api/seller/staff/invite", { method: "POST", body: {} }); draw(); } catch (e) { fail2(e); } },
   sInviteCopy: async () => { try { await navigator.clipboard.writeText(T.invite.link); toast(t("copied")); } catch (e) { toast(T.invite.link); } },

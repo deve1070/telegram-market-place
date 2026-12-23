@@ -1,13 +1,16 @@
 import logging
+from urllib.parse import quote
 
 from aiogram import Bot
 from aiogram.utils.keyboard import InlineKeyboardBuilder
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bot.views import buyer_order_kb, order_text, seller_order_kb
 from app.i18n import t
-from app.models import Order, User
-from app.services import members, orders
+from app.core.utils import esc
+from app.models import Order, Shop, User
+from app.services import friends, members, orders
 
 log = logging.getLogger(__name__)
 
@@ -26,13 +29,45 @@ async def notify_new_order(bot: Bot, session: AsyncSession, order: Order) -> Non
     await members.notify(bot, session, order.shop_id, send)
 
 
-async def notify_shop_delivered(bot: Bot, session: AsyncSession, order: Order) -> None:
-    """The buyer confirmed delivery: tell every shop member (shared by the chat and the Mini App)."""
+async def notify_order_delivered(bot: Bot, session: AsyncSession, order: Order) -> None:
+    """An order was delivered (the buyer confirmed it in the chat or the app, or the courier did). Tells every shop
+    member; gives an inviter the code this order earned; offers a first-time buyer their own invite link."""
 
     async def send(chat_id: int, lang: str):
         await bot.send_message(chat_id, t("order_update", lang, code=order.code, status=t("status_delivered", lang)))
 
     await members.notify(bot, session, order.shop_id, send)
+    shop = await session.get(Shop, order.shop_id)
+    reward = await friends.reward_for(session, order)
+    if reward:
+        inviter, code = reward
+        try:
+            await bot.send_message(inviter.telegram_id, t("friend_rewarded", inviter.language or "en", shop=esc(shop.name),
+                                                          reward=friends.reward_label(shop), code=code.code,
+                                                          days=friends.CODE_DAYS))
+        except Exception:
+            log.warning("could not tell inviter %s about their reward", inviter.telegram_id, exc_info=True)
+    buyer = await session.get(User, order.buyer_id)
+    first = await session.scalar(select(func.count()).select_from(Order).where(
+        Order.shop_id == shop.id, Order.buyer_id == buyer.id, Order.status == "delivered")) == 1
+    if first and await friends.can_invite(session, shop, buyer):
+        lang = buyer.language or "en"
+        text, kb = await invite_offer(session, bot, shop, buyer, lang)
+        await session.commit()  # the invite link's token
+        try:
+            await bot.send_message(buyer.telegram_id, text, reply_markup=kb)
+        except Exception:
+            log.warning("could not offer an invite link to %s", buyer.telegram_id, exc_info=True)
+
+
+async def invite_offer(session: AsyncSession, bot: Bot, shop: Shop, buyer: User, lang: str):
+    """(text, keyboard with a Share button) inviting the buyer to share their link for this shop."""
+    link = await friends.invite_link(session, shop, buyer, (await bot.me()).username)
+    reward = friends.reward_label(shop)
+    share = t("friend_share_text", lang, shop=shop.name, reward=reward)
+    b = InlineKeyboardBuilder()
+    b.button(text=t("btn_friend_share", lang), url=f"https://t.me/share/url?url={quote(link)}&text={quote(share)}")
+    return t("friend_offer", lang, shop=esc(shop.name), reward=reward), b.as_markup()
 
 
 async def notify_buyer_status(bot: Bot, session: AsyncSession, order: Order) -> None:
