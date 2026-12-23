@@ -258,6 +258,18 @@ try {
   await b2.waitFor(async () => false, "tick", 1).catch(() => {});
   let saved = ""; for (let i = 0; i < 50 && saved !== "am"; i++) { saved = (await api("/api/me")).body.language; if (saved !== "am") await sleep(60); }
   check("language preference saved on the server", saved === "am", saved);
+  // the button moves on through every language: Afaan Oromoo, Tigrinya, then back to English
+  b2.click(b2.$("[data-act=lang]"));
+  await b2.waitFor(() => /Suuqiiwwan/.test(b2.$("h1").textContent), "afaan oromoo");
+  check("Afaan Oromoo interface", /Afaan Oromoo/.test(b2.$("[data-act=lang]").textContent));
+  b2.click(b2.$("[data-act=lang]"));
+  await b2.waitFor(() => /ድኳናት/.test(b2.$("h1").textContent), "tigrinya");
+  check("Tigrinya interface", /ትግርኛ/.test(b2.$("[data-act=lang]").textContent));
+  let savedTi = ""; for (let i = 0; i < 50 && savedTi !== "ti"; i++) { savedTi = (await api("/api/me")).body.language; if (savedTi !== "ti") await sleep(60); }
+  check("a new language is saved on the server too", savedTi === "ti", savedTi);
+  b2.click(b2.$("[data-act=lang]"));
+  await b2.waitFor(() => /Shops/.test(b2.$("h1").textContent), "back to english");
+  check("and back to English", true);
 
   // ---------------------------------------------------------------- 5. deep link
   await api("/api/lang", BUYER, { method: "POST", body: JSON.stringify({ language: "en" }) });

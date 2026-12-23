@@ -4,6 +4,12 @@ Hybrid design: one engine, two entry points.
 - **Directory:** `/start` → 🛍 Shops lists every active shop.
 - **Storefront:** `https://t.me/<bot>?start=shop_<slug>` opens one seller's shop directly.
 
+## Languages
+English, Amharic, Afaan Oromoo and Tigrinya. Bot texts are in `app/locales/<code>.json`; the Mini App's are in
+`app/webapp/static/index.html` (storefront) and `seller.js` (dashboard). **Afaan Oromoo and Tigrinya are drafts written
+without a native speaker: have them reviewed before sellers rely on them.** `tests/test_locales.py` checks that every
+language has every text with the same placeholders.
+
 ## Deploy
 On Railway: see [RAILWAY.md](RAILWAY.md). On your own server: see [DEPLOY.md](DEPLOY.md).
 

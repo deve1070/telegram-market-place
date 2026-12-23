@@ -3,7 +3,9 @@ from pathlib import Path
 
 _DIR = Path(__file__).parent / "locales"
 _L = {p.stem: json.loads(p.read_text("utf-8")) for p in _DIR.glob("*.json")}
-LANGS = {"en": "English", "am": "አማርኛ"}
+LANGS = {"en": "English", "am": "አማርኛ", "om": "Afaan Oromoo", "ti": "ትግርኛ"}
+# Afaan Oromoo and Tigrinya were drafted without a native speaker: have them reviewed before sellers rely on them.
+# Missing texts in any language fall back to English (see t()).
 
 
 def t(key: str, lang: str | None = "en", **kw) -> str:

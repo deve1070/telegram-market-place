@@ -21,7 +21,7 @@ from app.bot.notify import notify_new_order, notify_shop_delivered
 from app.core.config import settings
 from app.core.db import session_factory
 from app.core.utils import esc, norm_phone
-from app.i18n import t
+from app.i18n import LANGS, t
 from app.models import (
     Category,
     DeliveryZone,
@@ -90,7 +90,7 @@ def authed(fn):
                 session.add(user)
                 await session.flush()
             request["lang"] = user.language or (
-                "am" if tg.get("language_code") == "am" else "en"
+                tg.get("language_code") if tg.get("language_code") in LANGS else "en"
             )
             try:
                 resp = await fn(request, session, user)
@@ -340,7 +340,7 @@ async def me(request, session, user):
 @authed
 async def set_lang(request, session, user):
     body = await _json(request)
-    if body.get("language") not in ("en", "am"):
+    if body.get("language") not in LANGS:
         raise ApiError(400, "language")
     user.language = body["language"]
     return web.json_response({"ok": True})

@@ -22,8 +22,28 @@ async def list_categories(session: AsyncSession):
     return (await session.scalars(select(Category).order_by(Category.id))).all()
 
 
+# names of the default categories in the languages that have no column of their own (drafts: need review)
+CATEGORY_NAMES = {
+    "om": {
+        "Fashion & Clothing": "Faashinii fi Uffata", "Electronics": "Elektirooniksii",
+        "Phones & Accessories": "Bilbilaa fi Meeshaalee", "Home & Furniture": "Manaa fi Meeshaa Manaa",
+        "Beauty & Health": "Bareedinaa fi Fayyaa", "Food & Groceries": "Nyaataa fi Meeshaalee Daldalaa",
+        "Books & Stationery": "Kitaabotaa fi Meeshaa Barreessaa", "Kids & Toys": "Ijoollee fi Meeshaa Taphaa",
+        "Vehicles & Parts": "Konkolaataa fi Kutaalee", "Other": "Kan Biraa",
+    },
+    "ti": {
+        "Fashion & Clothing": "ፋሽንን ክዳንን", "Electronics": "ኤሌክትሮኒክስ", "Phones & Accessories": "ስልክን ተወሰኽትን",
+        "Home & Furniture": "ገዛን ኣቑሑ ገዛን", "Beauty & Health": "ጽባቐን ጥዕናን", "Food & Groceries": "መግብን ሸቐጥን",
+        "Books & Stationery": "መጻሕፍትን ናውቲ ጽሕፈትን", "Kids & Toys": "ቆልዑን መጻወቲን",
+        "Vehicles & Parts": "ተሽከርከርትን መለዋወጢን", "Other": "ካልእ",
+    },
+}
+
+
 def cat_name(c: Category, lang: str | None) -> str:
-    return c.name_am if lang == "am" else c.name_en
+    if lang == "am":
+        return c.name_am
+    return CATEGORY_NAMES.get(lang or "", {}).get(c.name_en, c.name_en)
 
 
 async def list_active_shops(session: AsyncSession):
@@ -68,7 +88,8 @@ async def visible_product(session: AsyncSession, product_id: int) -> Product | N
 
 # Suggested details per category (by English name) in each language. Sellers may fill them, leave them empty, or add
 # their own; the names are stored as typed, so a product reads in the language its seller wrote it in.
-_COMMON = {"en": ["Warranty", "Country of origin"], "am": ["ዋስትና", "የተመረተበት ሀገር"]}
+_COMMON = {"en": ["Warranty", "Country of origin"], "am": ["ዋስትና", "የተመረተበት ሀገር"],
+           "om": ["Wabii", "Biyya itti oomishame"], "ti": ["ውሕስና", "ዝተሰርሓሉ ሃገር"]}
 ATTRIBUTE_TEMPLATES = {
     "Fashion & Clothing": {"en": ["Material", "Gender", "Fit"], "am": ["ጨርቅ", "ፆታ", "ልክ"]},
     "Electronics": {"en": ["Model", "Power", "Color"], "am": ["ሞዴል", "ኃይል", "ቀለም"]},
@@ -86,6 +107,9 @@ ATTRIBUTE_TEMPLATES = {
 
 
 def attribute_template(c: Category | None, lang: str | None) -> list[str]:
-    key = "am" if lang == "am" else "en"
+    """In the seller's language when the category has it there, otherwise in English."""
+    key = lang if lang in _COMMON else "en"
+    if c and key not in ATTRIBUTE_TEMPLATES.get(c.name_en, {}):
+        key = "en"
     own = ATTRIBUTE_TEMPLATES.get(c.name_en, {}).get(key, []) if c else []
-    return own + _COMMON[key]
+    return own + _COMMON[key if key in _COMMON else "en"]
