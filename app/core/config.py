@@ -32,7 +32,7 @@ class Settings(BaseSettings):
 
     # --- advert website (site/ in this repository) ---
     # SITE_API_KEY: shared secret the website's server sends to /api/site/* (empty = those endpoints are off).
-    # SITE_URL: the website's address, e.g. https://market.fidelhub.com (empty = no website links or switch).
+    # SITE_URL: the website's address, e.g. https://dir.fidelhub.com (empty = no website links or switch).
     site_api_key: str = ""
     site_url: str = ""
 

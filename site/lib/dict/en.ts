@@ -1,6 +1,6 @@
 /** English texts. am.ts must have the same shape (the Dict type checks it). */
 const en = {
-  brand: "Dirmaket",
+  brand: "Dirmarket",
   tagline: "Sell on Telegram",
   nav: {
     features: "Features",

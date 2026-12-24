@@ -2,7 +2,7 @@ import type { Dict } from "./en";
 
 /** Amharic texts (drafts: need review by a native speaker). */
 const am: Dict = {
-  brand: "Dirmaket",
+  brand: "Dirmarket",
   tagline: "በቴሌግራም ይሽጡ",
   nav: {
     features: "አገልግሎቶች",

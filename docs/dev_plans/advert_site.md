@@ -2,7 +2,7 @@
 
 ## Goal
 
-A public website on a subdomain of fidelhub.com (`market.fidelhub.com` unless the user picks another name; it is
+A public website on a subdomain of fidelhub.com (`dir.fidelhub.com`, chosen by the user; it is
 read from one setting) that does two jobs:
 
 1. **Sell the bot to traders.** Telegram sellers learn what the bot does, see proof that it works (live numbers,
@@ -179,6 +179,11 @@ Each step is tested and committed on its own.
 | Site reads the bot database directly | No bot changes. | Exposes all private tables to a second service; ties the site to the bot's schema. |
 | Shops listed on the site by default (opt-out) | Fuller directory from day one. | Publishes sellers on a public website without asking; some sell from home and may not want it. |
 
+## Name and address
+
+The brand is "Dirmarket": "dir" (ድር) is Amharic for web, standing for connectedness. The site lives at
+`dir.fidelhub.com`. The brand is one entry in each of `site/lib/dict/en.ts` and `am.ts`.
+
 ## Hosting cost
 
 Vercel's free Hobby plan is for non-commercial personal use only (https://vercel.com/docs/limits/fair-use-guidelines);
@@ -186,9 +191,5 @@ an advert site for a paid service needs the Pro plan. Supabase's free plan is en
 
 ## Questions still open
 
-- The site's brand name: the pages say "Dirmaket" (from the bot's username @dirmaketbot); it is one entry in each
-  of `site/lib/dict/en.ts` and `am.ts`.
-
-- The subdomain name (default `market.fidelhub.com`).
 - Who writes the first testimonials and blog posts (they can start empty; the home page hides empty sections).
 - Screenshots and screen recordings for the features page: taken from the local bot with demo data.

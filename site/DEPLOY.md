@@ -15,7 +15,7 @@ works the same on both plans.
 1. Make a long random key, for example with `openssl rand -hex 32`.
 2. In the bot's Railway service, add the variables:
    - `SITE_API_KEY` = that key
-   - `SITE_URL` = `https://market.fidelhub.com` (or the subdomain you choose)
+   - `SITE_URL` = `https://dir.fidelhub.com` (or the subdomain you choose)
 3. Deploy. The bot updates its database (migration 0019 adds the sellers' website switch). From now on sellers see
    "Show my shop on the website" under "🔗 Share my shop link" and in the dashboard settings.
 
@@ -51,15 +51,15 @@ paid plan.
    | `BOT_API_URL` | the bot's public address, e.g. `https://your-bot.up.railway.app` |
    | `SITE_API_KEY` | the same key as the bot's `SITE_API_KEY` |
    | `BOT_USERNAME` | the bot's username without @, e.g. `dirmaketbot` |
-   | `SITE_URL` | `https://market.fidelhub.com` |
+   | `SITE_URL` | `https://dir.fidelhub.com` |
    | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon (publishable) key |
    | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service_role (secret) key |
    | `CRON_SECRET` | any long random string (`openssl rand -hex 32`) |
 
 3. Deploy.
-4. The subdomain: Project → Settings → Domains → add `market.fidelhub.com`. Vercel shows a DNS record, normally a
-   `CNAME` with the name `market` and the value `cname.vercel-dns.com`. Add exactly that record at the company that
+4. The subdomain: Project → Settings → Domains → add `dir.fidelhub.com`. Vercel shows a DNS record, normally a
+   `CNAME` with the name `dir` and the value `cname.vercel-dns.com`. Add exactly that record at the company that
    hosts the DNS for fidelhub.com. Your other fidelhub.com apps keep their own records and are not affected.
    Vercel issues the HTTPS certificate by itself once the record is visible (minutes to a few hours).
 5. The cron job in `vercel.json` (daily, 06:00 UTC) starts working on its own; Vercel sends `CRON_SECRET` with it.
@@ -71,7 +71,7 @@ paid plan.
   appears at `/shops`.
 - Send the help form at `/help`: every admin in the bot's `ADMIN_IDS` gets a Telegram message, and the request shows
   at `/admin`.
-- In Google Search Console, add the site and submit `https://market.fidelhub.com/sitemap.xml`.
+- In Google Search Console, add the site and submit `https://dir.fidelhub.com/sitemap.xml`.
 
 ## How fresh the pages are
 
@@ -80,5 +80,5 @@ page numbers and the plans every 10 minutes. Testimonials and guides change at o
 
 ## Ad links
 
-Add `?src=<name>` to links in ads and posts, for example `https://market.fidelhub.com/?src=tiktok`. Visits, button
+Add `?src=<name>` to links in ads and posts, for example `https://dir.fidelhub.com/?src=tiktok`. Visits, button
 taps and help requests are then counted per source in `/admin`.
