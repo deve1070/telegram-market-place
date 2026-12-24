@@ -433,5 +433,11 @@
   "boost_offer": "🌟 <b>Featured placement</b>: your shop is listed first in the shop directory for {days} days, for {price}, without changing your plan.",
   "boost_running": "🌟 Featured until {date}. Buying again adds the days.\n",
   "boost_instructions": "💳 <b>Pay {amount}</b> for <b>featured placement</b> ({days} days) to:\n{provider}\n<code>{number}</code>\n👤 {holder}\n\nThen send me the <b>transaction reference</b> (or a screenshot with the reference as caption).\n/cancel to leave this screen.",
-  "boost_activated": "✅ 🌟 Your shop is listed first until {date}. Thank you!"
+  "boost_activated": "✅ 🌟 Your shop is listed first until {date}. Thank you!",
+  "btn_web_page": "🌐 My page on the website",
+  "btn_web_on": "✅ Shown on the website (tap to hide)",
+  "btn_web_off": "🌐 Show my shop on the website",
+  "web_hint": "🌐 You can also list your shop on our website. Buyers find your products on Google and order them in Telegram.",
+  "web_now_on": "Your shop is now on the website. It may take a few minutes to appear.",
+  "web_now_off": "Your shop is no longer shown on the website. It may take a few minutes to disappear."
 }

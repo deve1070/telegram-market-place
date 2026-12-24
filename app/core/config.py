@@ -30,6 +30,12 @@ class Settings(BaseSettings):
     boost_price: int = 200
     boost_days: int = 7
 
+    # --- advert website (site/ in this repository) ---
+    # SITE_API_KEY: shared secret the website's server sends to /api/site/* (empty = those endpoints are off).
+    # SITE_URL: the website's address, e.g. https://market.fidelhub.com (empty = no website links or switch).
+    site_api_key: str = ""
+    site_url: str = ""
+
     # --- trust & safety ---
     kyc_keep_documents: bool = False  # False: ID/selfie photo references are erased as soon as an admin decides
     report_alert_threshold: int = (

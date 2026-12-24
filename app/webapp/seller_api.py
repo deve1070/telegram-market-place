@@ -715,6 +715,8 @@ async def _settings_json(
         ],
         "share_link": catalog.shop_link(username, shop.slug) if username else None,
         "poster_url": poster.poster_url(shop),
+        # the advert website switch, offered only once the website exists (SITE_URL)
+        "website": {"on": shop.on_website, "url": catalog.website_shop_url(shop)} if catalog.website_enabled() else None,
     }
 
 
@@ -743,6 +745,10 @@ async def update_shop(request, session, user, shop):
         if not b["accept_cod"] and not await pay_svc.list_accounts(session, shop.id):
             raise ApiError(409, "need_account")  # buyers must always have a way to pay
         shop.accept_cod = b["accept_cod"]
+    if "on_website" in b:
+        if not isinstance(b["on_website"], bool) or not catalog.website_enabled():
+            raise ApiError(400, "on_website")
+        shop.on_website = b["on_website"]
     if "address" in b:
         shop.address = " ".join(str(b["address"] or "").split())[:200]
     if "hours" in b:

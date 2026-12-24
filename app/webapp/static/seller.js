@@ -106,6 +106,12 @@ Object.assign(TXT.en, {
   "s_deals": "Each step needs 2 to 999 items and 1 to 50%, and more items must give more off.",
   "posterOpen": "Printable QR poster",
   "posterHint": "A page with your shop's QR code. Print it for your stall, counter or delivery bags.",
+  "webTitle": "Website",
+  "webHint": "List your shop on our website. Buyers find your products on Google and order them in Telegram. Your phone number is not shown.",
+  "webOn": "Shown on the website",
+  "webOff": "Not shown on the website",
+  "webOpen": "Open my page",
+  "s_on_website": "The website is not available yet.",
 });
 Object.assign(TXT.am, {
   sOverview: "አጠቃላይ", sOrders: "ትዕዛዞች", sProducts: "ምርቶች", sSettings: "ቅንብር", newOrders: "አዲስ ትዕዛዞች", toConfirm: "የሚረጋገጡ ክፍያዎች", ordersToday: "የዛሬ ትዕዛዞች", sales30: "የ30 ቀን ሽያጭ",
@@ -182,6 +188,12 @@ Object.assign(TXT.am, {
   "s_deals": "እያንዳንዱ ደረጃ ከ2 እስከ 999 ዕቃዎች እና ከ1 እስከ 50% ያስፈልገዋል፣ ብዙ ዕቃም ብዙ ቅናሽ መስጠት አለበት።",
   "posterOpen": "የሚታተም QR ፖስተር",
   "posterHint": "የሱቅዎ QR ኮድ ያለበት ገጽ። ለመደብርዎ፣ ለጠረጴዛዎ ወይም ለማድረሻ ቦርሳዎች ያትሙት።",
+  "webTitle": "ድረ-ገጽ",
+  "webHint": "ሱቅዎን በድረ-ገጻችን ላይ ያሳዩ። ገዢዎች ምርቶችዎን በጉግል አግኝተው በቴሌግራም ያዝዛሉ። ስልክ ቁጥርዎ አይታይም።",
+  "webOn": "በድረ-ገጹ ላይ ይታያል",
+  "webOff": "በድረ-ገጹ ላይ አይታይም",
+  "webOpen": "ገጼን ክፈት",
+  "s_on_website": "ድረ-ገጹ ገና አልተዘጋጀም።",
 });
 // Afaan Oromoo and Tigrinya: drafts that need review by a native speaker (see app/i18n.py)
 Object.assign(TXT.om, {
@@ -442,6 +454,12 @@ Object.assign(TXT.om, {
   "s_deals": "Sadarkaan tokkoon tokkoon meeshaa 2 hanga 999 fi 1 hanga 50% barbaada, meeshaan baay'een hir'isa baay'ee kennuu qaba.",
   "posterOpen": "Poostara QR maxxanfamu",
   "posterHint": "Fuula koodii QR suuqii keessanii qabu. Iddoo gurgurtaa, minjaala ykn korojoo geejjibaaf maxxansaa.",
+  "webTitle": "Marsariitii",
+  "webHint": "Suuqii keessan marsariitii keenya irratti agarsiisaa. Bittoonni oomishaalee keessan Google irratti argatanii Telegram irratti ajajatu. Lakkoofsi bilbilaa keessanii hin mul'atu.",
+  "webOn": "Marsariitii irratti mul'ata",
+  "webOff": "Marsariitii irratti hin mul'atu",
+  "webOpen": "Fuula koo bani",
+  "s_on_website": "Marsariitiin ammallee hin qophoofne.",
 });
 Object.assign(TXT.ti, {
   "sOverview": "ሓፈሻዊ",
@@ -701,6 +719,12 @@ Object.assign(TXT.ti, {
   "s_deals": "ነፍሲ ወከፍ ደረጃ ካብ 2 ክሳብ 999 ኣቑሑን ካብ 1 ክሳብ 50%ን የድልዮ፣ ብዙሕ ኣቑሑ ድማ ብዙሕ ቅናሽ ክህብ ኣለዎ።",
   "posterOpen": "ዝሕተም QR ፖስተር",
   "posterHint": "ናይ ድኳንኩም QR ኮድ ዘለዎ ገጽ። ንመሸጣ ቦታኹም፣ ጠረጴዛ ወይ ከረጺት መብጽሒ ሕተምዎ።",
+  "webTitle": "መርበብ ሓበሬታ",
+  "webHint": "ድኳንኩም ኣብ መርበብ ሓበሬታና ኣርእዩ። ገዛእቲ ፍርያትኩም ብጉግል ረኺቦም ብቴሌግራም ይእዝዙ። ቁጽሪ ስልክኹም ኣይርአን።",
+  "webOn": "ኣብ መርበብ ሓበሬታ ይርአ",
+  "webOff": "ኣብ መርበብ ሓበሬታ ኣይርአን",
+  "webOpen": "ገጸይ ክፈት",
+  "s_on_website": "መርበብ ሓበሬታ ገና ኣይተዳለወን።",
 });
 Object.assign(TXT.am, {
   "toPack": "የሚጠቀለሉ",
@@ -1044,7 +1068,10 @@ function settingsHtml() {
     ${d.staff.map(m => `<div class="line"><div class="grow">${m.role === "owner" ? "👑" : "👤"} ${esc(m.name)}</div>${m.role === "staff" ? `<button class="ghost small" data-act="sStaffDel" data-id="${m.id}">${t("del")}</button>` : ""}</div>`).join("")}
     ${T.invite ? `<p class="small" style="word-break:break-all">${t("inviteLink", { h: T.invite.hours })}<br>${esc(T.invite.link)}</p><button class="btn alt" data-act="sInviteCopy">${t("copy")}</button>` : `<button class="btn alt" data-act="sInvite">${t("inviteStaff")}</button>`}
     ${d.share_link ? `<h2>${t("shareLink")}</h2><p class="small" style="word-break:break-all">${esc(d.share_link)}</p><button class="btn alt" data-act="sCopy">${t("copy")}</button>
-      <button class="btn alt" data-act="sPoster" style="margin-top:8px">🖨 ${t("posterOpen")}</button><p class="muted small">${t("posterHint")}</p>` : ""}`;
+      <button class="btn alt" data-act="sPoster" style="margin-top:8px">🖨 ${t("posterOpen")}</button><p class="muted small">${t("posterHint")}</p>` : ""}
+    ${d.website && d.role === "owner" ? `<h2>${t("webTitle")}</h2><p class="muted small">${t("webHint")}</p>
+      <button class="opt" data-act="sWeb" style="width:100%;background:none;text-align:left" aria-pressed="${d.website.on}"><input type="checkbox" tabindex="-1" ${d.website.on ? "checked" : ""} style="pointer-events:none">${d.website.on ? t("webOn") : t("webOff")}</button>
+      ${d.website.url ? `<button class="btn alt" data-act="sWebOpen" style="margin-top:8px">🌐 ${t("webOpen")}</button>` : ""}` : ""}`;
 }
 
 /* the shop's logo or cover: a preview with Change / Remove, uploaded as soon as a picture is picked */
@@ -1317,6 +1344,8 @@ Object.assign(A, {
       .map(i => ({ min_qty: f["dq" + i].trim(), percent: (f["dp" + i] || "").trim() }));
     try { applySettings(await api("/api/seller/shop", { method: "PATCH", body: { deals: rows } })); toast(t("saved")); draw(); } catch (e) { fail2(e); }
   },
+  sWeb: async () => { try { T.settings = await api("/api/seller/shop", { method: "PATCH", body: { on_website: !T.settings.website.on } }); draw(); } catch (e) { fail2(e); } },
+  sWebOpen: () => { const u = T.settings.website.url; if (W.openLink) W.openLink(u); else window.open(u, "_blank"); },
   sPoster: () => { const u = T.settings.poster_url; if (W.openLink) W.openLink(u); else window.open(u, "_blank"); },
   sFreeSave: async () => { try { applySettings(await api("/api/seller/shop", { method: "PATCH", body: { free_delivery_over: num(T.sf.free || "") } })); toast(t("saved")); draw(); } catch (e) { fail2(e); } },
   sInvite: async () => { try { T.invite = await api("/api/seller/staff/invite", { method: "POST", body: {} }); draw(); } catch (e) { fail2(e); } },

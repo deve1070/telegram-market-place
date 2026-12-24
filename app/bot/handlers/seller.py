@@ -354,18 +354,42 @@ async def cb_staff_leave(cb: CallbackQuery, session: AsyncSession, user: User, l
     await cb.answer()
 
 
+def _link_kb(shop: Shop, is_owner: bool, lang: str):
+    """Under the shop's QR code: the poster, and the advert website switch (owner only, once the website exists)."""
+    kb = InlineKeyboardBuilder()
+    kb.button(text=t("btn_poster", lang), url=poster.poster_url(shop))
+    if url := catalog.website_shop_url(shop):
+        kb.button(text=t("btn_web_page", lang), url=url)
+    if is_owner and catalog.website_enabled():
+        kb.button(text=t("btn_web_on" if shop.on_website else "btn_web_off", lang), callback_data="s:web")
+    kb.adjust(1)
+    return kb.as_markup()
+
+
 @router.callback_query(F.data == "s:link")
 async def cb_link(cb: CallbackQuery, session: AsyncSession, user: User, lang: str, bot: Bot):
     """The storefront link, as text to copy and as a QR code to print or show at a market stall."""
-    shop = await _my_active_shop(session, user)
-    if shop:
+    m = await members.active_membership(session, user.id)
+    if m:
+        shop = m.shop
         link = catalog.shop_link((await bot.me()).username, shop.slug)
-        kb = InlineKeyboardBuilder()
-        kb.button(text=t("btn_poster", lang), url=poster.poster_url(shop))
+        caption = t("your_link", lang, link=link) + "\n\n" + t("qr_hint", lang)
+        if m.is_owner and catalog.website_enabled():
+            caption += "\n\n" + t("web_hint", lang)
         await cb.message.answer_photo(BufferedInputFile(poster.qr_png(link), f"{shop.slug}-qr.png"),
-                                      caption=t("your_link", lang, link=link) + "\n\n" + t("qr_hint", lang),
-                                      reply_markup=kb.as_markup())
+                                      caption=caption, reply_markup=_link_kb(shop, m.is_owner, lang))
     await cb.answer()
+
+
+@router.callback_query(F.data == "s:web")
+async def cb_web(cb: CallbackQuery, session: AsyncSession, user: User, lang: str):
+    """The owner lists the shop on the advert website, or takes it off."""
+    m = await members.active_membership(session, user.id)
+    if not m or not m.is_owner or not catalog.website_enabled():
+        return await cb.answer()
+    m.shop.on_website = not m.shop.on_website
+    await cb.message.edit_reply_markup(reply_markup=_link_kb(m.shop, True, lang))
+    await cb.answer(t("web_now_on" if m.shop.on_website else "web_now_off", lang), show_alert=True)
 
 
 @router.callback_query(F.data == "s:orders")

@@ -434,5 +434,11 @@
  "boost_offer": "🌟 <b>Bakka duraa</b>: suuqiin keessan tarree suuqiilee keessatti guyyaa {days}f jalqaba mul'ata, {price}n, karoora keessan osoo hin jijjiirin.",
  "boost_running": "🌟 Hanga {date} dursa. Irra deebiin bituun guyyoota ni dabala.\n",
  "boost_instructions": "💳 <b>Bakka duraa</b>f (guyyaa {days}) <b>{amount} kaffalaa</b>:\n{provider}\n<code>{number}</code>\n👤 {holder}\n\nSana booda <b>lakkoofsa daldalaa</b> naaf ergaa (ykn suuraa iskiriinii lakkoofsa ibsa irratti qabu).\nFuula kana irraa ba'uuf /cancel.",
- "boost_activated": "✅ 🌟 Suuqiin keessan hanga {date} jalqaba mul'ata. Galatoomaa!"
+ "boost_activated": "✅ 🌟 Suuqiin keessan hanga {date} jalqaba mul'ata. Galatoomaa!",
+ "btn_web_page": "🌐 Fuula koo marsariitii irratti",
+ "btn_web_on": "✅ Marsariitii irratti mul'ata (dhoksuuf tuqi)",
+ "btn_web_off": "🌐 Suuqii koo marsariitii irratti agarsiisi",
+ "web_hint": "🌐 Suuqii keessan marsariitii keenya irrattis agarsiisuu dandeessu. Bittoonni oomishaalee keessan Google irratti argatanii Telegram irratti ajajatu.",
+ "web_now_on": "Suuqiin keessan amma marsariitii irra jira. Mul'achuuf daqiiqaa muraasa fudhachuu danda'a.",
+ "web_now_off": "Suuqiin keessan siʼachi marsariitii irratti hin mul'atu. Dhabamuuf daqiiqaa muraasa fudhachuu danda'a."
 }

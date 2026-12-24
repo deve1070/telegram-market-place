@@ -1,6 +1,7 @@
-from sqlalchemy import case, func, select
+from sqlalchemy import and_, case, exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.models import Category, Product, Shop
 
 DEFAULT_CATEGORIES = [
@@ -92,6 +93,23 @@ async def shop_categories(session: AsyncSession, shop_id: int) -> list[Category]
     """The categories that hold at least one of the shop's visible products."""
     cat_ids = select(Product.category_id).where(Product.shop_id == shop_id, Product.status == "active")
     return list((await session.scalars(select(Category).where(Category.id.in_(cat_ids)).order_by(Category.id))).all())
+
+
+# ---------- advert website ----------
+def on_website():
+    """SQL condition for the shops the advert website lists: active, switched on by the owner (Shop.on_website), and
+    holding at least one visible product."""
+    has_product = exists().where(Product.shop_id == Shop.id, Product.status == "active")
+    return and_(Shop.status == "active", Shop.on_website.is_(True), has_product)
+
+
+def website_enabled() -> bool:
+    return bool(settings.site_url)
+
+
+def website_shop_url(shop: Shop) -> str | None:
+    """The shop's page on the advert website, while the owner has it switched on."""
+    return f"{settings.site_url.rstrip('/')}/shops/{shop.slug}" if website_enabled() and shop.on_website else None
 
 
 async def get_product(session: AsyncSession, product_id: int):

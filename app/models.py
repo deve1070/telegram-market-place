@@ -64,6 +64,7 @@ class Shop(Base):
     )  # naive UTC
     plan_reminded: Mapped[bool] = mapped_column(default=False)
     featured_until: Mapped[datetime | None] = mapped_column(DateTime, default=None)  # bought featured placement
+    on_website: Mapped[bool] = mapped_column(default=False)  # the owner agreed to list the shop on the advert site
     # public profile: pictures are Telegram file_ids like product photos
     logo_file_id: Mapped[str | None] = mapped_column(String(255), default=None)
     cover_file_id: Mapped[str | None] = mapped_column(String(255), default=None)
