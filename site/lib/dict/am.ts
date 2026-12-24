@@ -16,6 +16,7 @@ const am: Dict = {
     menu: "ማውጫ",
   },
   footer: {
+    name: "“ድር” ሱቅዎን ከገዢዎችዎ ጋር የሚያገናኙ ክሮች ናቸው።",
     languages: "ቦቱ በአማርኛ፣ English፣ Afaan Oromoo እና ትግርኛ ይሠራል።",
     sellers: "ለሻጮች",
     buyers: "ለገዢዎች",

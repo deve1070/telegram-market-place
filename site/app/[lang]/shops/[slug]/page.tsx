@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -70,7 +71,7 @@ async function ShopView({ lang, t, params, searchParams }: Props) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <div className="cover" style={cover ? { backgroundImage: `url(${cover}), linear-gradient(135deg, var(--blue), var(--deep))` } : undefined} />
+      <div className="cover" style={cover ? ({ "--cover": `url(${cover})` } as CSSProperties) : undefined} />
       <section className="band" style={{ paddingTop: 0 }}>
         <div className="wrap">
           <div className="shop-head">

@@ -4,6 +4,7 @@ import type { Dict } from "@/lib/dict";
 import { href, type Locale } from "@/lib/i18n";
 import { botUrl } from "@/lib/site";
 import LangSwitch from "./LangSwitch";
+import WebMark from "./WebMark";
 
 export default function Header({ lang, t }: { lang: Locale; t: Dict }) {
   const links: [string, string][] = [
@@ -18,7 +19,7 @@ export default function Header({ lang, t }: { lang: Locale; t: Dict }) {
     <header className="top">
       <div className="wrap top-in">
         <Link href={href(lang, "/")} className="logo">
-          <span aria-hidden>🛍</span> {t.brand}
+          <WebMark /> {t.brand}
         </Link>
         <nav className="nav-wide" aria-label={t.nav.menu}>
           {links.map(([path, label]) => (

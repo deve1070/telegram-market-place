@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Dict } from "@/lib/dict";
 import { href, type Locale } from "@/lib/i18n";
+import WebMark from "./WebMark";
 
 export default function Footer({ lang, t }: { lang: Locale; t: Dict }) {
   return (
@@ -8,8 +9,9 @@ export default function Footer({ lang, t }: { lang: Locale; t: Dict }) {
       <div className="wrap foot-in">
         <div>
           <b>
-            🛍 {t.brand} · {t.tagline}
+            <WebMark size={20} /> {t.brand} · {t.tagline}
           </b>
+          <p>{t.footer.name}</p>
           <p>{t.footer.rights}</p>
           <p>{t.footer.languages}</p>
         </div>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import WebMark from "@/components/WebMark";
 import "../globals.css";
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false } };
@@ -11,7 +12,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
         <header className="top">
           <div className="wrap top-in">
             <Link href="/admin" className="logo">
-              🛍 Admin
+              <WebMark /> Admin
             </Link>
             <nav className="nav-wide" style={{ display: "flex" }}>
               <Link href="/admin">Requests &amp; visits</Link>

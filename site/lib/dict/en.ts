@@ -14,6 +14,7 @@ const en = {
     menu: "Menu",
   },
   footer: {
+    name: "“Dir” (ድር) is Amharic for web: the threads that connect your shop to your buyers.",
     languages: "The bot works in English, Amharic, Afaan Oromoo and Tigrinya.",
     sellers: "For sellers",
     buyers: "For buyers",
