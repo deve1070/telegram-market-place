@@ -22,8 +22,9 @@ Supabase. The bot stays on Railway and remains the only owner of shop, product a
                      ├──> Supabase: Postgres (leads, testimonials, posts, events), Auth (admin login),
                      │              Storage (testimonial photos, blog images)
                      │
-                     └── product photos and shop logos: next/image, fetched once from the bot's existing
-                         public image endpoints (/api/photos/{id}, /api/shops/{id}/logo) and cached by Vercel
+                     └── product photos and shop logos: the site's own /img routes fetch them from the bot's
+                         public image endpoints (/api/photos/{id}, /api/shops/{id}/logo) and Vercel's CDN keeps
+                         them for a day (s-maxage), so the bot sends each picture about once a day
 ```
 
 - **Bot (Railway)** gets a small set of new endpoints under `/api/site/`, protected by a shared key
@@ -31,9 +32,13 @@ Supabase. The bot stays on Railway and remains the only owner of shop, product a
   buyer data, no order details.
 - **Site (Vercel)** is one Next.js (App Router) project:
   - Marketing pages are static.
-  - Directory pages (shops, products) use incremental static regeneration: Vercel rebuilds a page at most every
-    5 minutes, so pages load fast, Google can index them, and the bot sees a bounded number of requests no matter
-    how many people visit. Stats are cached for 10 minutes.
+  - Every read from the bot goes through Next.js's data cache ("use cache"): shop lists, shop and product data
+    refresh at most every 5 minutes, stats and plans every 10 minutes, so the bot sees a bounded number of requests
+    no matter how many people visit.
+  - Shop, product and guide pages render on each request from that cached data. Building them ahead
+    (`generateStaticParams`) would make every build depend on the bot and Supabase being reachable, and Next.js 16
+    refuses a build whose list is empty (a new deployment has no listed shops and no guides yet). The full HTML is
+    still served to Google.
   - Server routes and server actions do the backend work: the help form, page events, admin actions. They run
     on Vercel's serverless functions, which start on each request in well under a second, so there is no
     sleeping server.
@@ -114,8 +119,9 @@ or by the seller turning off the site switch.
    - `GET /api/site/plans`: plan table and featured placement price and days.
    - `GET /api/site/shops?city&category&q&page`: opted-in shops (public fields only), and the cities and
      categories that have at least one such shop, for the filters.
-   - `GET /api/site/shops/{slug}`: one shop with deals and visible products (same visibility rule as
-     `catalog.visible_product`), sold counts from `social_proof`.
+   - `GET /api/site/shops/{slug}`: one shop with its profile, categories and deals.
+   - `GET /api/site/shops/{slug}/products?category&page`: a page of its visible products (the same query as the
+     Mini App, `catalog.shop_products_page`), with sold counts from `social_proof`.
    - `GET /api/site/products/{id}`: one visible product of an opted-in shop.
    - `GET /api/site/sitemap`: slugs and product ids of everything listed, with last-changed times.
    - `GET /api/site/referrer/{slug}`: shop name for a referral page (any active shop; the referral link already
@@ -173,7 +179,15 @@ Each step is tested and committed on its own.
 | Site reads the bot database directly | No bot changes. | Exposes all private tables to a second service; ties the site to the bot's schema. |
 | Shops listed on the site by default (opt-out) | Fuller directory from day one. | Publishes sellers on a public website without asking; some sell from home and may not want it. |
 
+## Hosting cost
+
+Vercel's free Hobby plan is for non-commercial personal use only (https://vercel.com/docs/limits/fair-use-guidelines);
+an advert site for a paid service needs the Pro plan. Supabase's free plan is enough at the start.
+
 ## Questions still open
+
+- The site's brand name: the pages say "Dirmaket" (from the bot's username @dirmaketbot); it is one entry in each
+  of `site/lib/dict/en.ts` and `am.ts`.
 
 - The subdomain name (default `market.fidelhub.com`).
 - Who writes the first testimonials and blog posts (they can start empty; the home page hides empty sections).
