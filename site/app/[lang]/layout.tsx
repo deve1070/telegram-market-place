@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Manrope, Noto_Sans_Ethiopic } from "next/font/google";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
+import Tracker from "@/components/Tracker";
 import { getDict } from "@/lib/dict";
 import { isLocale, LOCALES } from "@/lib/i18n";
 import { SITE_URL } from "@/lib/site";
@@ -37,6 +39,9 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
         <Header lang={lang} t={t} />
         <main>{children}</main>
         <Footer lang={lang} t={t} />
+        <Suspense fallback={null}>
+          <Tracker />
+        </Suspense>
       </body>
     </html>
   );
