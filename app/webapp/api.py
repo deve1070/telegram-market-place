@@ -24,7 +24,6 @@ from app.core.db import session_factory
 from app.core.utils import esc, norm_phone
 from app.i18n import LANGS, t
 from app.models import (
-    Category,
     DeliveryZone,
     Order,
     Product,
@@ -359,10 +358,7 @@ async def set_lang(request, session, user):
 @authed
 async def list_shops(request, session, user):
     featured = await plans.featured_ids(session)
-    shops = sorted(
-        await catalog.list_active_shops(session),
-        key=lambda s: (s.id not in featured, not s.verified, s.name.lower()),
-    )
+    shops = await catalog.list_active_shops(session, featured)
     return web.json_response({"shops": [shop_json(s, featured) for s in shops]})
 
 
@@ -372,14 +368,7 @@ async def shop_detail(request, session, user):
         session, _path_id(request.match_info["sid"], "shop_not_found")
     )
     featured = await plans.featured_ids(session)
-    cat_ids = select(Product.category_id).where(
-        Product.shop_id == shop.id, Product.status == "active"
-    )
-    cats = (
-        await session.scalars(
-            select(Category).where(Category.id.in_(cat_ids)).order_by(Category.id)
-        )
-    ).all()
+    cats = await catalog.shop_categories(session, shop.id)
     accounts = await pay_svc.list_accounts(session, shop.id)
     cod_blocked = await orders.cod_blocked(session, shop.id, user.id)
     mine = await friends.my_code(session, shop.id, user.id)
@@ -417,26 +406,14 @@ async def shop_products(request, session, user):
     shop = await _active_shop(
         session, _path_id(request.match_info["sid"], "shop_not_found")
     )
-    q = select(Product).where(Product.shop_id == shop.id, Product.status == "active")
     cat = request.query.get("cat")
-    if cat:
-        q = q.where(Product.category_id == _int(cat, "bad_category"))
-    text = request.query.get("q", "").strip()[:60]
-    if text:
-        q = q.where(
-            Product.title.ilike(
-                "%" + text.replace("%", r"\%").replace("_", r"\_") + "%", escape="\\"
-            )
-        )
-    page_no = _int(request.query.get("page", "0"), "bad_page", 0, 1000)
-    rows = (
-        await session.scalars(
-            q.order_by(Product.id.desc()).limit(PAGE + 1).offset(page_no * PAGE)
-        )
-    ).all()
-    sold = await social_proof.sold_counts(session, [p.id for p in rows[:PAGE]])
+    rows, more = await catalog.shop_products_page(
+        session, shop.id, _int(cat, "bad_category") if cat else None, request.query.get("q", ""),
+        _int(request.query.get("page", "0"), "bad_page", 0, 1000), PAGE,
+    )
+    sold = await social_proof.sold_counts(session, [p.id for p in rows])
     return web.json_response(
-        {"items": [product_json(p, sold.get(p.id, 0)) for p in rows[:PAGE]], "has_more": len(rows) > PAGE}
+        {"items": [product_json(p, sold.get(p.id, 0)) for p in rows], "has_more": more}
     )
 
 

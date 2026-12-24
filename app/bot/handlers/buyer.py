@@ -61,13 +61,10 @@ class Checkout(StatesGroup):
 
 # ---------------- browsing ----------------
 async def show_shops(message: Message, session: AsyncSession, lang: str):
-    shops = await catalog.list_active_shops(session)
+    featured = await plans.featured_ids(session)
+    shops = await catalog.list_active_shops(session, featured)
     if not shops:
         return await message.answer(t("no_shops", lang))
-    featured = await plans.featured_ids(session)
-    shops = sorted(
-        shops, key=lambda s: (s.id not in featured, not s.verified, s.name.lower())
-    )  # featured, then verified
     b = InlineKeyboardBuilder()
     for s in shops:
         rating = f" · {reviews.rating_label(s)}" if s.rating_count else ""

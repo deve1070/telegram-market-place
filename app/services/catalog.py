@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Category, Product, Shop
@@ -46,8 +46,14 @@ def cat_name(c: Category, lang: str | None) -> str:
     return CATEGORY_NAMES.get(lang or "", {}).get(c.name_en, c.name_en)
 
 
-async def list_active_shops(session: AsyncSession):
-    return (await session.scalars(select(Shop).where(Shop.status == "active").order_by(Shop.name))).all()
+def listing_order(featured: set[int]) -> tuple:
+    """How shops are listed everywhere (chat, Mini App, advert website): featured first (plans.featured_ids), then
+    verified, then by name."""
+    return case((Shop.id.in_(featured), 0), else_=1), Shop.verified.desc(), func.lower(Shop.name)
+
+
+async def list_active_shops(session: AsyncSession, featured: set[int]):
+    return (await session.scalars(select(Shop).where(Shop.status == "active").order_by(*listing_order(featured)))).all()
 
 
 async def get_shop(session: AsyncSession, shop_id: int):
@@ -66,6 +72,26 @@ async def list_products(session: AsyncSession, shop_id: int, category_id: int | 
     if category_id:
         q = q.where(Product.category_id == category_id)
     return (await session.scalars(q.order_by(Product.id.desc()).limit(limit).offset(offset))).all()
+
+
+async def shop_products_page(session: AsyncSession, shop_id: int, category_id: int | None = None, text: str = "",
+                             page: int = 0, size: int = 24) -> tuple[list[Product], bool]:
+    """One page of a shop's visible products, newest first, optionally in one category or matching a title search.
+    Returns the products and whether another page follows (the storefront and the advert website use it)."""
+    q = select(Product).where(Product.shop_id == shop_id, Product.status == "active")
+    if category_id:
+        q = q.where(Product.category_id == category_id)
+    text = text.strip()[:60]
+    if text:
+        q = q.where(Product.title.ilike("%" + text.replace("%", r"\%").replace("_", r"\_") + "%", escape="\\"))
+    rows = (await session.scalars(q.order_by(Product.id.desc()).limit(size + 1).offset(page * size))).all()
+    return list(rows[:size]), len(rows) > size
+
+
+async def shop_categories(session: AsyncSession, shop_id: int) -> list[Category]:
+    """The categories that hold at least one of the shop's visible products."""
+    cat_ids = select(Product.category_id).where(Product.shop_id == shop_id, Product.status == "active")
+    return list((await session.scalars(select(Category).where(Category.id.in_(cat_ids)).order_by(Category.id))).all())
 
 
 async def get_product(session: AsyncSession, product_id: int):
