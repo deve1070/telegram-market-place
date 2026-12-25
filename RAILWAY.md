@@ -35,7 +35,7 @@ precedence.
 | `BACKUP_CHAT_ID` | optional, your numeric Telegram id: a database backup is sent to you every night (see 6) |
 | `PLATFORM_ACCOUNTS` | where sellers pay you for plans, e.g. `telebirr|0911223344|Your Name` |
 | `BOOST_PRICE`, `BOOST_DAYS` | optional: featured placement sold on its own, default 200 ETB for 7 days (`BOOST_PRICE=0` stops offering it) |
-| `SITE_API_KEY`, `SITE_URL` | optional: the advert website (see `site/DEPLOY.md`). `SITE_API_KEY` is a long random secret shared with the website; `SITE_URL` its address, e.g. `https://market.fidelhub.com`. Empty = the website endpoints and the sellers' website switch are off |
+| `SITE_API_KEY`, `SITE_URL` | optional: the advert website (see `site/DEPLOY.md`). `SITE_API_KEY` is a long random secret shared with the website; `SITE_URL` its address, e.g. `https://dir.fidelhub.com`. Empty = the website endpoints and the sellers' website switch are off |
 
 The payment-check variables from `.env.example` (`TELEBIRR_RECEIPT_BASE`, `VERIFIER_PROXY`, …) work the same way.
 
