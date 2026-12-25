@@ -336,10 +336,13 @@ try {
   const card = () => sa.$(".order");
   check("order card shows buyer, call link, address, total", /Hanna/.test(card().textContent) && sa.$("a[href='tel:+251922334455']") && /Bole, near Edna Mall/.test(card().textContent) && /3,050/.test(card().textContent));
   check("order card offers the next step and cancel", /Accept order/.test(card().textContent) && /Cancel order/.test(card().textContent));
+  let findAtAccepted = false;
   for (const [button, status] of [["Accept order", "Accepted"], ["Mark as packed", "Packed"], ["Mark as shipped", "On the way"]]) {
     sa.click([...sa.$$(".order .btn")].find(b => b.textContent.trim() === button));
     await sa.waitFor(() => (status === "On the way" ? /No orders here/.test(sa.text()) : sa.$(".order .status") && sa.$(".order .status").textContent === status), "status " + status);
+    if (status === "Accepted") findAtAccepted = /Find a courier/.test(card().textContent);
   }
+  check("an accepted order offers 'Find a courier'", findAtAccepted);
   check("shipped order leaves the 'To do' list", /No orders here/.test(sa.text()));
   sa.click([...sa.$$("[data-act=sFilter]")].find(b => b.textContent === "On the way"));
   await sa.waitFor(() => sa.$(".order"), "shipped filter");
@@ -431,6 +434,10 @@ try {
   sa.click(sa.$("[data-act=sInvite]"));
   await sa.waitFor(() => /start=staff_/.test(sa.text()), "invite link");
   check("settings: the owner gets a one-time invite link to send a helper", /works once, for 48 hours/.test(sa.text()) && sa.$("[data-act=sInviteCopy]"));
+  check("settings: a Couriers section, empty, with its limit", /Couriers/.test(sa.text()) && /0 of 10/.test(sa.text()) && !sa.$("[data-act=sCourierDel]"));
+  sa.click(sa.$("[data-act=sCInvite]"));
+  await sa.waitFor(() => /start=courier_/.test(sa.text()), "courier invite link");
+  check("settings: the owner gets a one-time invite link to send a courier", /Send this link to your courier/.test(sa.text()) && sa.$("[data-act=sCInviteCopy]"));
 
   // a helper (staff) gets the dashboard without Settings
   const hp = await openApp(initData(2002, { first: "Hana" }));

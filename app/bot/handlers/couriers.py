@@ -62,14 +62,8 @@ async def cb_courier_invite(cb: CallbackQuery, session: AsyncSession, user: User
 @router.callback_query(F.data.startswith("courrm:"))
 async def cb_courier_remove(cb: CallbackQuery, session: AsyncSession, user: User, lang: str, bot: Bot):
     m = await members.active_membership(session, user.id, owner_only=True)
-    uid = int(cb.data.split(":")[1])
-    if not m or not await members.remove_courier(session, m.shop.id, uid):
+    if not m or not await tg.remove_courier(bot, session, m.shop, int(cb.data.split(":")[1])):
         return await cb.answer()
-    gone = await session.get(User, uid)
-    try:
-        await bot.send_message(gone.telegram_id, t("courier_removed_you", gone.language or "en", shop=esc(m.shop.name)))
-    except Exception:
-        log.info("could not tell removed courier %s", gone.telegram_id)
     text, kb = await _list_view(session, m.shop, lang)
     await cb.message.edit_text(text, reply_markup=kb)
     await cb.answer(t("courier_removed", lang))
@@ -82,12 +76,10 @@ async def cb_find_courier(cb: CallbackQuery, session: AsyncSession, user: User, 
     o = await orders.get_order(session, int(cb.data.split(":")[1]))
     if not (m and o and o.shop_id == m.shop.id):
         return await cb.answer()
-    if not svc.can_offer(o):
-        return await cb.answer(t("find_courier_not_now", lang), show_alert=True)
-    n = await tg.send_offers(bot, session, o)
-    if not n:
-        key = "find_courier_none_free" if await members.list_couriers(session, m.shop.id) else "find_courier_no_list"
-        return await cb.answer(t(key, lang), show_alert=True)
+    try:
+        n = await tg.find_courier(bot, session, o)
+    except tg.NoCourier as e:
+        return await cb.answer(t("find_courier_" + e.reason, lang), show_alert=True)
     await cb.answer(t("seller_offered", lang, code=o.code, n=n), show_alert=True)
 
 

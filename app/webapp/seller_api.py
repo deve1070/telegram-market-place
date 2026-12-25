@@ -13,7 +13,7 @@ from aiohttp import web
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.bot.dispatch import after_status_change
+from app.bot import dispatch as dispatch_tg
 from app.bot.notify import notify_buyer_payment_decision, notify_buyer_status
 from app.core.utils import norm_phone
 from app.models import (
@@ -30,7 +30,7 @@ from app.models import (
 from app.payments.base import PROVIDERS
 from app.core import localtime
 from app.core.config import settings
-from app.services import broadcasts, deals, entitlements, flash_sales, friends, poster
+from app.services import broadcasts, deals, dispatch, entitlements, flash_sales, friends, poster
 from app.services import (
     catalog,
     channels,
@@ -263,6 +263,10 @@ async def order_json(session: AsyncSession, o: Order) -> dict:
         "can_cancel": o.status in orders.CANCELLABLE and o.status != "awaiting_payment",
         "can_refuse": o.status == "shipped" and orders.can_refuse(o),
         "pending_payment": pending,
+        # the shop's courier who accepted it (first name), and whether it can be offered to the couriers now
+        "courier": ((await session.get(User, o.courier_id)).name or "").split(" ")[0] if o.courier_id else None,
+        "courier_waiting": o.courier_id is None and o.courier_offered_at is not None and o.status in dispatch.OFFERABLE,
+        "can_find_courier": dispatch.can_offer(o),
     }
 
 
@@ -398,7 +402,7 @@ async def order_status(request, session, user, shop):
         raise ApiError(409, "bad_state")
     await orders.set_status(session, o, new)
     await session.commit()
-    await after_status_change(request.app[BOT_KEY], session, o)
+    await dispatch_tg.after_status_change(request.app[BOT_KEY], session, o)
     return web.json_response({"ok": True, "order": await order_json(session, o)})
 
 
@@ -688,6 +692,11 @@ async def _settings_json(
             {"id": u.id, "name": u.name or str(u.telegram_id), "role": role}
             for u, role in await members.list_members(session, shop.id)
         ],
+        "couriers": [
+            {"id": u.id, "name": u.name or str(u.telegram_id), "available": c.available}
+            for u, c in await members.list_couriers(session, shop.id)
+        ],
+        "courier_max": members.MAX_COURIERS,
         "zones": [
             {"id": z.id, "name": z.name, "fee": float(z.fee)}
             for z in await delivery.list_zones(session, shop.id)
@@ -1047,6 +1056,37 @@ async def staff_remove(request, session, user, shop):
     return web.json_response(await _settings_json(request, session, shop))
 
 
+# ---------------- couriers (list: owner only; asking for one: owner and staff) ----------------
+@owner
+async def courier_invite(request, session, user, shop):
+    try:
+        token = await members.create_invite(session, shop, "courier")
+    except members.CourierListFull:
+        raise ApiError(409, "courier_full", limit=members.MAX_COURIERS)
+    username = (await request.app[BOT_KEY].me()).username
+    return web.json_response({"link": f"https://t.me/{username}?start=courier_{token}",
+                              "hours": int(members.INVITE_VALID.total_seconds() // 3600)})
+
+
+@owner
+async def courier_remove(request, session, user, shop):
+    uid = _path_id(request.match_info["uid"], "courier_not_found")
+    if not await dispatch_tg.remove_courier(request.app[BOT_KEY], session, shop, uid):
+        raise ApiError(404, "courier_not_found")
+    return web.json_response(await _settings_json(request, session, shop))
+
+
+@seller
+async def find_courier(request, session, user, shop):
+    o = await _my_order(session, shop, request.match_info["oid"])
+    try:
+        n = await dispatch_tg.find_courier(request.app[BOT_KEY], session, o)
+    except dispatch_tg.NoCourier as e:
+        raise ApiError(409, "courier_" + e.reason)
+    await session.commit()
+    return web.json_response({"offered": n, "order": await order_json(session, o)})
+
+
 def register(app: web.Application) -> None:
     r = app.router
     r.add_get("/app/seller.js", seller_script)
@@ -1082,6 +1122,9 @@ def register(app: web.Application) -> None:
     r.add_post("/api/seller/codes/{cid}/paid", code_paid)
     r.add_delete("/api/seller/channel", unlink_channel)
     r.add_delete("/api/seller/staff/{uid}", staff_remove)
+    r.add_post("/api/seller/couriers/invite", courier_invite)
+    r.add_delete("/api/seller/couriers/{uid}", courier_remove)
+    r.add_post("/api/seller/orders/{oid}/find-courier", find_courier)
 
 
 async def seller_script(request: web.Request) -> web.StreamResponse:

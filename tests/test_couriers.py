@@ -179,6 +179,22 @@ async def _run():
         assert (await call("POST", f"/api/seller/orders/{oid4}/status", OWNER, {"status": "packed"}))[0] == 200
         assert code4 in tg.last(SARA) and "Delivery offer" in tg.last(SARA)
 
+        # ---- the dashboard: courier list, who delivered, asking again, invite links; staff-only rules hold
+        st, d = await call("GET", "/api/seller/settings", OWNER)
+        assert [(c["name"], c["available"]) for c in d["couriers"]] == [("Abebe", False), ("Sara", True)]
+        assert d["courier_max"] == 10
+        st, d = await call("GET", "/api/seller/orders?filter=all", OWNER)
+        by_id = {o["id"]: o for o in d["orders"]}
+        assert by_id[oid]["courier"] == "Sara" and by_id[oid]["can_find_courier"] is False
+        assert by_id[oid4]["courier_waiting"] is True and by_id[oid4]["can_find_courier"] is True
+        st, d = await call("POST", f"/api/seller/orders/{oid4}/find-courier", OWNER)
+        assert st == 200 and d["offered"] == 1 and d["order"]["courier_waiting"] is True  # Abebe is paused
+        st, d = await call("POST", f"/api/seller/orders/{oid}/find-courier", OWNER)
+        assert (st, d["error"]) == (409, "courier_not_now")
+        st, d = await call("POST", "/api/seller/couriers/invite", OWNER)
+        assert st == 200 and d["link"].startswith("https://t.me/testbot?start=courier_") and d["hours"] == 48
+        assert (await call("POST", "/api/seller/couriers/invite", BUYER))[0] == 403  # not a seller
+
         # ---- removed couriers can't accept; leaving tells the owner; only the owner manages the list
         async with session_factory() as s:
             sara = await s.scalar(select(User).where(User.telegram_id == SARA))
@@ -189,11 +205,17 @@ async def _run():
         await tg.press(SARA, "Accept", name="Sara")
         assert "no longer available" in tg.alerts()[-1]
         assert (await order(oid4)).courier_id is None
+        st, d = await call("DELETE", f"/api/seller/couriers/{sara_id}", OWNER)
+        assert (st, d["error"]) == (404, "courier_not_found")  # already removed in the chat
+        st, d = await call("POST", f"/api/seller/orders/{oid4}/find-courier", OWNER)
+        assert (st, d["error"]) == (409, "courier_none_free")  # only Abebe left, and he is paused
         await tg.say(ABEBE, "/courier", name="Abebe")
         await tg.press(ABEBE, "Leave: Courier Shop", name="Abebe")
         assert "Abebe left your couriers" in tg.last(OWNER)
         await tg.say(ABEBE, "/courier", name="Abebe")
         assert "aren't a courier for any shop" in tg.last(ABEBE)
+        st, d = await call("POST", f"/api/seller/orders/{oid4}/find-courier", OWNER)
+        assert (st, d["error"]) == (409, "courier_no_list")
 
         # ---- the list is capped at 10
         async with session_factory() as s:

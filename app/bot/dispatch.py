@@ -78,6 +78,38 @@ async def send_offers(bot: Bot, session: AsyncSession, order: Order, skip_user_i
     return reached
 
 
+class NoCourier(ValueError):
+    """reason: not_now (already has a courier, on its way or closed) | none_free (all couriers paused) |
+    no_list (the shop has no couriers)"""
+
+    def __init__(self, reason: str):
+        super().__init__(reason)
+        self.reason = reason
+
+
+async def find_courier(bot: Bot, session: AsyncSession, order: Order) -> int:
+    """The seller asked for a courier (chat button or dashboard): offer the order now. Returns how many couriers
+    were reached, or raises NoCourier. The caller commits."""
+    if not svc.can_offer(order):
+        raise NoCourier("not_now")
+    n = await send_offers(bot, session, order)
+    if not n:
+        raise NoCourier("none_free" if await members.list_couriers(session, order.shop_id) else "no_list")
+    return n
+
+
+async def remove_courier(bot: Bot, session: AsyncSession, shop: Shop, user_id: int) -> bool:
+    """The owner removes a courier (chat or dashboard); the courier is told. False if they weren't on the list."""
+    if not await members.remove_courier(session, shop.id, user_id):
+        return False
+    gone = await session.get(User, user_id)
+    try:
+        await bot.send_message(gone.telegram_id, t("courier_removed_you", gone.language or "en", shop=esc(shop.name)))
+    except Exception:
+        log.info("could not tell removed courier %s", gone.telegram_id)
+    return True
+
+
 async def tell_shop(bot: Bot, session: AsyncSession, order: Order, key: str, kb=None, **kw) -> None:
     async def send(chat_id: int, lang: str):
         await bot.send_message(chat_id, t(key, lang, code=order.code, **kw), reply_markup=kb(lang) if kb else None)

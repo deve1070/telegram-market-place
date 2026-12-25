@@ -822,13 +822,86 @@ Object.assign(TXT.am, {
   "s_links": "ሊንኮቹን ያረጋግጡ፦ በዚያ ገጽ ያለዎትን የተጠቃሚ ስም (ለምሳሌ @my_shop)፣ ወይም ወደ ገጽዎ ያለውን ሊንክ ይስጡ።",
   "s_attributes": "አንድ ምርት ቢበዛ 20 ዝርዝሮች ሊኖሩት ይችላሉ።",
 });
+/* shop couriers */
+Object.assign(TXT.en, {
+  "couriersTitle": "Couriers",
+  "couriersHint": "When an order is packed, each courier gets an offer in Telegram. The first to accept delivers it. {n} of {max}.",
+  "inviteCourier": "Invite a courier",
+  "courierInviteLink": "Send this link to your courier. It works once, for {h} hours:",
+  "courierRemoveAsk": "Remove this courier? They stop getting your offers.",
+  "courierPaused": "paused",
+  "findCourier": "Find a courier",
+  "offerAgain": "Offer it again",
+  "courierOffered": "Offered to {n} courier(s). The chat tells you who takes it.",
+  "courierBy": "{name} is delivering",
+  "courierWaiting": "Offered to your couriers, waiting for one to accept",
+  "s_courier_full": "You already have 10 couriers. Remove one to add another.",
+  "s_courier_not_now": "This order can't be offered now: it already has a courier, or it is on its way or closed.",
+  "s_courier_none_free": "None of your couriers is taking offers right now (all paused).",
+  "s_courier_no_list": "You have no couriers yet. Add them in Settings → Couriers.",
+  "s_courier_not_found": "This courier is no longer on your list."
+});
+Object.assign(TXT.am, {
+  "couriersTitle": "አድራሾች",
+  "couriersHint": "ትዕዛዝ ሲታሸግ እያንዳንዱ አድራሽ በቴሌግራም ጥያቄ ይደርሰዋል። መጀመሪያ የተቀበለው ያደርሳል። {max} ውስጥ {n}።",
+  "inviteCourier": "አድራሽ ጋብዝ",
+  "courierInviteLink": "ይህን ሊንክ ለአድራሽዎ ይላኩ። አንድ ጊዜ፣ ለ{h} ሰዓት ይሰራል፦",
+  "courierRemoveAsk": "ይህን አድራሽ ያስወግዱ? ጥያቄዎችዎ አይደርሱትም።",
+  "courierPaused": "ቆሟል",
+  "findCourier": "አድራሽ ፈልግ",
+  "offerAgain": "እንደገና አቅርብ",
+  "courierOffered": "ለ{n} አድራሽ(ዎች) ቀርቧል። ማን እንደወሰደው በቻቱ ይነገርዎታል።",
+  "courierBy": "{name} እያደረሰ ነው",
+  "courierWaiting": "ለአድራሾችዎ ቀርቧል፣ አንዱ እስኪቀበል በመጠበቅ ላይ",
+  "s_courier_full": "አስቀድመው 10 አድራሾች አሉዎት። ሌላ ለመጨመር አንዱን ያስወግዱ።",
+  "s_courier_not_now": "ይህ ትዕዛዝ አሁን ሊቀርብ አይችልም፦ አድራሽ አለው፣ በመንገድ ላይ ነው ወይም ተዘግቷል።",
+  "s_courier_none_free": "አሁን ከአድራሾችዎ ጥያቄ የሚቀበል የለም (ሁሉም ቆመዋል)።",
+  "s_courier_no_list": "እስካሁን አድራሽ የለዎትም። በቅንብር → አድራሾች ይጨምሩ።",
+  "s_courier_not_found": "ይህ አድራሽ ከእንግዲህ በዝርዝርዎ ውስጥ የለም።"
+});
+Object.assign(TXT.om, {
+  "couriersTitle": "Geejjibdoota",
+  "couriersHint": "Ajajni yeroo qophaa'u, geejjibaan hundi Telegram irratti gaaffii argata. Inni dura fudhate geessa. {max} keessaa {n}.",
+  "inviteCourier": "Geejjibaa affeeri",
+  "courierInviteLink": "Liinkii kana geejjibaa keessaniif ergaa. Al tokko, sa'aatii {h}f hojjeta:",
+  "courierRemoveAsk": "Geejjibaa kana haqxu? Gaaffiiwwan keessan isa hin ga'an.",
+  "courierPaused": "dhaabbate",
+  "findCourier": "Geejjibaa barbaadi",
+  "offerAgain": "Irra deebi'ii dhiyeessi",
+  "courierOffered": "Geejjibdoota {n}f dhiyaateera. Eenyu akka fudhate chaatiin isinitti hima.",
+  "courierBy": "{name} geessaa jira",
+  "courierWaiting": "Geejjibdoota keessaniif dhiyaateera, tokko akka fudhatu eegaa jira",
+  "s_courier_full": "Duraan geejjibdoota 10 qabdu. Kan biraa dabaluuf tokko haqaa.",
+  "s_courier_not_now": "Ajaja kana amma dhiyeessuun hin danda'amu: geejjibaa qaba, karaa irra jira ykn cufameera.",
+  "s_courier_none_free": "Amma geejjibdoota keessan keessaa gaaffii fudhatu hin jiru (hundi dhaabbataniiru).",
+  "s_courier_no_list": "Ammaaf geejjibaa hin qabdan. Qindaa'ina → Geejjibdoota keessatti dabalaa.",
+  "s_courier_not_found": "Geejjibaan kun kana booda tarree keessan keessa hin jiru."
+});
+Object.assign(TXT.ti, {
+  "couriersTitle": "ኣብጻሕቲ",
+  "couriersHint": "ትእዛዝ ምስ ተኣሰረ ነፍሲ ወከፍ ኣብጻሒ ብቴሌግራም ሕቶ ይበጽሖ። ቀዳማይ ዝተቐበለ የብጽሖ። {max} ውሽጢ {n}።",
+  "inviteCourier": "ኣብጻሒ ዕደም",
+  "courierInviteLink": "ነዚ ሊንክ ናብ ኣብጻሒኹም ስደዱ። ሓንሳእ፣ ን{h} ሰዓት ይሰርሕ፦",
+  "courierRemoveAsk": "ነዚ ኣብጻሒ ከተውጽእዎ? ሕቶታትኩም ኣይበጽሕዎን።",
+  "courierPaused": "ደው ኢሉ",
+  "findCourier": "ኣብጻሒ ድለ",
+  "offerAgain": "እንደገና ኣቕርብ",
+  "courierOffered": "ን{n} ኣብጻሒ(ታት) ቀሪቡ። መን ከም ዝወሰዶ ብቻት ክንገረኩም እዩ።",
+  "courierBy": "{name} የብጽሕ ኣሎ",
+  "courierWaiting": "ንኣብጻሕትኹም ቀሪቡ፣ ሓደ ክሳብ ዝቕበል ይጽበ ኣሎ",
+  "s_courier_full": "ድሮ 10 ኣብጻሕቲ ኣለዉኹም። ካልእ ንምውሳኽ ሓደ ኣውጽኡ።",
+  "s_courier_not_now": "እዚ ትእዛዝ ሕጂ ክቐርብ ኣይክእልን፦ ኣብጻሒ ኣለዎ፣ ኣብ መገዲ እዩ ወይ ተዓጽዩ።",
+  "s_courier_none_free": "ሕጂ ካብ ኣብጻሕትኹም ሕቶ ዝቕበል የለን (ኩሎም ደው ኢሎም)።",
+  "s_courier_no_list": "ክሳብ ሕጂ ኣብጻሒ የብልኩምን። ኣብ ቅጥዕታት → ኣብጻሕቲ ወስኹ።",
+  "s_courier_not_found": "እዚ ኣብጻሒ ደጊም ኣብ ዝርዝርኩም የለን።"
+});
 const STATUS_COLOR = { placed: "var(--clay)", shipped: "var(--saffron)", delivered: "var(--leaf)", refused: "var(--clay)" };
 const serr = e => { const k = "s_" + (e && e.message); const known = (TXT[X.lang] && TXT[X.lang][k]) || TXT.en[k]; return known ? t(k) : t("e_generic"); };
 const fail2 = e => { if (e && e.status === 401) return fail(e); toast(serr(e)); };
 
 /* ---------- state ---------- */
 S.sel = { tab: "overview", ov: null, orders: null, ofilter: "todo", omore: false, opage: 0, products: null, quota: null, pq: "", pmore: false, ppage: 0,
-  settings: null, edit: null, queue: [], busy: false, invite: null,   // queue: photos picked but not uploaded yet [{file, url}]
+  settings: null, edit: null, queue: [], busy: false, invite: null, cinvite: null,   // queue: photos picked but not uploaded yet [{file, url}]
   sf: { aprov: "telebirr", anum: "", aholder: "", alabel: "", zname: "", zfee: "", name: "", description: "", city: "", phone: "" } };
 const T = S.sel;
 const LOCALE = { en: "en-GB", am: "am-ET", om: "om-ET", ti: "ti-ET" };
@@ -963,6 +1036,9 @@ function orderCard(o) {
   const next = o.next_status ? `<button class="btn" data-act="sNext" data-id="${o.id}" data-s="${o.next_status}">${t("do_" + o.next_status)}</button>` : "";
   const cancel = o.can_cancel ? `<button class="btn danger" data-act="sCancel" data-id="${o.id}">${t("cancel")}</button>` : "";
   const courierBtn = ["accepted", "packed", "shipped"].includes(o.status) ? `<button class="btn alt" data-act="sCourier" data-id="${o.id}">🛵 ${t("courierLink")}</button>` : "";
+  const courierLine = o.courier ? `<p class="small" style="margin:0">🛵 ${t("courierBy", { name: esc(o.courier) })}</p>`
+    : o.courier_waiting ? `<p class="muted small" style="margin:0">🛵 ${t("courierWaiting")}</p>` : "";
+  const findBtn = o.can_find_courier ? `<button class="btn alt" data-act="sFindCourier" data-id="${o.id}">🛵 ${t(o.courier_waiting ? "offerAgain" : "findCourier")}</button>` : "";
   const refuse = o.can_refuse ? `<button class="btn danger" data-act="sRefused" data-id="${o.id}">${t("refusedBtn")}</button>` : "";
   const allowCod = o.status === "refused" ? `<p class="muted small" style="margin:0">${t("refusedNote")}</p><button class="btn alt" data-act="sAllowCod" data-id="${o.id}">${t("allowCod")}</button>` : "";
   return `<div class="order"><div class="band awning" ${awn(o.id)}></div><div class="in">
@@ -972,7 +1048,7 @@ function orderCard(o) {
     <div class="price">${money(o.total)}</div><div class="small muted">${o.delivery_zone ? esc(o.delivery_zone) + ", " : ""}${esc(o.payment_label || t("cod"))}${payState ? ", " + payState : ""}</div>
     <div style="margin-top:10px"><div>${esc(o.buyer)}</div><div class="small">${esc(o.address)}</div>
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><a class="ghost small" style="text-decoration:none;color:inherit" href="tel:${phone}">${t("call")} ${phone}</a>${loc}</div></div>
-    ${pp}<div style="display:grid;gap:8px;margin-top:12px">${next}${courierBtn}${cancel}${refuse}${allowCod}</div></div></div>`;
+    ${pp}<div style="display:grid;gap:8px;margin-top:12px">${courierLine}${next}${findBtn}${courierBtn}${cancel}${refuse}${allowCod}</div></div></div>`;
 }
 
 function productList() {
@@ -1067,6 +1143,9 @@ function settingsHtml() {
     <h2>${t("staffTitle")}</h2><p class="muted small">${t("staffHint")}</p>
     ${d.staff.map(m => `<div class="line"><div class="grow">${m.role === "owner" ? "👑" : "👤"} ${esc(m.name)}</div>${m.role === "staff" ? `<button class="ghost small" data-act="sStaffDel" data-id="${m.id}">${t("del")}</button>` : ""}</div>`).join("")}
     ${T.invite ? `<p class="small" style="word-break:break-all">${t("inviteLink", { h: T.invite.hours })}<br>${esc(T.invite.link)}</p><button class="btn alt" data-act="sInviteCopy">${t("copy")}</button>` : `<button class="btn alt" data-act="sInvite">${t("inviteStaff")}</button>`}
+    <h2>${t("couriersTitle")}</h2><p class="muted small">${t("couriersHint", { n: d.couriers.length, max: d.courier_max })}</p>
+    ${d.couriers.map(c => `<div class="line"><div class="grow">🛵 ${esc(c.name)}${c.available ? "" : ` <span class="muted small">(${t("courierPaused")})</span>`}</div><button class="ghost small" data-act="sCourierDel" data-id="${c.id}">${t("del")}</button></div>`).join("")}
+    ${T.cinvite ? `<p class="small" style="word-break:break-all">${t("courierInviteLink", { h: T.cinvite.hours })}<br>${esc(T.cinvite.link)}</p><button class="btn alt" data-act="sCInviteCopy">${t("copy")}</button>` : `<button class="btn alt" data-act="sCInvite">${t("inviteCourier")}</button>`}
     ${d.share_link ? `<h2>${t("shareLink")}</h2><p class="small" style="word-break:break-all">${esc(d.share_link)}</p><button class="btn alt" data-act="sCopy">${t("copy")}</button>
       <button class="btn alt" data-act="sPoster" style="margin-top:8px">🖨 ${t("posterOpen")}</button><p class="muted small">${t("posterHint")}</p>` : ""}
     ${d.website && d.role === "owner" ? `<h2>${t("webTitle")}</h2><p class="muted small">${t("webHint")}</p>
@@ -1350,6 +1429,13 @@ Object.assign(A, {
   sFreeSave: async () => { try { applySettings(await api("/api/seller/shop", { method: "PATCH", body: { free_delivery_over: num(T.sf.free || "") } })); toast(t("saved")); draw(); } catch (e) { fail2(e); } },
   sInvite: async () => { try { T.invite = await api("/api/seller/staff/invite", { method: "POST", body: {} }); draw(); } catch (e) { fail2(e); } },
   sInviteCopy: async () => { try { await navigator.clipboard.writeText(T.invite.link); toast(t("copied")); } catch (e) { toast(T.invite.link); } },
+  sFindCourier: async el => {
+    try { const r = await api(`/api/seller/orders/${el.dataset.id}/find-courier`, { method: "POST", body: {} }); buzz(); toast(t("courierOffered", { n: r.offered })); } catch (e) { fail2(e); }
+    await afterOrderChange();
+  },
+  sCInvite: async () => { try { T.cinvite = await api("/api/seller/couriers/invite", { method: "POST", body: {} }); draw(); } catch (e) { fail2(e); } },
+  sCInviteCopy: async () => { try { await navigator.clipboard.writeText(T.cinvite.link); toast(t("copied")); } catch (e) { toast(T.cinvite.link); } },
+  sCourierDel: async el => { if (!(await ask(t("courierRemoveAsk")))) return; try { applySettings(await api(`/api/seller/couriers/${el.dataset.id}`, { method: "DELETE" })); toast(t("saved")); draw(); } catch (e) { fail2(e); } },
   sStaffDel: async el => { if (!(await ask(t("staffRemoveAsk")))) return; try { applySettings(await api(`/api/seller/staff/${el.dataset.id}`, { method: "DELETE" })); toast(t("saved")); draw(); } catch (e) { fail2(e); } },
   sSaveProfile: async () => {
     const f = T.sf, links = Object.fromEntries(LINK_KINDS.map(k => [k, f["l_" + k]]));

@@ -53,6 +53,11 @@ Terms used below:
 6. **Cancelled.** If the seller cancels an order that has offers out, the offers are edited to "Cancelled" and an
    assigned courier is told.
 
+**Seller dashboard (Mini App).** Settings → Couriers lists the couriers (paused ones marked), with Remove and an
+invite link (owner only, like the rest of Settings). Each order card shows who is delivering, or that the offer is
+waiting, and a "Find a courier" / "Offer it again" button (owner and staff). The chat and the dashboard share
+`dispatch.find_courier` and `dispatch.remove_courier` in `app/bot/dispatch.py`.
+
 The courier link stays: it is for a courier without Telegram, or someone not on the list. It is a separate way to
 deliver, not a fallback for this one.
 
@@ -66,6 +71,8 @@ deliver, not a fallback for this one.
 - `app/bot/dispatch.py` (new): the Telegram side (send offers, edit them, courier buttons), called from the order
   status handlers in the chat and the dashboard through one function, `after_status_change`.
 - `app/bot/handlers/couriers.py` (new): the owner's courier menu and the courier's buttons.
+- `app/webapp/seller_api.py` and `app/webapp/static/seller.js`: the dashboard's courier list, invite, remove and
+  "Find a courier"; order cards show the courier.
 - `app/bot/handlers/start.py`: the `courier_` deep link.
 - `app/bot/main.py`: the 5-minute warning in the background loop.
 - Texts in en, am, om, ti.
@@ -83,8 +90,6 @@ deliver, not a fallback for this one.
 
 ## Not in this step
 
-- The seller dashboard (Mini App): marking an order packed there sends the offers, but it doesn't yet show the
-  courier list or who is delivering an order. Both are managed in the chat for now.
 - Courier pay and cash settlement between the seller and the courier (they settle as today; the offer shows the
   delivery fee and the cash collected).
 - Live location tracking.
