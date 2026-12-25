@@ -58,6 +58,9 @@ def seller_order_kb(order, lang: str):
         )
     if order.status in CANCELLABLE and order.status != "awaiting_payment":
         b.button(text=t("cancel", lang), callback_data=f"ostat:{order.id}:cancelled")
+    find = order.status in ("accepted", "packed") and order.courier_id is None  # offer it to the shop's couriers
+    if find:
+        b.button(text=t("btn_find_courier", lang), callback_data=f"cfind:{order.id}")
     courier = order.status in ("accepted", "packed", "shipped") and bool(settings.public_url)
     if courier:  # a link the seller forwards to whoever delivers
         b.button(text=t("btn_courier", lang), callback_data=f"cour:{order.id}")
@@ -67,7 +70,7 @@ def seller_order_kb(order, lang: str):
     if order.status == "refused":
         b.button(text=t("btn_allow_cod", lang), callback_data=f"codok:{order.id}")
     b.adjust(1)
-    shown = nxt or order.status in CANCELLABLE or courier or refuse or order.status == "refused"
+    shown = nxt or order.status in CANCELLABLE or find or courier or refuse or order.status == "refused"
     return b.as_markup() if shown else None
 
 

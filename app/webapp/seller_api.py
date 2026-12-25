@@ -13,6 +13,7 @@ from aiohttp import web
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.bot.dispatch import after_status_change
 from app.bot.notify import notify_buyer_payment_decision, notify_buyer_status
 from app.core.utils import norm_phone
 from app.models import (
@@ -397,7 +398,7 @@ async def order_status(request, session, user, shop):
         raise ApiError(409, "bad_state")
     await orders.set_status(session, o, new)
     await session.commit()
-    await notify_buyer_status(request.app[BOT_KEY], session, o)
+    await after_status_change(request.app[BOT_KEY], session, o)
     return web.json_response({"ok": True, "order": await order_json(session, o)})
 
 
@@ -1030,7 +1031,7 @@ async def unlink_channel(request, session, user, shop):
 @owner
 async def staff_invite(request, session, user, shop):
     try:
-        token = await members.create_invite(session, shop)
+        token = await members.create_invite(session, shop, "staff")
     except entitlements.NotInPlan as e:
         raise ApiError(402, "plan_staff", plan=e.plan.name, limit=e.limit)
     username = (await request.app[BOT_KEY].me()).username

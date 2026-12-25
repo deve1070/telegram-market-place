@@ -24,7 +24,7 @@ def lang_kb():
 
 async def apply_payload(message: Message, session: AsyncSession, user: User, lang: str, payload: str | None):
     """Deep links: t.me/<bot>?start=shop_<slug> opens that seller's storefront; p_<id> opens one product;
-    staff_<token> joins a shop as staff."""
+    staff_<token> joins a shop as staff; courier_<token> joins a shop's courier list."""
     if payload and payload.startswith("p_") and payload[2:].isdigit():
         p = await catalog.visible_product(session, int(payload[2:]))
         if not p:
@@ -55,7 +55,7 @@ async def apply_payload(message: Message, session: AsyncSession, user: User, lan
             await message.answer(t("referral_welcome", lang, shop=esc(shop.name)))
     elif payload and payload.startswith("staff_"):
         try:
-            shop = await members.accept_invite(session, payload[6:], user)
+            shop = await members.accept_invite(session, payload[6:], user, "staff")
         except members.InviteError as e:
             return await message.answer(t("staff_invite_" + e.code, lang))
         await message.answer(t("staff_joined", lang, shop=esc(shop.name)))
@@ -63,6 +63,20 @@ async def apply_payload(message: Message, session: AsyncSession, user: User, lan
         try:
             await message.bot.send_message(
                 owner.telegram_id, t("staff_joined_owner", owner.language or "en", name=esc(user.name), shop=esc(shop.name))
+            )
+        except Exception:
+            pass
+    elif payload and payload.startswith("courier_"):
+        try:
+            shop = await members.accept_invite(session, payload[8:], user, "courier")
+        except members.InviteError as e:
+            key = f"courier_invite_{e.code}" if e.code in ("already", "full") else f"staff_invite_{e.code}"
+            return await message.answer(t(key, lang))
+        await message.answer(t("courier_joined", lang, shop=esc(shop.name)))
+        owner = await session.get(User, shop.owner_id)
+        try:
+            await message.bot.send_message(
+                owner.telegram_id, t("courier_joined_owner", owner.language or "en", name=esc(user.name), shop=esc(shop.name))
             )
         except Exception:
             pass

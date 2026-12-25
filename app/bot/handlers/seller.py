@@ -10,6 +10,7 @@ from aiogram.types import BufferedInputFile, CallbackQuery, Message, WebAppInfo
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.bot.dispatch import after_status_change
 from app.bot.notify import notify_buyer_status
 from app.bot.views import order_text, seller_order_kb
 from app.core.config import settings
@@ -89,6 +90,7 @@ async def sell_entry(message: Message, state: FSMContext, session: AsyncSession,
         b.button(text=t("btn_plan", lang), callback_data="s:plan")
         b.button(text=t("btn_verify", lang), callback_data="s:verify")
         b.button(text=t("btn_staff", lang), callback_data="s:staff")
+        b.button(text=t("btn_couriers", lang), callback_data="s:cour")
         b.button(text=t("btn_codes", lang), callback_data="s:codes")
         b.button(text=t("btn_bcast", lang), callback_data="s:bcast")
         b.button(text=t("btn_refer", lang), callback_data="s:refer")
@@ -315,7 +317,7 @@ async def cb_staff_invite(cb: CallbackQuery, session: AsyncSession, user: User, 
     if not m:
         return await cb.answer(t("owner_only", lang), show_alert=True)
     try:
-        token = await members.create_invite(session, m.shop)
+        token = await members.create_invite(session, m.shop, "staff")
     except entitlements.NotInPlan as e:
         return await cb.answer(t("plan_staff_full", lang, plan=e.plan.name, n=e.limit), show_alert=True)
     link = f"https://t.me/{(await bot.me()).username}?start=staff_{token}"
@@ -419,7 +421,7 @@ async def cb_order_status(cb: CallbackQuery, session: AsyncSession, user: User, 
     items = await orders.get_items(session, o.id)
     await cb.message.edit_text(order_text(o, items, lang), reply_markup=seller_order_kb(o, lang))
     await cb.answer()
-    await notify_buyer_status(bot, session, o)
+    await after_status_change(bot, session, o)
 
 
 @router.callback_query(F.data.startswith("orefuse:"))

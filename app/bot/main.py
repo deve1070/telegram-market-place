@@ -10,12 +10,14 @@ from aiogram.types import ErrorEvent, MenuButtonWebApp, WebAppInfo
 from aiohttp import web
 
 from app.bot import server
+from app.bot import dispatch as dispatch_tg
 from app.bot.handlers import (
     admin,
     adminpanel,
     broadcasts,
     buyer,
     channels,
+    couriers,
     delivery,
     inline,
     payments,
@@ -35,6 +37,7 @@ from app.i18n import t
 from app.services import alerts, backup, flash_sales, insights
 from app.services import broadcasts as broadcasts_svc
 from app.services import channels as channels_svc
+from app.services import dispatch as dispatch_svc
 from app.services import payments as pay_svc
 from app.services import plans as plans_svc
 from app.services.catalog import seed_categories
@@ -42,7 +45,7 @@ from app.services.catalog import seed_categories
 log = logging.getLogger("market")
 # order matters: menu/start first so menu buttons always win over FSM text steps
 ROUTERS = [start.router, admin.router, adminpanel.router, verification.router, seller.router, channels.router,
-           broadcasts.router, payments.router, delivery.router, plans.router, reviews.router, reports.router,
+           broadcasts.router, payments.router, delivery.router, couriers.router, plans.router, reviews.router, reports.router,
            questions.router, inline.router, buyer.router]
 _last_alert = 0.0
 
@@ -122,7 +125,18 @@ async def seller_insights(bot: Bot) -> None:
         await s.commit()
 
 
-BACKGROUND_TASKS = [expire_unpaid_orders, send_plan_notices, end_flash_sales, sync_channel_posts, buyer_messages, customer_messages,
+async def courier_no_taker(bot: Bot) -> None:
+    """Orders offered to couriers 5 minutes ago that nobody accepted: the shop is told, with buttons to offer again
+    or get the courier link."""
+    async with session_factory() as s:
+        due = await dispatch_svc.no_taker_due(s)
+        await s.commit()
+        for o in due:
+            await dispatch_tg.tell_shop(bot, s, o, "seller_no_taker", kb=lambda lang, o=o: dispatch_tg.no_taker_kb(o, lang),
+                                        minutes=int(dispatch_svc.NO_TAKER_AFTER.total_seconds() // 60))
+
+
+BACKGROUND_TASKS = [expire_unpaid_orders, courier_no_taker, send_plan_notices, end_flash_sales, sync_channel_posts, buyer_messages, customer_messages,
                     seller_insights, backup.daily_backup]
 
 

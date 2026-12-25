@@ -103,13 +103,43 @@ class ShopMember(Base):
 
 
 class StaffInvite(Base):
-    """A one-time link the owner sends to a helper: t.me/<bot>?start=staff_<token>."""
+    """A one-time link the owner sends to a helper (t.me/<bot>?start=staff_<token>) or to a courier
+    (?start=courier_<token>). role says which; a token only works with its own link."""
 
     __tablename__ = "staff_invites"
     token: Mapped[str] = mapped_column(String(32), primary_key=True)
     shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
+    role: Mapped[str] = mapped_column(String(8), default="staff", server_default="staff")  # staff | courier
     expires_at: Mapped[datetime] = mapped_column(DateTime)  # naive UTC
     used_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), default=None)
+
+
+class ShopCourier(Base):
+    """A delivery person on a shop's list. Not a shop member: couriers see only the orders offered to them, and one
+    person can be a courier for several shops. available=False pauses offers ("I'm off today")."""
+
+    __tablename__ = "shop_couriers"
+    __table_args__ = (UniqueConstraint("shop_id", "user_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    available: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
+    )
+
+
+class CourierOffer(Base):
+    """One offer message sent to one courier for one order, kept so it can be edited when the order is taken,
+    cancelled or offered again."""
+
+    __tablename__ = "courier_offers"
+    __table_args__ = (UniqueConstraint("order_id", "user_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("orders.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    chat_id: Mapped[int] = mapped_column(BigInteger)
+    message_id: Mapped[int] = mapped_column(BigInteger)
 
 
 class ShopChannel(Base):
@@ -451,6 +481,10 @@ class Order(Base):
     # the order is delivered or cancelled
     courier_token: Mapped[str | None] = mapped_column(String(32), unique=True, default=None)
     courier_expires_at: Mapped[datetime | None] = mapped_column(DateTime, default=None)
+    # the shop's courier who accepted the offer (see services.dispatch); set once, under a row lock
+    courier_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), default=None)
+    # when offers went out to the shop's couriers; cleared when one accepts or the seller is told nobody did
+    courier_offered_at: Mapped[datetime | None] = mapped_column(DateTime, default=None)
 
 
 class OrderItem(Base):

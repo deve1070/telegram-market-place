@@ -3,13 +3,12 @@ delivered" button. Plain HTML, every value escaped. In the shop owner's language
 
 from aiohttp import web
 
-from app.bot.handlers import reviews as reviews_h
-from app.bot.notify import notify_buyer_status, notify_order_delivered
+from app.bot.dispatch import after_delivered, after_refused
 from app.core.db import session_factory
 from app.core.utils import esc, etb
 from app.i18n import t
 from app.models import Shop, User
-from app.services import courier, members, orders
+from app.services import courier, orders
 from app.webapp.keys import BOT_KEY
 from app.webapp.plain_page import page
 
@@ -62,14 +61,7 @@ async def delivered(request: web.Request) -> web.Response:
         lang, shop = await _lang(s, o)
         await courier.mark_delivered(s, o)
         await s.commit()
-        await notify_buyer_status(bot, s, o)
-        buyer = await s.get(User, o.buyer_id)
-        try:
-            await bot.send_message(buyer.telegram_id, t("rate_prompt", buyer.language or "en"),
-                                   reply_markup=reviews_h.rating_kb(o.id))
-        except Exception:
-            pass
-        await notify_order_delivered(bot, s, o)
+        await after_delivered(bot, s, o)
     body = f"<h1>✅ {esc(t('courier_done', lang, code=o.code))}</h1><p class='muted'>{esc(shop.name)}</p>"
     return page(lang, shop.name, body)
 
@@ -84,12 +76,7 @@ async def refused(request: web.Request) -> web.Response:
         if not await courier.mark_refused(s, o):
             return _gone()
         await s.commit()
-        await notify_buyer_status(bot, s, o)
-
-        async def send(chat_id: int, member_lang: str):
-            await bot.send_message(chat_id, t("refused_by_courier", member_lang, code=o.code))
-
-        await members.notify(bot, s, o.shop_id, send)
+        await after_refused(bot, s, o)
     body = f"<h1>↩️ {esc(t('courier_refused_done', lang, code=o.code))}</h1><p class='muted'>{esc(shop.name)}</p>"
     return page(lang, shop.name, body)
 
