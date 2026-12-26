@@ -411,7 +411,7 @@ async def shop_products(request, session, user):
     found = await search.find(
         session, request.query.get("q", ""), shop_id=shop.id,
         category_id=_int(cat, "bad_category") if cat else None,
-        page=_int(request.query.get("page", "0"), "bad_page", 0, 1000), size=PAGE,
+        page=_int(request.query.get("page", "0"), "bad_page", 0, 1000), size=PAGE, record_miss=True,
     )
     rows, more = [p for p, _s in found.items], found.more
     sold = await social_proof.sold_counts(session, [p.id for p in rows])

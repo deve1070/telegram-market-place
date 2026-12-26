@@ -31,7 +31,8 @@ def _button_text(p, shop: Shop, everywhere: bool, lang: str) -> str:
 
 async def _answer(target: Message, session: AsyncSession, lang: str, query: str, shop: Shop | None, page: int,
                   edit: bool) -> None:
-    found = await search.find(session, query, shop_id=shop.id if shop else None, page=page, size=PAGE)
+    found = await search.find(session, query, shop_id=shop.id if shop else None, page=page, size=PAGE,
+                              record_miss=True)
     q = esc(query)
     if found.items:
         text = (t("search_head_shop", lang, q=q, shop=esc(shop.name)) if shop

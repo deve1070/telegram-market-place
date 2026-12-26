@@ -183,7 +183,7 @@ async def shop_products(request, session):
     q = request.query
     found = await search.find(
         session, q.get("q", ""), shop_id=shop.id, category_id=_num(q.get("category"), "bad_category", 1),
-        page=_num(q.get("page"), "bad_page", 0, 1000) or 0, size=PAGE,
+        page=_num(q.get("page"), "bad_page", 0, 1000) or 0, size=PAGE, record_miss=True,
     )
     rows, more = [p for p, _s in found.items], found.more
     sold = await social_proof.sold_counts(session, [p.id for p in rows])

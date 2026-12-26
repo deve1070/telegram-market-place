@@ -109,3 +109,25 @@ async def _run():
         await s.commit()
     assert await titles("wooden") == ["Wooden table"]
     assert await titles("plain item") == []
+
+    # searches that found nothing: counted per shop and for all shops, shown in the seller's weekly summary
+    from datetime import datetime
+
+    from app.services import insights
+
+    async with session_factory() as s:
+        for _ in range(3):
+            await search.find(s, "AirPods pro!", shop_id=shop_a.id, record_miss=True)
+            await search.find(s, "drone", record_miss=True)
+        await search.find(s, "drone", record_miss=True, page=1)  # later pages are not a new search
+        await search.find(s, "airpods", shop_id=shop_a.id)  # not recorded unless asked (inline mode)
+        await search.find(s, "samsung", shop_id=shop_a.id, record_miss=True)  # found something
+        await s.commit()
+    async with session_factory() as s:
+        assert await search.top_misses(s, shop_a.id) == [("airpods pro", 3)]
+        assert await search.top_misses(s, None) == [("drone", 3)]
+        assert await search.top_misses(s, shop_b.id) == []
+        shop = await s.get(Shop, shop_a.id)
+        text = await insights.summary_text(s, shop, datetime.utcnow(), "en")
+    assert "Searched in your shop, found nothing" in text and "• airpods pro: 3" in text
+    assert "Searched in all shops, found nothing" in text and "• drone: 3" in text

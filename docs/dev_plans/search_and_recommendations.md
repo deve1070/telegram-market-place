@@ -65,10 +65,12 @@ Alternatives considered:
 
 ## Phase 3: searches that found nothing
 
-- Table `search_misses` (shop id or none for marketplace searches, the normalized query, a weekly count). No
-  buyer is recorded.
-- The seller's weekly summary gains a section: "Buyers searched your shop for these and found nothing:
-  AirPods (12), ...".
+- Table `search_misses` (shop id or none for searches across all shops, the normalized query, a day, a count).
+  No buyer is recorded. Rows older than 60 days are deleted when the weekly summaries run.
+- Recorded for searches in the chat, the Mini App storefront and the website, on the first page only. Inline
+  mode is not recorded, because it searches on every keystroke and would count half-typed words.
+- The seller's weekly summary gains two sections: the shop's own searches that found nothing (top 5), and
+  searches across all shops that found nothing at least 3 times that week (top 3).
 - Alternative considered: storing every search. Rejected: more data than this needs, and it would record
   what each buyer looked for.
 

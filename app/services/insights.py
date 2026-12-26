@@ -13,11 +13,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.utils import esc, etb
 from app.i18n import t
 from app.models import Order, OrderItem, Product, ProductVariant, Shop, User
-from app.services import jobs, members
+from app.services import jobs, members, search
 from app.services.orders import SALE_STATUSES
 from app.services.entitlements import effective_plan
 
 SUMMARY_WEEKDAY, SUMMARY_HOUR_UTC = 0, 6  # Monday 09:00 in Addis Ababa
+MARKET_MISS_MIN = 3  # a search across all shops is shown to sellers once it found nothing this many times in a week
 EXPORT_MAX = 5000  # order lines per export file
 
 
@@ -112,6 +113,10 @@ async def summary_text(session: AsyncSession, shop: Shop, now: datetime, lang: s
             f"• {esc(p.title)}: {p.views - p.views_at_summary}" for p in viewed))
     if low:
         parts.append(t("summary_low", lang) + "\n" + "\n".join(f"• {esc(_name(p, v))}: {v.stock}" for v, p in low))
+    for key, misses in (("summary_missed", await search.top_misses(session, shop.id)),
+                        ("summary_missed_all", await search.top_misses(session, None, limit=3, at_least=MARKET_MISS_MIN))):
+        if misses:
+            parts.append(t(key, lang) + "\n" + "\n".join(f"• {esc(q)}: {n}" for q, n in misses))
     return "\n\n".join(parts)
 
 
@@ -120,6 +125,7 @@ async def weekly_summaries(bot: Bot, session: AsyncSession) -> int:
     if not await jobs.claim(session, "weekly_summary", jobs.weekly_slot(now, SUMMARY_WEEKDAY, SUMMARY_HOUR_UTC), now):
         return 0
     await session.commit()  # claimed: runs once even if sending fails part-way
+    await search.forget_old_misses(session)
     shops = (await session.scalars(select(Shop).where(Shop.status == "active"))).all()
     sent = 0
     for shop in shops:

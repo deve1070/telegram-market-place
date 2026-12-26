@@ -498,5 +498,7 @@
  "search_none_all": "🔍 “{q}” homtuu hin argamne. Jechoota biroo ykn muraasa yaali.",
  "btn_search_all": "🔍 Suuqiiwwan hunda keessa barbaadi",
  "btn_search_more": "⬇️ Bu'aa dabalataa",
- "search_expired": "Barbaachi kun yeroon isaa darbeera. Waan barbaaddu irra deebi'ii barreessi."
+ "search_expired": "Barbaachi kun yeroon isaa darbeera. Waan barbaaddu irra deebi'ii barreessi.",
+ "summary_missed": "🔎 <b>Suuqii kee keessatti barbaadamanii kan hin argamne</b>\n(oomishaalee bitattoonni barbaadan kan ati dabaluu dandeessu)",
+ "summary_missed_all": "🌐 <b>Suuqiiwwan hunda keessatti barbaadamanii kan hin argamne</b>"
 }

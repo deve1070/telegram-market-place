@@ -1,10 +1,11 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
 
 from sqlalchemy import (
     event,
     inspect,
     BigInteger,
+    Date,
     DateTime,
     Float,
     ForeignKey,
@@ -406,6 +407,23 @@ Index("ix_products_search_head", Product.search_head, postgresql_using="gin",
       postgresql_ops={"search_head": "gin_trgm_ops"})
 Index("ix_products_search_body", Product.search_body, postgresql_using="gin",
       postgresql_ops={"search_body": "gin_trgm_ops"})
+
+
+class SearchMiss(Base):
+    """A buyer search that found nothing, counted per day: shop_id is the shop searched, None for all shops.
+    No buyer is recorded. Shown in the seller's weekly summary; rows older than search.MISS_DAYS are deleted."""
+
+    __tablename__ = "search_misses"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shop_id: Mapped[int | None] = mapped_column(ForeignKey("shops.id"), default=None)
+    query: Mapped[str] = mapped_column(String(60))
+    day: Mapped[date] = mapped_column(Date)
+    count: Mapped[int] = mapped_column(default=1)
+    __table_args__ = (
+        Index("uq_search_miss_shop", "shop_id", "query", "day", unique=True,
+              postgresql_where=text("shop_id IS NOT NULL")),
+        Index("uq_search_miss_all", "query", "day", unique=True, postgresql_where=text("shop_id IS NULL")),
+    )
 
 
 class ProductVariant(Base):
