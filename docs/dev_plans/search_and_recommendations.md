@@ -182,7 +182,8 @@ Alternatives considered for phase 6:
   shown as bought together), then "More like this in other shops" when such products exist, which lists up
   to 8 from other shops.
 - **Calibration.** `/aitest` also reports the lowest similarity of a correct first result and the highest
-  similarity of unrelated searches, to set MIN_SIM between them.
+  similarity of unrelated searches, to set MIN_SIM between them. First run (2026-12-26): 0.55 and 0.50, so
+  MIN_SIM = 0.52. The gap is small and the sample is 25 searches; recheck when real searches show misses.
 
 Alternatives considered:
 

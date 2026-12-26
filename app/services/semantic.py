@@ -15,7 +15,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import Category, Product, Shop
 from app.services import embeddings
 
-MIN_SIM = 0.45  # below this a product is not considered related to the query (set from /aitest's calibration)
+# below this a product is not considered related to the query. /aitest on 2026-12-26: weakest correct first result
+# 0.55, best unrelated search 0.50
+MIN_SIM = 0.52
 PENDING_PER_RUN = 96  # products embedded per background run (one run a minute)
 
 
