@@ -209,7 +209,7 @@ async def _proof(session: AsyncSession, p, lang: str) -> str:
     return "\n".join(x for x in lines if x)
 
 
-def _product_kb(p, idx: int, lang: str, together: list | None = None):
+def _product_kb(p, idx: int, lang: str, related: recommend.Related):
     b = InlineKeyboardBuilder()
     n = len(p.photos)
     if n > 1:  # flip through the photos in place: the same message gets the next picture
@@ -226,15 +226,19 @@ def _product_kb(p, idx: int, lang: str, together: list | None = None):
     elif p.active_variants:  # sold out
         b.row(InlineKeyboardButton(text=t("btn_notify_back", lang), callback_data=f"notify:{p.active_variants[0].id}"))
     b.row(InlineKeyboardButton(text=t("q_btn_ask", lang), callback_data=f"ask:{p.id}"))
-    for other in together or []:  # recommend.bought_together; opens that product's card
-        title = other.title if len(other.title) <= 30 else other.title[:29] + "…"
-        b.row(InlineKeyboardButton(text=t("btn_bought_together", lang, title=title), callback_data=f"sv:{other.id}"))
+    # recommend.related: each button opens that product's card
+    for key, others in (("btn_bought_together", related.together), ("btn_similar", related.similar)):
+        for other in others:
+            title = other.title if len(other.title) <= 30 else other.title[:29] + "…"
+            b.row(InlineKeyboardButton(text=t(key, lang, title=title), callback_data=f"sv:{other.id}"))
+    if related.elsewhere:
+        b.row(InlineKeyboardButton(text=t("btn_similar_elsewhere", lang), callback_data=f"sm:{p.id}"))
     return b.as_markup()
 
 
 async def send_product_card(message: Message, p, lang: str, session: AsyncSession, user: User):
     proof = await _proof(session, p, lang)
-    kb = _product_kb(p, 0, lang, await recommend.bought_together(session, p.id))
+    kb = _product_kb(p, 0, lang, await recommend.related(session, p))
     if p.photos:
         await message.answer_photo(p.photos[0].file_id, caption=_product_text(p, lang, proof, CAPTION_MAX),
                                    reply_markup=kb)
@@ -252,7 +256,7 @@ async def cb_product_photo(cb: CallbackQuery, session: AsyncSession, lang: str):
     i = int(idx) % len(p.photos)  # the photo list may have changed since the buttons were made
     await cb.message.edit_media(
         InputMediaPhoto(media=p.photos[i].file_id, caption=_product_text(p, lang, await _proof(session, p, lang), CAPTION_MAX)),
-        reply_markup=_product_kb(p, i, lang, await recommend.bought_together(session, p.id)),
+        reply_markup=_product_kb(p, i, lang, await recommend.related(session, p)),
     )
     await cb.answer()
 

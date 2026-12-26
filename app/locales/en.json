@@ -500,5 +500,9 @@
   "search_expired": "This search has expired. Type what you are looking for again.",
   "summary_missed": "🔎 <b>Searched in your shop, found nothing</b>\n(products buyers want that you could add)",
   "summary_missed_all": "🌐 <b>Searched in all shops, found nothing</b>",
-  "btn_bought_together": "🛍 Often bought with: {title}"
+  "btn_bought_together": "🛍 Often bought with: {title}",
+  "btn_similar": "🔎 Similar: {title}",
+  "btn_similar_elsewhere": "🔎 More like this in other shops",
+  "similar_head": "Like <b>{title}</b>, in other shops:",
+  "similar_none": "No similar products in other shops right now."
 }

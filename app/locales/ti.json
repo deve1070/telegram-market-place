@@ -501,5 +501,9 @@
  "search_expired": "እዚ ምድላይ ግዜኡ ሓሊፉ። ዝደለኹምዎ እንደገና ጽሓፉ።",
  "summary_missed": "🔎 <b>ኣብ ድኳንኩም ተደልዮም ዘይተረኽቡ</b>\n(ዓደግቲ ዝደልይዎም፣ ክትውስኽዎም እትኽእሉ ፍርያት)",
  "summary_missed_all": "🌐 <b>ኣብ ኩሎም ድኳናት ተደልዮም ዘይተረኽቡ</b>",
- "btn_bought_together": "🛍 ብዙሕ ግዜ ምስኡ ዝዕደግ፦ {title}"
+ "btn_bought_together": "🛍 ብዙሕ ግዜ ምስኡ ዝዕደግ፦ {title}",
+ "btn_similar": "🔎 ተመሳሳሊ: {title}",
+ "btn_similar_elsewhere": "🔎 ኣብ ካልኦት ድኳናት ተመሳሳሊ",
+ "similar_head": "ምስ <b>{title}</b> ዝመሳሰሉ፣ ኣብ ካልኦት ድኳናት:",
+ "similar_none": "ሕጂ ኣብ ካልኦት ድኳናት ተመሳሳሊ ፍርያት የለን።"
 }

@@ -2,6 +2,7 @@
 
 Inside a shop (User.current_shop_id) the search covers that shop and offers "Search all shops"; otherwise it covers
 every active shop. Results are one message with a button per product (opening the full product card) and "More".
+"More like this in other shops" under a product card (recommend.similar_elsewhere) answers the same way.
 The query is kept in the conversation data because Telegram limits button data to 64 bytes.
 This router is registered last, so commands, menu buttons and every other handler come first."""
 
@@ -16,7 +17,7 @@ from app.bot.handlers.buyer import price_label, send_product_card
 from app.core.utils import esc
 from app.i18n import t
 from app.models import Shop, User
-from app.services import catalog, search
+from app.services import catalog, recommend, search
 
 router = Router()
 PAGE = 8
@@ -89,3 +90,18 @@ async def cb_view(cb: CallbackQuery, session: AsyncSession, user: User, lang: st
         return await cb.answer(t("no_products", lang), show_alert=True)
     await cb.answer()
     await send_product_card(cb.message, p, lang, session, user)
+
+
+@router.callback_query(F.data.regexp(r"^sm:\d+$"))
+async def cb_similar_elsewhere(cb: CallbackQuery, session: AsyncSession, lang: str):
+    """"More like this in other shops" under a product card: sm:<product id>"""
+    p = await catalog.get_product(session, int(cb.data.split(":")[1]))
+    found = await recommend.similar_elsewhere(session, p) if p else []
+    if not found:
+        return await cb.answer(t("similar_none", lang), show_alert=True)
+    await cb.answer()
+    b = InlineKeyboardBuilder()
+    for other, shop in found:
+        b.button(text=_button_text(other, shop, True, lang), callback_data=f"sv:{other.id}")
+    b.adjust(1)
+    await cb.message.answer(t("similar_head", lang, title=esc(p.title)), reply_markup=b.as_markup())

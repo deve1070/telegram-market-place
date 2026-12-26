@@ -501,5 +501,9 @@
  "search_expired": "Barbaachi kun yeroon isaa darbeera. Waan barbaaddu irra deebi'ii barreessi.",
  "summary_missed": "🔎 <b>Suuqii kee keessatti barbaadamanii kan hin argamne</b>\n(oomishaalee bitattoonni barbaadan kan ati dabaluu dandeessu)",
  "summary_missed_all": "🌐 <b>Suuqiiwwan hunda keessatti barbaadamanii kan hin argamne</b>",
- "btn_bought_together": "🛍 Yeroo baay'ee waliin bitama: {title}"
+ "btn_bought_together": "🛍 Yeroo baay'ee waliin bitama: {title}",
+ "btn_similar": "🔎 Kan fakkaatu: {title}",
+ "btn_similar_elsewhere": "🔎 Suuqota biroo keessatti kan fakkaatu",
+ "similar_head": "Kan <b>{title}</b> fakkaatan, suuqota biroo keessatti:",
+ "similar_none": "Amma suuqota biroo keessatti oomishni fakkaatu hin jiru."
 }
