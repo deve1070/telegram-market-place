@@ -1,6 +1,6 @@
 {
  "choose_lang": "Choose your language / ቋንቋ ይምረጡ",
- "welcome": "👋 እንኳን ወደ ገበያው በደህና መጡ! ሱቆችን ይመልከቱ፣ ይዘዙ፣ ሲደርስ ይክፈሉ።",
+ "welcome": "👋 እንኳን ወደ ገበያው በደህና መጡ! ሱቆችን ይመልከቱ፣ ይዘዙ፣ ሲደርስ ይክፈሉ። ወይም የሚፈልጉትን ብቻ ይጻፉ።",
  "menu_browse": "🛍 ሱቆች",
  "menu_cart": "🛒 ቅርጫት",
  "menu_orders": "📦 ትዕዛዞቼ",
@@ -8,7 +8,7 @@
  "menu_lang": "🌐 ቋንቋ",
  "no_shops": "እስካሁን ክፍት ሱቅ የለም።",
  "shops_title": "ሱቅ ይምረጡ፦",
- "pick_category": "ምድብ ይምረጡ፦",
+ "pick_category": "ምድብ ይምረጡ፣ ወይም የሚፈልጉትን ይጻፉ፦",
  "all_items": "📋 ሁሉም ምርቶች",
  "no_products": "እዚህ እስካሁን ምርት የለም።",
  "product_card": "<b>{title}</b>\n{details}{desc}\n\n💰 {price}\n📦 በክምችት፦ {stock}",
@@ -490,5 +490,12 @@
  "btn_courier_resume": "▶️ ቀጥል፦ {shop}",
  "btn_courier_leave": "🚪 ልቀቅ፦ {shop}",
  "courier_left_owner": "🛵 {name} ከአድራሾችዎ ወጥቷል።",
- "courier_you_left": "ከእንግዲህ ለ{shop} አያደርሱም።"
+ "courier_you_left": "ከእንግዲህ ለ{shop} አያደርሱም።",
+ "search_head_shop": "🔍 ለ“{q}” በ<b>{shop}</b> የተገኙ፦",
+ "search_head_all": "🔍 ለ“{q}” በሁሉም ሱቆች የተገኙ፦",
+ "search_none_shop": "🔍 በ<b>{shop}</b> ለ“{q}” ምንም አልተገኘም።",
+ "search_none_all": "🔍 ለ“{q}” ምንም አልተገኘም። ሌላ ቃል ወይም ያነሱ ቃላት ይሞክሩ።",
+ "btn_search_all": "🔍 በሁሉም ሱቆች ፈልግ",
+ "btn_search_more": "⬇️ ተጨማሪ ውጤቶች",
+ "search_expired": "ይህ ፍለጋ ጊዜው አልፏል። የሚፈልጉትን እንደገና ይጻፉ።"
 }

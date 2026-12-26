@@ -1,7 +1,7 @@
 {
  "_status": "DRAFT: written without a native speaker. Have it reviewed before sellers rely on it.",
  "choose_lang": "Afaan filadhu / Choose your language",
- "welcome": "👋 Gara gabaa kanaatti baga nagaan dhuftan! Suuqiiwwan ilaalaa, ajajaa, yeroo isin ga'u kaffalaa.",
+ "welcome": "👋 Gara gabaa kanaatti baga nagaan dhuftan! Suuqiiwwan ilaalaa, ajajaa, yeroo isin ga'u kaffalaa. Ykn waan barbaaddan qofa barreessaa.",
  "menu_browse": "🛍 Suuqiiwwan",
  "menu_cart": "🛒 Gaarii koo",
  "menu_orders": "📦 Ajaja koo",
@@ -10,7 +10,7 @@
  "no_shops": "Ammaaf suuqiin banamee hin jiru.",
  "shops_title": "Suuqii filadhu:",
  "shop_header": "🏪 <b>{name}</b>\n{badge}{desc}\n📍 {city}\n{rating}",
- "pick_category": "Gosa filadhu:",
+ "pick_category": "Gosa filadhu, ykn waan barbaaddu barreessi:",
  "all_items": "📋 Oomishaalee hunda",
  "no_products": "Ammaaf oomishni asii hin jiru.",
  "product_card": "<b>{title}</b>\n{details}{desc}\n\n💰 {price}\n📦 Kuusaa keessa: {stock}",
@@ -491,5 +491,12 @@
  "btn_courier_resume": "▶️ Itti fufi: {shop}",
  "btn_courier_leave": "🚪 Dhiisi: {shop}",
  "courier_left_owner": "🛵 {name} geejjibdoota keessan keessaa ba'eera.",
- "courier_you_left": "Kana booda {shop}f hin geessitan."
+ "courier_you_left": "Kana booda {shop}f hin geessitan.",
+ "search_head_shop": "🔍 “{q}” <b>{shop}</b> keessatti kan argame:",
+ "search_head_all": "🔍 “{q}” suuqiiwwan hunda keessatti kan argame:",
+ "search_none_shop": "🔍 “{q}” <b>{shop}</b> keessatti homtuu hin argamne.",
+ "search_none_all": "🔍 “{q}” homtuu hin argamne. Jechoota biroo ykn muraasa yaali.",
+ "btn_search_all": "🔍 Suuqiiwwan hunda keessa barbaadi",
+ "btn_search_more": "⬇️ Bu'aa dabalataa",
+ "search_expired": "Barbaachi kun yeroon isaa darbeera. Waan barbaaddu irra deebi'ii barreessi."
 }

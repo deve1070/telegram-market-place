@@ -1,6 +1,6 @@
 {
   "choose_lang": "Choose your language / ቋንቋ ይምረጡ",
-  "welcome": "👋 Welcome to the marketplace! Browse shops, order, and pay on delivery.",
+  "welcome": "👋 Welcome to the marketplace! Browse shops, order, and pay on delivery. Or just type what you are looking for.",
   "menu_browse": "🛍 Shops",
   "menu_cart": "🛒 Cart",
   "menu_orders": "📦 My orders",
@@ -9,7 +9,7 @@
   "no_shops": "No shops are open yet.",
   "shops_title": "Choose a shop:",
   "shop_header": "🏪 <b>{name}</b>\n{badge}{desc}\n📍 {city}\n{rating}",
-  "pick_category": "Choose a category:",
+  "pick_category": "Choose a category, or type what you are looking for:",
   "all_items": "📋 All products",
   "no_products": "No products here yet.",
   "product_card": "<b>{title}</b>\n{details}{desc}\n\n💰 {price}\n📦 In stock: {stock}",
@@ -490,5 +490,12 @@
   "btn_courier_resume": "▶️ Resume: {shop}",
   "btn_courier_leave": "🚪 Leave: {shop}",
   "courier_left_owner": "🛵 {name} left your couriers.",
-  "courier_you_left": "You no longer deliver for {shop}."
+  "courier_you_left": "You no longer deliver for {shop}.",
+  "search_head_shop": "🔍 Results for “{q}” in <b>{shop}</b>:",
+  "search_head_all": "🔍 Results for “{q}” in all shops:",
+  "search_none_shop": "🔍 Nothing found for “{q}” in <b>{shop}</b>.",
+  "search_none_all": "🔍 Nothing found for “{q}”. Try other words, or fewer of them.",
+  "btn_search_all": "🔍 Search all shops",
+  "btn_search_more": "⬇️ More results",
+  "search_expired": "This search has expired. Type what you are looking for again."
 }

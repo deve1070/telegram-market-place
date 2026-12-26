@@ -29,6 +29,7 @@ from app.bot.handlers import (
     start,
     verification,
 )
+from app.bot.handlers import search as search_h
 from app.bot.middlewares.core import DbSessionMiddleware, UserMiddleware
 from app.bot.middlewares.throttle import ThrottleMiddleware
 from app.core.config import settings
@@ -46,7 +47,8 @@ log = logging.getLogger("market")
 # order matters: menu/start first so menu buttons always win over FSM text steps
 ROUTERS = [start.router, admin.router, adminpanel.router, verification.router, seller.router, channels.router,
            broadcasts.router, payments.router, delivery.router, couriers.router, plans.router, reviews.router, reports.router,
-           questions.router, inline.router, buyer.router]
+           questions.router, inline.router, buyer.router,
+           search_h.router]  # last: it takes any plain text no other handler wanted
 _last_alert = 0.0
 
 

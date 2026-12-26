@@ -1,7 +1,7 @@
 {
  "_status": "DRAFT: written without a native speaker. Have it reviewed before sellers rely on it.",
  "choose_lang": "ቋንቋ ምረጹ / Choose your language",
- "welcome": "👋 እንቋዕ ናብዚ ዕዳጋ ብደሓን መጻእኩም! ድኳናት ርኣዩ፣ ኣዝዙ፣ ምስ በጽሓኩም ክፈሉ።",
+ "welcome": "👋 እንቋዕ ናብዚ ዕዳጋ ብደሓን መጻእኩም! ድኳናት ርኣዩ፣ ኣዝዙ፣ ምስ በጽሓኩም ክፈሉ። ወይ ዝደለኹምዎ ጥራይ ጽሓፉ።",
  "menu_browse": "🛍 ድኳናት",
  "menu_cart": "🛒 ዘንቢለይ",
  "menu_orders": "📦 ትእዛዛተይ",
@@ -10,7 +10,7 @@
  "no_shops": "ክሳብ ሕጂ ዝተኸፍተ ድኳን የለን።",
  "shops_title": "ድኳን ምረጹ፦",
  "shop_header": "🏪 <b>{name}</b>\n{badge}{desc}\n📍 {city}\n{rating}",
- "pick_category": "ዓይነት ምረጹ፦",
+ "pick_category": "ዓይነት ምረጹ፣ ወይ ዝደለኹምዎ ጽሓፉ፦",
  "all_items": "📋 ኩሎም ፍርያት",
  "no_products": "ክሳብ ሕጂ ኣብዚ ፍርያት የለን።",
  "product_card": "<b>{title}</b>\n{details}{desc}\n\n💰 {price}\n📦 ኣብ መኽዘን፦ {stock}",
@@ -491,5 +491,12 @@
  "btn_courier_resume": "▶️ ቀጽል፦ {shop}",
  "btn_courier_leave": "🚪 ግደፍ፦ {shop}",
  "courier_left_owner": "🛵 {name} ካብ ኣብጻሕትኹም ወጺኡ።",
- "courier_you_left": "ደጊም ን{shop} ኣየብጽሑን።"
+ "courier_you_left": "ደጊም ን{shop} ኣየብጽሑን።",
+ "search_head_shop": "🔍 ን“{q}” ኣብ <b>{shop}</b> ዝተረኽበ፦",
+ "search_head_all": "🔍 ን“{q}” ኣብ ኩሎም ድኳናት ዝተረኽበ፦",
+ "search_none_shop": "🔍 ኣብ <b>{shop}</b> ን“{q}” ዝተረኽበ የለን።",
+ "search_none_all": "🔍 ን“{q}” ዝተረኽበ የለን። ካልእ ቃል ወይ ውሑድ ቃላት ፈትኑ።",
+ "btn_search_all": "🔍 ኣብ ኩሎም ድኳናት ድለ",
+ "btn_search_more": "⬇️ ተወሳኺ ውጽኢታት",
+ "search_expired": "እዚ ምድላይ ግዜኡ ሓሊፉ። ዝደለኹምዎ እንደገና ጽሓፉ።"
 }
