@@ -47,7 +47,7 @@ async def _seed():
         shop = Shop(owner_id=owner.id, slug="listed", name="Listed Shop", phone="+251911000001", city="Adama",
                     status="active", on_website=True)
         hidden = Shop(owner_id=other.id, slug="hidden", name="Hidden Shop", phone="+251911000002", city="Adama",
-                      status="active")
+                      status="active", on_website=False)
         empty = Shop(owner_id=other.id, slug="empty", name="Empty Shop", phone="+251911000003", city="Bahir Dar",
                      status="active", on_website=True)
         s.add_all([shop, hidden, empty])

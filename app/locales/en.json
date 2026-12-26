@@ -50,7 +50,7 @@
   "slug_taken": "That name is taken, try another.",
   "reg_phone": "Shop contact phone number:",
   "reg_city": "City:",
-  "reg_done": "✅ Shop submitted! You'll be notified once an admin approves it.",
+  "reg_done": "✅ Shop submitted! You'll be notified once an admin approves it. Once approved, your shop is also listed on our website, so buyers can find it on Google. You can hide it any time under 🔗 Share my shop link.",
   "shop_pending": "Your shop is waiting for admin approval.",
   "shop_approved": "🎉 Your shop <b>{name}</b> is approved! Open /start → Sell / My shop to add products.",
   "shop_rejected": "Your shop <b>{name}</b> was not approved. Contact support.",
