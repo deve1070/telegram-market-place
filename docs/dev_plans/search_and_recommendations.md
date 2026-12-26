@@ -155,3 +155,40 @@ Alternatives considered for phase 6:
   typo tolerance.
 - Chat search: inside a shop, all shops, no results, paging, opening a result; text during checkout is not
   taken as a search.
+
+## Phase 6 design: search by meaning and similar items (Cloudflare `bge-m3`)
+
+`/aitest` on the live server (2026-12-26): `bge-m3` put the right kind of product first in 20 of 20 searches,
+0.6 s for 40 texts, vectors of 1,024 numbers. User decisions: every search runs both methods and merges them;
+"Similar items" shows the same shop first, with a button for other shops.
+
+- **Vectors.** `products.embedding` (1,024 float32 numbers scaled to length 1, stored as 4,096 raw bytes) and
+  `embedded_at`. Editing a
+  searched field clears both (the same `before_flush` listener that fills the search text). A background task
+  embeds up to 96 products a minute that have no vector, in batches of 32 texts per Cloudflare call. The text
+  is title, brand, category, details and the first 500 characters of the description, in the seller's words.
+- **Index in memory.** All vectors as one `numpy` matrix (10,000 products take 40 MB). Before each search, rows
+  with `embedded_at` newer than the last load are added or replaced, so the index is never more than one
+  search behind the database. Nearest products by dot product, which equals the cosine for length-1 vectors.
+  The bot, the Mini App and the website run in one process, so one index serves all of them.
+- **Merging.** Up to 60 candidates from each method. Meaning candidates below a minimum similarity (MIN_SIM) are
+  dropped, so a meaningless query does not return random products. The rest go through the same filters as
+  the typo search (shop, category, price, visibility). Each product scores Σ 1 / (60 + rank) over the lists
+  it appears in (reciprocal rank fusion, which needs no tuning between two very different score scales).
+- **Query vectors** are cached in memory (the last 500), because paging asks for the same query again.
+- **When Cloudflare is unavailable** (no credentials, an error, more than 3 seconds, the daily allowance used up)
+  the typo search alone answers and the failure is logged. Search keeps working; it only loses the meaning part.
+- **Similar items.** On a product card: up to 3 products of the same shop nearest to it (in stock, not already
+  shown as bought together), then "More like this in other shops" when such products exist, which lists up
+  to 8 from other shops.
+- **Calibration.** `/aitest` also reports the lowest similarity of a correct first result and the highest
+  similarity of unrelated searches, to set MIN_SIM between them.
+
+Alternatives considered:
+
+| Option | For | Against |
+|---|---|---|
+| Raw bytes column + `numpy` index in memory (chosen) | Works on Railway's standard Postgres; fast at this size; loads without conversion | Index rebuilt at each start; one process only |
+| `real[]` column + `numpy` index | Readable in SQL | 10,000 products load as 10 million Python numbers (about 240 MB for a moment) |
+| `pgvector` | Search inside Postgres; scales to millions | Railway's standard Postgres image likely lacks it; moving the database is risky |
+| Similarity computed in SQL over `real[]` | No new dependency | About 1 million multiplications per search per 1,000 products; slow as shops grow |

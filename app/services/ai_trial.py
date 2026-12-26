@@ -1,17 +1,14 @@
 """Trial of search by meaning on Cloudflare Workers AI (docs/dev_plans/search_and_recommendations.md, phase 6).
 
 The same 20 products and 20 searches used to test the small self-hosted models: each search should rank a product
-of the right kind (phone, shoe, dress, ...) first, often across languages ("ቡና" -> roasted coffee). The admin runs
-it with /aitest on the live server, where the Cloudflare credentials are."""
+of the right kind (phone, shoe, dress, ...) first, often across languages ("ቡና" -> roasted coffee). UNRELATED
+searches match none of the products; their best similarity against the lowest similarity of a correct first
+result shows where semantic.MIN_SIM belongs. The admin runs it with /aitest on the live server."""
 
-import math
 import time
+from dataclasses import dataclass
 
-import aiohttp
-
-from app.core.config import settings
-
-MODEL = "@cf/baai/bge-m3"
+from app.services import embeddings
 
 PRODUCTS = [  # (text, kind)
     ("Samsung Galaxy A14 smartphone 128GB", "phone"), ("iPhone 12 Pro used good condition", "phone"),
@@ -30,45 +27,33 @@ SEARCHES = [  # (text, kind of product that should come first)
     ("roasted coffee", "coffee"), ("ማር", "honey"), ("honey", "honey"), ("wristwatch men", "clock"),
     ("ሽቶ ሴቶች", "perfume"), ("men's perfume", "perfume"), ("ሰዓት", "clock"),
 ]
+UNRELATED = ["car engine oil", "ትራክተር", "football tickets", "xqzv", "ሆቴል ክፍል"]
 
 
-class TrialError(Exception):
-    pass
+@dataclass
+class Result:
+    right: int
+    misses: list[str]
+    seconds: float
+    dim: int
+    lowest_right: float  # similarity of the weakest correct first result
+    highest_unrelated: float  # best similarity any unrelated search reached
 
 
-def configured() -> bool:
-    return bool(settings.cf_account_id and settings.cf_ai_token)
-
-
-async def embed(texts: list[str]) -> list[list[float]]:
-    url = f"https://api.cloudflare.com/client/v4/accounts/{settings.cf_account_id}/ai/run/{MODEL}"
-    headers = {"Authorization": f"Bearer {settings.cf_ai_token}"}
-    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=60)) as http:
-        async with http.post(url, json={"text": texts}, headers=headers) as res:
-            body = await res.json(content_type=None)
-    if not body.get("success"):
-        raise TrialError(f"Cloudflare answered {res.status}: {str(body.get('errors'))[:300]}")
-    data = (body.get("result") or {}).get("data")
-    if not isinstance(data, list) or len(data) != len(texts):
-        raise TrialError(f"unexpected answer: {str(body)[:300]}")
-    return data
-
-
-def _cosine(a: list[float], b: list[float]) -> float:
-    dot = sum(x * y for x, y in zip(a, b))
-    return dot / (math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b)) or 1.0)
-
-
-async def run() -> tuple[int, list[str], float, int]:
-    """(searches whose first result is the right kind, the misses as "search -> first result", seconds, dimension)"""
+async def run() -> Result:
     started = time.monotonic()
-    products = await embed([text for text, _kind in PRODUCTS])
-    searches = await embed([text for text, _kind in SEARCHES])
-    right, misses = 0, []
+    texts = [t for t, _k in PRODUCTS] + [t for t, _k in SEARCHES] + UNRELATED
+    vecs = await embeddings.embed(texts)
+    products, searches, unrelated = vecs[:len(PRODUCTS)], vecs[len(PRODUCTS):len(PRODUCTS) + len(SEARCHES)], \
+        vecs[len(PRODUCTS) + len(SEARCHES):]
+    right, misses, right_sims = 0, [], []
     for (query, kind), vec in zip(SEARCHES, searches):
-        best = max(range(len(PRODUCTS)), key=lambda i: _cosine(vec, products[i]))
+        sims = products @ vec
+        best = int(sims.argmax())
         if PRODUCTS[best][1] == kind:
             right += 1
+            right_sims.append(float(sims[best]))
         else:
             misses.append(f"{query} -> {PRODUCTS[best][0]}")
-    return right, misses, time.monotonic() - started, len(products[0])
+    return Result(right, misses, time.monotonic() - started, int(vecs.shape[1]),
+                  min(right_sims, default=0.0), float((unrelated @ products.T).max()))

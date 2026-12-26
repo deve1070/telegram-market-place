@@ -35,7 +35,7 @@ from app.bot.middlewares.throttle import ThrottleMiddleware
 from app.core.config import settings
 from app.core.db import init_db, session_factory
 from app.i18n import t
-from app.services import alerts, backup, events, flash_sales, insights, jobs
+from app.services import alerts, backup, events, flash_sales, insights, jobs, semantic
 from app.services import broadcasts as broadcasts_svc
 from app.services import channels as channels_svc
 from app.services import dispatch as dispatch_svc
@@ -127,6 +127,13 @@ async def seller_insights(bot: Bot) -> None:
         await s.commit()
 
 
+async def embed_products(bot: Bot) -> None:
+    """Give new and edited products their meaning vector (app/services/semantic.py), up to 96 a minute."""
+    async with session_factory() as s:
+        await semantic.embed_pending(s)
+        await s.commit()
+
+
 async def anonymize_old_events(bot: Bot) -> None:
     """Once a day: buyer events older than events.PERSONAL_DAYS lose the buyer (app/services/events.py)."""
     async with session_factory() as s:
@@ -148,7 +155,8 @@ async def courier_no_taker(bot: Bot) -> None:
 
 
 BACKGROUND_TASKS = [expire_unpaid_orders, courier_no_taker, send_plan_notices, end_flash_sales, sync_channel_posts, buyer_messages, customer_messages,
-                    seller_insights, backup.daily_backup, anonymize_old_events]
+                    seller_insights, backup.daily_backup, anonymize_old_events,
+                    embed_products]
 
 
 async def background_loop(bot: Bot) -> None:

@@ -10,6 +10,7 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Index,
+    LargeBinary,
     Numeric,
     String,
     Text,
@@ -361,6 +362,10 @@ class Product(Base):
     # head = title, brand, category names; body = description, details, option values
     search_head: Mapped[str] = mapped_column(Text, default="", server_default="")
     search_body: Mapped[str] = mapped_column(Text, default="", server_default="")
+    # meaning of the product: 1,024 float32 numbers of length 1 as raw bytes (app/services/embeddings.py); cleared
+    # with the search text when a searched field changes, filled again within a minute by semantic.embed_pending
+    embedding: Mapped[bytes | None] = mapped_column(LargeBinary, default=None)
+    embedded_at: Mapped[datetime | None] = mapped_column(DateTime, default=None, index=True)  # naive UTC
     # loaded together with the product (one extra query per batch), in display order; the first one is the cover
     photos: Mapped[list["ProductPhoto"]] = relationship(
         lazy="selectin",
@@ -784,3 +789,4 @@ def _fill_search_text(session: Session, flush_context, instances) -> None:
                 names = [cat.name_en, cat.name_am]
         obj.search_head = searchtext.product_head(obj.title or "", obj.brand or "", names)
         obj.search_body = searchtext.product_body(obj.description or "", obj.attributes, obj.options)
+        obj.embedding = obj.embedded_at = None  # its meaning may have changed: embed it again

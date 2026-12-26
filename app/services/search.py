@@ -7,7 +7,10 @@ THRESHOLD for each search, so "samsng" (0.57 to "samsung") finds "samsung". Word
 must reach SHORT_THRESHOLD instead: they share a larger part of their trigrams with unrelated words ("shama",
 candle, and "chama", shoe, score 0.5). Words of one or two letters have too few trigrams and must start a word.
 If no product has every word, products with any of them are returned. Results are ranked by summed similarity,
-the head (title, brand, category) counting double."""
+the head (title, brand, category) counting double.
+
+When Cloudflare's meaning search is available (embeddings.query_vector), the products nearest in meaning
+(semantic.nearest, same filters) are merged with the word matches by reciprocal rank fusion (fuse)."""
 
 import re
 from dataclasses import dataclass
@@ -19,11 +22,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import searchtext
 from app.models import Product, ProductVariant, SearchMiss, Shop
+from app.services import embeddings, semantic
 
 THRESHOLD = 0.5  # pg_trgm's default, 0.6, misses one-letter typos in 7-letter words
 SHORT_WORD, SHORT_THRESHOLD = 5, 0.6
 SHORT = 3  # words shorter than this are matched at a word start instead of by trigrams
 MISS_DAYS = 60  # searches that found nothing are kept this long
+CANDIDATES = 60  # products taken from each method (words, meaning) before merging
+FUSE_K = 60  # reciprocal rank fusion constant: larger values flatten the gap between first and later ranks
 
 
 @dataclass
@@ -94,21 +100,47 @@ async def find(
     q = searchtext.parse(text)
     stmt = _base(public, shop_id, category_id, q)
     if not q.words:
-        stmt = stmt.order_by(Product.id.desc())
+        rows = (await session.execute(stmt.order_by(Product.id.desc()).limit(size + 1).offset(page * size))).all()
+        return Page([(p, s) for p, s in rows[:size]], len(rows) > size)
+
+    # SET LOCAL lasts until the end of the current transaction, so it never leaks to other queries
+    await session.execute(sql(f"SET LOCAL pg_trgm.word_similarity_threshold = {THRESHOLD}"))
+    alts = [searchtext.alternatives(w) for w in q.words]
+    per_word = [or_(*[_word_match(a) for a in group]) for group in alts]
+    every = stmt.where(and_(*per_word))
+    has_every = await session.scalar(select(every.with_only_columns(Product.id).limit(1).exists()))
+    by_words = every if has_every else stmt.where(or_(*per_word) if per_word else false())
+    score = sum((_word_score(group) for group in alts), start=literal(0.0))
+    by_words = by_words.order_by(score.desc(), Product.id.desc())
+
+    vec = await embeddings.query_vector(" ".join(q.words))
+    if vec is None:  # no meaning search available: words alone, paged in SQL
+        rows = (await session.execute(by_words.limit(size + 1).offset(page * size))).all()
+        found, more = [(p, s) for p, s in rows[:size]], len(rows) > size
     else:
-        # SET LOCAL lasts until the end of the current transaction, so it never leaks to other queries
-        await session.execute(sql(f"SET LOCAL pg_trgm.word_similarity_threshold = {THRESHOLD}"))
-        alts = [searchtext.alternatives(w) for w in q.words]
-        per_word = [or_(*[_word_match(a) for a in group]) for group in alts]
-        every = stmt.where(and_(*per_word))
-        has_every = await session.scalar(select(every.with_only_columns(Product.id).limit(1).exists()))
-        stmt = every if has_every else stmt.where(or_(*per_word) if per_word else false())
-        score = sum((_word_score(group) for group in alts), start=literal(0.0))
-        stmt = stmt.order_by(score.desc(), Product.id.desc())
-    rows = (await session.execute(stmt.limit(size + 1).offset(page * size))).all()
-    if record_miss and not rows and page == 0 and q.words:
+        word_ids = list(await session.scalars(by_words.with_only_columns(Product.id).limit(CANDIDATES)))
+        await semantic.refresh(session)
+        near = [pid for pid, _sim in semantic.nearest(vec, CANDIDATES * 3, shop_id=shop_id)]
+        allowed = set(await session.scalars(stmt.with_only_columns(Product.id).where(Product.id.in_(near)))) \
+            if near else set()
+        ranked = fuse(word_ids, [pid for pid in near if pid in allowed][:CANDIDATES])
+        page_ids = ranked[page * size:(page + 1) * size]
+        by_id = {p.id: (p, s) for p, s in (await session.execute(
+            select(Product, Shop).join(Shop, Shop.id == Product.shop_id).where(Product.id.in_(page_ids)))).all()}
+        found, more = [by_id[i] for i in page_ids if i in by_id], len(ranked) > (page + 1) * size
+    if record_miss and not found and page == 0:
         await _count_miss(session, shop_id, " ".join(q.words)[:60])
-    return Page([(p, s) for p, s in rows[:size]], len(rows) > size)
+    return Page(found, more)
+
+
+def fuse(*ranked_lists: list[int]) -> list[int]:
+    """Reciprocal rank fusion: each id scores the sum of 1 / (FUSE_K + rank) over the lists it is in (rank from 1).
+    Ranks, not scores, are added, so two methods with unrelated score scales merge without tuning."""
+    total: dict[int, float] = {}
+    for ids in ranked_lists:
+        for rank, pid in enumerate(ids, 1):
+            total[pid] = total.get(pid, 0.0) + 1.0 / (FUSE_K + rank)
+    return sorted(total, key=lambda pid: (-total[pid], -pid))
 
 
 def _today():
