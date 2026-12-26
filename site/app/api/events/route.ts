@@ -13,5 +13,6 @@ export async function POST(request: Request) {
   if (typeof kind !== "string" || !/^[a-z_]{1,40}$/.test(kind)) return new Response(null, { status: 400 });
   const src = typeof source === "string" && /^[\w-]{0,40}$/.test(source) ? source : "";
   const { error } = await service().rpc("bump_event", { p_path: path, p_source: src, p_kind: kind });
+  if (error) console.error("events: bump_event failed:", error.message);
   return new Response(null, { status: error ? 502 : 204 });
 }

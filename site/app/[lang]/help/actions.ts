@@ -34,7 +34,10 @@ export async function sendHelp(_prev: HelpState, form: FormData): Promise<HelpSt
     .select("id", { count: "exact", head: true })
     .eq("ip_hash", ipHash)
     .gte("created_at", since);
-  if (countError) return { status: "failed" };
+  if (countError) {
+    console.error("help: reading leads failed:", countError.message);
+    return { status: "failed" };
+  }
   if ((count ?? 0) >= PER_HOUR) return { status: "tooMany" };
 
   const source = clean((await cookies()).get("src")?.value ?? "", 40);
@@ -43,7 +46,10 @@ export async function sendHelp(_prev: HelpState, form: FormData): Promise<HelpSt
     .insert({ ...lead, lang: isLocale(lang) ? lang : "en", source, ip_hash: ipHash })
     .select("id")
     .single();
-  if (error) return { status: "failed" };
+  if (error) {
+    console.error("help: saving the lead failed:", error.message);
+    return { status: "failed" };
+  }
   if (await notifyAdmins(lead)) await db.from("leads").update({ notified: true }).eq("id", data.id);
   return { status: "sent" };
 }
