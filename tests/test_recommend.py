@@ -79,15 +79,24 @@ async def _run():
             got = (await s.execute(select(ProductEvent.product_id, ProductEvent.kind).order_by(ProductEvent.id))).all()
         assert got == [(ids["Coffee beans"], "view"), (ids["Kettle"], "view"), (ids["Kettle"], "cart")]
 
-        # events older than KEEP_DAYS are dropped
+        # after PERSONAL_DAYS the buyer is replaced by a visit number: one per buyer and day, new events untouched
+        old_day = datetime.utcnow() - timedelta(days=events.PERSONAL_DAYS + 3)
         async with session_factory() as s:
-            first = await s.scalar(select(ProductEvent).order_by(ProductEvent.id))
-            first.created_at = datetime.utcnow() - timedelta(days=events.KEEP_DAYS + 1)
+            rows = (await s.scalars(select(ProductEvent).order_by(ProductEvent.id))).all()
+            rows[0].created_at = old_day
+            rows[1].created_at = old_day + timedelta(minutes=5)  # same buyer, same day: same visit
+            s.add(ProductEvent(user_id=rows[0].user_id, product_id=ids["Coffee cups"], kind="view",
+                               created_at=old_day - timedelta(days=1)))  # same buyer, another day
             await s.commit()
         async with session_factory() as s:
-            await events.forget_old(s)
+            await events.anonymize_old(s)
             await s.commit()
-            assert len((await s.scalars(select(ProductEvent))).all()) == 2
+            rows = (await s.scalars(select(ProductEvent).order_by(ProductEvent.id))).all()
+        assert len(rows) == 4  # nothing deleted
+        same_day, other_day, recent = rows[:2], rows[3], rows[2]
+        assert all(r.user_id is None and r.visit for r in (*same_day, other_day))
+        assert same_day[0].visit == same_day[1].visit != other_day.visit
+        assert recent.user_id is not None and recent.visit is None
     finally:
         await tg.bot.session.close()
         await engine.dispose()

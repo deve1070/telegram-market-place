@@ -127,12 +127,12 @@ async def seller_insights(bot: Bot) -> None:
         await s.commit()
 
 
-async def forget_old_events(bot: Bot) -> None:
-    """Once a day: drop buyer events older than events.KEEP_DAYS."""
+async def anonymize_old_events(bot: Bot) -> None:
+    """Once a day: buyer events older than events.PERSONAL_DAYS lose the buyer (app/services/events.py)."""
     async with session_factory() as s:
         now = jobs.utcnow()
-        if await jobs.claim(s, "forget_events", jobs.daily_slot(now, 1), now):
-            await events.forget_old(s)
+        if await jobs.claim(s, "anonymize_events", jobs.daily_slot(now, 1), now):
+            await events.anonymize_old(s)
         await s.commit()
 
 
@@ -148,7 +148,7 @@ async def courier_no_taker(bot: Bot) -> None:
 
 
 BACKGROUND_TASKS = [expire_unpaid_orders, courier_no_taker, send_plan_notices, end_flash_sales, sync_channel_posts, buyer_messages, customer_messages,
-                    seller_insights, backup.daily_backup, forget_old_events]
+                    seller_insights, backup.daily_backup, anonymize_old_events]
 
 
 async def background_loop(bot: Bot) -> None:
