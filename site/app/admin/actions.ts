@@ -19,7 +19,11 @@ async function admin() {
 export async function signIn(_prev: FormState, form: FormData): Promise<FormState> {
   const db = await userClient();
   const { error } = await db.auth.signInWithPassword({ email: text(form, "email", 200), password: String(form.get("password") ?? "") });
-  if (error) return { error: "Wrong email or password." };
+  if (error) {
+    // the visitor only learns that sign-in failed; the log says why (wrong password, unconfirmed, a wrong key, ...)
+    console.error("admin sign-in failed:", error.code ?? "", error.message);
+    return { error: "Wrong email or password." };
+  }
   if (!(await currentAdmin())) {
     await db.auth.signOut();
     return { error: "This account is not an admin." };
