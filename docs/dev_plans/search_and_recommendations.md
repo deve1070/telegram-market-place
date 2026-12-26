@@ -76,9 +76,16 @@ Alternatives considered:
 
 ## Phase 4: recording buyer events
 
-Table `product_events` (buyer, product, kind: view | cart | order | search_open, time). Rows older than 180 days
-are deleted by the background loop. This is the history any later recommender learns from. It cannot be
+Table `product_events` (buyer, product, kind: view | cart, time). Orders are not repeated there; they are
+already in `orders` and `order_items`. This is the history any later recommender learns from. It cannot be
 collected after the fact, so it starts before it is used.
+
+After 180 days an event loses its buyer: `user_id` is cleared and `visit` gets a random number shared by that
+buyer's events of the same day. The user chose this (2026-12-26) over deleting old events, to keep the patterns
+("viewed together", "carted after viewing") for training without a personal history across days.
+
+Alternatives considered: delete after 180 days (no long-term data); keep everything with the buyer for a year
+or longer (a longer personal history per buyer than recommendations need).
 
 ## Phase 5: "often bought together"
 
@@ -87,6 +94,12 @@ top 3 with at least 2 shared orders are shown under the product card. SQL only, 
 data, which a learned recommender does not.
 
 ## Phase 6: AI (waiting for the cost approval)
+
+Trial (2026-12-26): 20 products and 20 searches in Amharic and English, scored by whether the first result is
+the right kind of product. Small self-hosted models: `paraphrase-multilingual-MiniLM-L12-v2` 17 of 20 (about
+650 MB of memory), `potion-multilingual-128M` 18 of 20 (about 1.3 GB). The misses were short Amharic words.
+The user asked to try free options first; Cloudflare Workers AI `bge-m3` (free within 10,000 "neurons" a day)
+is tested on the live server with the admin command `/aitest` (app/services/ai_trial.py).
 
 Two uses, both cheap at this size:
 

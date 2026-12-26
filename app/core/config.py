@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     site_api_key: str = ""
     site_url: str = ""
 
+    # --- Cloudflare Workers AI (trial of search by meaning: /aitest) ---
+    cf_account_id: str = ""
+    cf_ai_token: str = ""
+
     # --- trust & safety ---
     kyc_keep_documents: bool = False  # False: ID/selfie photo references are erased as soon as an admin decides
     report_alert_threshold: int = (

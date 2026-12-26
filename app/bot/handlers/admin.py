@@ -13,6 +13,7 @@ from app.i18n import t
 from app.i18n import t as _t
 from app.models import Order, Product, Shop, User
 from app.payments.debug import inspect as inspect_receipt
+from app.services import ai_trial
 from app.services import orders as orders_svc
 from app.services import payments as pay_svc
 
@@ -137,3 +138,20 @@ async def checkref(message: Message, command: CommandObject):
         0, min(len(text), 11000), 3800
     ):  # Telegram caps messages at 4096 chars
         await message.answer(f"<pre>{esc(text[i : i + 3800])}</pre>")
+
+
+@router.message(Command("aitest"))
+async def aitest(message: Message):
+    """Admin: run the search-by-meaning trial (app/services/ai_trial.py) against Cloudflare Workers AI."""
+    if not ai_trial.configured():
+        return await message.answer("Set CF_ACCOUNT_ID and CF_AI_TOKEN in the server's variables first.")
+    await message.answer(f"Running the trial on {ai_trial.MODEL}…")
+    try:
+        right, misses, seconds, dim = await ai_trial.run()
+    except Exception as e:  # an admin tool: show what went wrong instead of the generic error alert
+        return await message.answer(f"Trial failed: {esc(str(e))[:500]}")
+    lines = [f"<b>{ai_trial.MODEL}</b>: right kind of product first in {right} of {len(ai_trial.SEARCHES)} searches",
+             f"{seconds:.1f} s, vectors of {dim} numbers",
+             "Small self-hosted models scored 17 and 18 of 20 on the same test."]
+    lines += [f"• miss: {esc(m)}" for m in misses]
+    await message.answer("\n".join(lines))
