@@ -700,7 +700,7 @@ async def product_view(request, session, user):
     """The app opened a product page (for the seller's "most viewed")."""
     p = await catalog.visible_product(session, _path_id(request.match_info["pid"], "product_not_found"))
     if p:
-        await insights.count_view(session, p.id)
+        await insights.count_view(session, p.id, user.id)
     return web.json_response({"ok": True})
 
 

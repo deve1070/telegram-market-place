@@ -6,6 +6,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import CartItem, Product, ProductVariant, User
+from app.services import events
 
 
 async def _lock(session: AsyncSession, user_id: int) -> None:
@@ -61,6 +62,7 @@ async def add(session: AsyncSession, user_id: int, variant: ProductVariant) -> t
     else:
         session.add(CartItem(user_id=user_id, variant_id=variant.id, qty=1))
     await _touch(session, user_id)
+    await events.record(session, user_id, product.id, "cart")
     return True, reset
 
 

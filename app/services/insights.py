@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.utils import esc, etb
 from app.i18n import t
 from app.models import Order, OrderItem, Product, ProductVariant, Shop, User
-from app.services import jobs, members, search
+from app.services import events, jobs, members, search
 from app.services.orders import SALE_STATUSES
 from app.services.entitlements import effective_plan
 
@@ -22,8 +22,10 @@ MARKET_MISS_MIN = 3  # a search across all shops is shown to sellers once it fou
 EXPORT_MAX = 5000  # order lines per export file
 
 
-async def count_view(session: AsyncSession, product_id: int) -> None:
+async def count_view(session: AsyncSession, product_id: int, user_id: int) -> None:
+    """A buyer opened a product: the seller's view count, and the buyer's event history."""
     await session.execute(update(Product).where(Product.id == product_id).values(views=Product.views + 1))
+    await events.record(session, user_id, product_id, "view")
 
 
 def _name(p: Product, v: ProductVariant) -> str:

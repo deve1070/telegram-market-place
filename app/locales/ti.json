@@ -500,5 +500,6 @@
  "btn_search_more": "⬇️ ተወሳኺ ውጽኢታት",
  "search_expired": "እዚ ምድላይ ግዜኡ ሓሊፉ። ዝደለኹምዎ እንደገና ጽሓፉ።",
  "summary_missed": "🔎 <b>ኣብ ድኳንኩም ተደልዮም ዘይተረኽቡ</b>\n(ዓደግቲ ዝደልይዎም፣ ክትውስኽዎም እትኽእሉ ፍርያት)",
- "summary_missed_all": "🌐 <b>ኣብ ኩሎም ድኳናት ተደልዮም ዘይተረኽቡ</b>"
+ "summary_missed_all": "🌐 <b>ኣብ ኩሎም ድኳናት ተደልዮም ዘይተረኽቡ</b>",
+ "btn_bought_together": "🛍 ብዙሕ ግዜ ምስኡ ዝዕደግ፦ {title}"
 }

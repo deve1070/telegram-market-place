@@ -82,10 +82,10 @@ async def cb_page(cb: CallbackQuery, session: AsyncSession, lang: str, state: FS
 
 
 @router.callback_query(F.data.regexp(r"^sv:\d+$"))
-async def cb_view(cb: CallbackQuery, session: AsyncSession, lang: str):
+async def cb_view(cb: CallbackQuery, session: AsyncSession, user: User, lang: str):
     p = await catalog.get_product(session, int(cb.data.split(":")[1]))
     shop = await _shop(session, p.shop_id) if p else None
     if not p or p.status != "active" or not shop:
         return await cb.answer(t("no_products", lang), show_alert=True)
     await cb.answer()
-    await send_product_card(cb.message, p, lang, session)
+    await send_product_card(cb.message, p, lang, session, user)

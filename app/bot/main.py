@@ -35,7 +35,7 @@ from app.bot.middlewares.throttle import ThrottleMiddleware
 from app.core.config import settings
 from app.core.db import init_db, session_factory
 from app.i18n import t
-from app.services import alerts, backup, flash_sales, insights
+from app.services import alerts, backup, events, flash_sales, insights, jobs
 from app.services import broadcasts as broadcasts_svc
 from app.services import channels as channels_svc
 from app.services import dispatch as dispatch_svc
@@ -127,6 +127,15 @@ async def seller_insights(bot: Bot) -> None:
         await s.commit()
 
 
+async def forget_old_events(bot: Bot) -> None:
+    """Once a day: drop buyer events older than events.KEEP_DAYS."""
+    async with session_factory() as s:
+        now = jobs.utcnow()
+        if await jobs.claim(s, "forget_events", jobs.daily_slot(now, 1), now):
+            await events.forget_old(s)
+        await s.commit()
+
+
 async def courier_no_taker(bot: Bot) -> None:
     """Orders offered to couriers 5 minutes ago that nobody accepted: the shop is told, with buttons to offer again
     or get the courier link."""
@@ -139,7 +148,7 @@ async def courier_no_taker(bot: Bot) -> None:
 
 
 BACKGROUND_TASKS = [expire_unpaid_orders, courier_no_taker, send_plan_notices, end_flash_sales, sync_channel_posts, buyer_messages, customer_messages,
-                    seller_insights, backup.daily_backup]
+                    seller_insights, backup.daily_backup, forget_old_events]
 
 
 async def background_loop(bot: Bot) -> None:

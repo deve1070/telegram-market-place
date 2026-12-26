@@ -499,5 +499,6 @@
  "btn_search_more": "⬇️ ተጨማሪ ውጤቶች",
  "search_expired": "ይህ ፍለጋ ጊዜው አልፏል። የሚፈልጉትን እንደገና ይጻፉ።",
  "summary_missed": "🔎 <b>በሱቅዎ ተፈልገው ያልተገኙ</b>\n(ገዢዎች የሚፈልጓቸው፣ ሊጨምሯቸው የሚችሉ ምርቶች)",
- "summary_missed_all": "🌐 <b>በሁሉም ሱቆች ተፈልገው ያልተገኙ</b>"
+ "summary_missed_all": "🌐 <b>በሁሉም ሱቆች ተፈልገው ያልተገኙ</b>",
+ "btn_bought_together": "🛍 አብሮ የሚገዛ፦ {title}"
 }

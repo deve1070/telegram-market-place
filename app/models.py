@@ -409,6 +409,18 @@ Index("ix_products_search_body", Product.search_body, postgresql_using="gin",
       postgresql_ops={"search_body": "gin_trgm_ops"})
 
 
+class ProductEvent(Base):
+    """A buyer viewed a product or put it in the cart (app/services/events.py). Orders are not repeated here: they
+    are in orders and order_items. The history later recommendations learn from; kept events.KEEP_DAYS days."""
+
+    __tablename__ = "product_events"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(8))  # view | cart
+    created_at: Mapped[datetime] = mapped_column(DateTime, index=True)  # naive UTC
+
+
 class SearchMiss(Base):
     """A buyer search that found nothing, counted per day: shop_id is the shop searched, None for all shops.
     No buyer is recorded. Shown in the seller's weekly summary; rows older than search.MISS_DAYS are deleted."""

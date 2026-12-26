@@ -30,7 +30,7 @@ async def apply_payload(message: Message, session: AsyncSession, user: User, lan
         if not p:
             return await message.answer(t("product_gone", lang))
         user.current_shop_id = p.shop_id
-        await buyer.send_product_card(message, p, lang, session)
+        await buyer.send_product_card(message, p, lang, session, user)
     elif payload and payload.startswith("shop_"):
         shop = await catalog.get_shop_by_slug(session, payload[5:])
         if shop and shop.status == "active":

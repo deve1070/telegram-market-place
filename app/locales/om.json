@@ -500,5 +500,6 @@
  "btn_search_more": "⬇️ Bu'aa dabalataa",
  "search_expired": "Barbaachi kun yeroon isaa darbeera. Waan barbaaddu irra deebi'ii barreessi.",
  "summary_missed": "🔎 <b>Suuqii kee keessatti barbaadamanii kan hin argamne</b>\n(oomishaalee bitattoonni barbaadan kan ati dabaluu dandeessu)",
- "summary_missed_all": "🌐 <b>Suuqiiwwan hunda keessatti barbaadamanii kan hin argamne</b>"
+ "summary_missed_all": "🌐 <b>Suuqiiwwan hunda keessatti barbaadamanii kan hin argamne</b>",
+ "btn_bought_together": "🛍 Yeroo baay'ee waliin bitama: {title}"
 }

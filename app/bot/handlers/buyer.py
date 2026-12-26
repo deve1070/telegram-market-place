@@ -40,6 +40,7 @@ from app.services import (
     friends,
     orders,
     plans,
+    recommend,
     reviews,
     shop_profile,
     social_proof,
@@ -135,7 +136,7 @@ CARDS_PER_PAGE = 5  # one message per product; more at once runs into Telegram's
 
 
 @router.callback_query(F.data.startswith("cat:"))
-async def cb_category(cb: CallbackQuery, session: AsyncSession, lang: str):
+async def cb_category(cb: CallbackQuery, session: AsyncSession, user: User, lang: str):
     """Every product as a full card (photo, details, description, buttons), CARDS_PER_PAGE at a time.
     callback data: cat:<shop>:<category, 0 = all>[:<offset>]"""
     _, shop_id, cat_id, *rest = cb.data.split(":")
@@ -147,7 +148,7 @@ async def cb_category(cb: CallbackQuery, session: AsyncSession, lang: str):
         return await cb.answer(t("no_products", lang), show_alert=True)
     await cb.answer()
     for p in products[:CARDS_PER_PAGE]:
-        await send_product_card(cb.message, p, lang, session)
+        await send_product_card(cb.message, p, lang, session, user)
     if len(products) > CARDS_PER_PAGE:
         b = InlineKeyboardBuilder()
         b.button(
@@ -208,7 +209,7 @@ async def _proof(session: AsyncSession, p, lang: str) -> str:
     return "\n".join(x for x in lines if x)
 
 
-def _product_kb(p, idx: int, lang: str):
+def _product_kb(p, idx: int, lang: str, together: list | None = None):
     b = InlineKeyboardBuilder()
     n = len(p.photos)
     if n > 1:  # flip through the photos in place: the same message gets the next picture
@@ -225,20 +226,21 @@ def _product_kb(p, idx: int, lang: str):
     elif p.active_variants:  # sold out
         b.row(InlineKeyboardButton(text=t("btn_notify_back", lang), callback_data=f"notify:{p.active_variants[0].id}"))
     b.row(InlineKeyboardButton(text=t("q_btn_ask", lang), callback_data=f"ask:{p.id}"))
+    for other in together or []:  # recommend.bought_together; opens that product's card
+        title = other.title if len(other.title) <= 30 else other.title[:29] + "…"
+        b.row(InlineKeyboardButton(text=t("btn_bought_together", lang, title=title), callback_data=f"sv:{other.id}"))
     return b.as_markup()
 
 
-async def send_product_card(message: Message, p, lang: str, session: AsyncSession):
+async def send_product_card(message: Message, p, lang: str, session: AsyncSession, user: User):
     proof = await _proof(session, p, lang)
+    kb = _product_kb(p, 0, lang, await recommend.bought_together(session, p.id))
     if p.photos:
-        await message.answer_photo(
-            p.photos[0].file_id,
-            caption=_product_text(p, lang, proof, CAPTION_MAX),
-            reply_markup=_product_kb(p, 0, lang),
-        )
+        await message.answer_photo(p.photos[0].file_id, caption=_product_text(p, lang, proof, CAPTION_MAX),
+                                   reply_markup=kb)
     else:
-        await message.answer(_product_text(p, lang, proof), reply_markup=_product_kb(p, 0, lang))
-    await insights.count_view(session, p.id)
+        await message.answer(_product_text(p, lang, proof), reply_markup=kb)
+    await insights.count_view(session, p.id, user.id)
 
 
 @router.callback_query(F.data.startswith("pph:"))
@@ -250,7 +252,7 @@ async def cb_product_photo(cb: CallbackQuery, session: AsyncSession, lang: str):
     i = int(idx) % len(p.photos)  # the photo list may have changed since the buttons were made
     await cb.message.edit_media(
         InputMediaPhoto(media=p.photos[i].file_id, caption=_product_text(p, lang, await _proof(session, p, lang), CAPTION_MAX)),
-        reply_markup=_product_kb(p, i, lang),
+        reply_markup=_product_kb(p, i, lang, await recommend.bought_together(session, p.id)),
     )
     await cb.answer()
 
