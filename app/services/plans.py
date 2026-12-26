@@ -72,25 +72,48 @@ class PlatformAccount:
     label: str = ""
 
 
-def platform_accounts() -> list[PlatformAccount]:
+def read_platform_accounts(raw: str) -> tuple[list[PlatformAccount], list[str]]:
+    """Parse PLATFORM_ACCOUNTS ("provider|number|holder[|label]" entries separated by ";").
+    Returns the usable accounts and one problem description per entry that was dropped."""
     out: list[PlatformAccount] = []
-    for chunk in (c for c in settings.platform_accounts.split(";") if c.strip()):
+    problems: list[str] = []
+    chunks = [c for c in raw.split(";") if c.strip()]
+    for pos, chunk in enumerate(chunks, 1):
         parts = [p.strip() for p in chunk.split("|")]
-        if len(parts) < 3 or parts[0].lower() not in PROVIDERS:
-            continue
         key = parts[0].lower()
+        if key not in PROVIDERS:
+            problems.append(
+                f"entry {pos}: unknown provider {parts[0]!r}, use one of {', '.join(PROVIDERS)}"
+            )
+            continue
+        if len(parts) < 3 or not parts[2]:
+            problems.append(f"entry {pos} ({key}): needs provider|number|account holder name")
+            continue
         if PROVIDERS[key].wallet:
             phone = norm_phone(parts[1])
             number = phone.lstrip("+") if phone else re.sub(r"\D", "", parts[1])
         else:
             number = re.sub(r"\D", "", parts[1])
-        if number:
-            out.append(
-                PlatformAccount(
-                    len(out), key, number, parts[2], parts[3] if len(parts) > 3 else ""
-                )
-            )
-    return out
+        if not number:
+            problems.append(f"entry {pos} ({key}): the number has no digits")
+            continue
+        out.append(
+            PlatformAccount(len(out), key, number, parts[2], parts[3] if len(parts) > 3 else "")
+        )
+    return out, problems
+
+
+def platform_accounts() -> list[PlatformAccount]:
+    return read_platform_accounts(settings.platform_accounts)[0]
+
+
+def check_platform_accounts() -> None:
+    """Log at startup what is wrong with PLATFORM_ACCOUNTS, so a typo does not silently disable plan payments."""
+    accounts, problems = read_platform_accounts(settings.platform_accounts)
+    for problem in problems:
+        log.warning("PLATFORM_ACCOUNTS %s; this entry is ignored", problem)
+    if not accounts:
+        log.warning("PLATFORM_ACCOUNTS has no usable account: shops cannot pay for plans")
 
 
 def limit_label(limit: int) -> str:

@@ -254,6 +254,7 @@ def main() -> None:
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
     )
+    plans_svc.check_platform_accounts()
     if settings.webhook_base_url:
         run_webhook()
     else:
