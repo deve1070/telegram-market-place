@@ -24,6 +24,9 @@ def test_text_preparation():
     q = searchtext.parse("ስልክ ከ2000 በላይ")
     assert (q.words, q.min_price) == (["ስልክ"], Decimal("2000"))
     assert "ስልክ" in searchtext.alternatives("phone") and "slk" in searchtext.alternatives("phone")
+    # an Amharic word typed in Latin letters finds its English synonyms too
+    assert {"shoe", "ጫማ"} <= set(searchtext.alternatives("chama"))
+    assert "coffee" in searchtext.alternatives("buna")
 
 
 @pytest.mark.skipif(not URL, reason="TEST_DATABASE_URL not set")
@@ -81,6 +84,8 @@ async def _run():
     # same meaning across languages; hidden products and closed shops are left out for buyers
     found = await titles("shoes")
     assert set(found) == {"Leather shoes", "ጫማ ለሴቶች"}
+    # the Amharic word typed in Latin letters finds the English and the Ge'ez product
+    assert set(await titles("chama")) == {"Leather shoes", "ጫማ ለሴቶች"}
     # price limits in the text
     assert await titles("shoes under 2000") == ["ጫማ ለሴቶች"]
     assert await titles("ጫማ ከ2000 በላይ") == ["Leather shoes"]

@@ -90,7 +90,8 @@ SYNONYMS: list[set[str]] = [
     {"jewelry", "ጌጣጌጥ"},
     {"book", "books", "መጽሐፍ"},
 ]
-_SYN_INDEX = {w: g for g in SYNONYMS for w in g}
+# a group is found by any of its words, and by the Latin spelling of its Ge'ez words: buyers type "chama" for ጫማ
+_SYN_INDEX = {form: g for g in SYNONYMS for w in g for form in ((w, transliterate(w)) if _GEEZ.search(w) else (w,))}
 
 
 def alternatives(word: str) -> list[str]:
