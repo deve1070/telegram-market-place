@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from sqlalchemy import (
     event,
+    inspect,
     BigInteger,
     DateTime,
     Float,
@@ -17,8 +18,9 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import insert as pg_insert
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, Session, mapped_column, relationship
 
+from app.core import searchtext
 from app.core.db import Base
 
 
@@ -353,6 +355,10 @@ class Product(Base):
     views_at_summary: Mapped[int] = mapped_column(default=0)  # `views` when the last weekly summary was made
     # a flash sale: when this passes, every variant's old price (compare_at_price) becomes its price again
     sale_ends_at: Mapped[datetime | None] = mapped_column(DateTime, default=None)  # naive UTC
+    # what search matches (app/core/searchtext.py), filled by _fill_search_text on every save:
+    # head = title, brand, category names; body = description, details, option values
+    search_head: Mapped[str] = mapped_column(Text, default="", server_default="")
+    search_body: Mapped[str] = mapped_column(Text, default="", server_default="")
     # loaded together with the product (one extra query per batch), in display order; the first one is the cover
     photos: Mapped[list["ProductPhoto"]] = relationship(
         lazy="selectin",
@@ -394,6 +400,12 @@ class Product(Base):
         if cheapest and cheapest.compare_at_price and cheapest.compare_at_price > cheapest.price:
             return cheapest.compare_at_price
         return None
+
+
+Index("ix_products_search_head", Product.search_head, postgresql_using="gin",
+      postgresql_ops={"search_head": "gin_trgm_ops"})
+Index("ix_products_search_body", Product.search_body, postgresql_using="gin",
+      postgresql_ops={"search_body": "gin_trgm_ops"})
 
 
 class ProductVariant(Base):
@@ -717,3 +729,25 @@ def _owner_is_member(mapper, connection, shop: Shop) -> None:
                 created_at=datetime.now(timezone.utc).replace(tzinfo=None))
         .on_conflict_do_nothing(index_elements=["user_id"])
     )
+
+
+_SEARCHED = ("title", "brand", "category_id", "description", "attributes", "options")
+
+
+@event.listens_for(Session, "before_flush")
+def _fill_search_text(session: Session, flush_context, instances) -> None:
+    """Keep Product.search_head and search_body in step with the fields they are made from, on every saving path."""
+    for obj in [*session.new, *session.dirty]:
+        if not isinstance(obj, Product):
+            continue
+        state = inspect(obj)
+        if obj not in session.new and not any(state.attrs[a].history.has_changes() for a in _SEARCHED):
+            continue
+        names: list[str] = []
+        if obj.category_id:
+            with session.no_autoflush:
+                cat = session.get(Category, obj.category_id)
+            if cat:
+                names = [cat.name_en, cat.name_am]
+        obj.search_head = searchtext.product_head(obj.title or "", obj.brand or "", names)
+        obj.search_body = searchtext.product_body(obj.description or "", obj.attributes, obj.options)

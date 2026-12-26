@@ -20,7 +20,7 @@ from app.core.db import session_factory
 from app.core.utils import esc
 from app.i18n import LANGS
 from app.models import Category, Order, Product, Shop
-from app.services import catalog, deals, plans, social_proof
+from app.services import catalog, deals, plans, search, social_proof
 from app.webapp.api import product_json, shop_json, shop_profile_json
 from app.webapp.keys import BOT_KEY
 
@@ -181,10 +181,11 @@ async def shop_detail(request, session):
 async def shop_products(request, session):
     shop = await _listed_shop(session, request.match_info["slug"])
     q = request.query
-    rows, more = await catalog.shop_products_page(
-        session, shop.id, _num(q.get("category"), "bad_category", 1), q.get("q", ""),
-        _num(q.get("page"), "bad_page", 0, 1000) or 0, PAGE,
+    found = await search.find(
+        session, q.get("q", ""), shop_id=shop.id, category_id=_num(q.get("category"), "bad_category", 1),
+        page=_num(q.get("page"), "bad_page", 0, 1000) or 0, size=PAGE,
     )
+    rows, more = [p for p, _s in found.items], found.more
     sold = await social_proof.sold_counts(session, [p.id for p in rows])
     return web.json_response({"items": [product_json(p, sold.get(p.id, 0)) for p in rows], "has_more": more})
 

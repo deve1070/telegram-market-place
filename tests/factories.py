@@ -8,7 +8,9 @@ def make_product(price, stock=1, **kw):
     from app.models import Product
     from app.services import variants
 
-    p = Product(options=[], attributes={}, variants=[], photos=kw.pop("photos", []), **kw)
+    kw.setdefault("options", [])
+    kw.setdefault("attributes", {})
+    p = Product(variants=[], photos=kw.pop("photos", []), **kw)
     variants.set_single(p, Decimal(str(price)), stock)
     return p
 

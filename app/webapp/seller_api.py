@@ -30,7 +30,7 @@ from app.models import (
 from app.payments.base import PROVIDERS
 from app.core import localtime
 from app.core.config import settings
-from app.services import broadcasts, deals, dispatch, entitlements, flash_sales, friends, poster
+from app.services import broadcasts, deals, dispatch, entitlements, flash_sales, friends, poster, search
 from app.services import (
     catalog,
     channels,
@@ -472,25 +472,15 @@ async def payment_screenshot(request, session, user, shop):
 # ---------------- products ----------------
 @seller
 async def list_products(request, session, user, shop):
-    q = select(Product).where(Product.shop_id == shop.id)
-    text = request.query.get("q", "").strip()[:60]
-    if text:
-        q = q.where(
-            Product.title.ilike(
-                "%" + text.replace("%", r"\%").replace("_", r"\_") + "%", escape="\\"
-            )
-        )
     page = _int(request.query.get("page", "0"), "bad_page", 0, 1000)
-    rows = (
-        await session.scalars(
-            q.order_by(Product.id.desc()).limit(PAGE + 1).offset(page * PAGE)
-        )
-    ).all()
+    found = await search.find(
+        session, request.query.get("q", ""), shop_id=shop.id, public=False, page=page, size=PAGE
+    )
     used, limit = await plans.product_quota(session, shop)
     return web.json_response(
         {
-            "items": [product_json(p) for p in rows[:PAGE]],
-            "has_more": len(rows) > PAGE,
+            "items": [product_json(p) for p, _s in found.items],
+            "has_more": found.more,
             "quota": {
                 "used": used,
                 "limit": limit,

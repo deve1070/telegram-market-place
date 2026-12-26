@@ -9,33 +9,25 @@ from aiogram.types import (
     InlineQueryResultCachedPhoto,
     InputTextMessageContent,
 )
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Product, Shop, User
-from app.services import channels, members, social_proof
+from app.services import channels, members, search, social_proof
 
 router = Router()
 RESULTS = 20
 
 
-async def search(session: AsyncSession, user: User, text: str) -> list[tuple[Product, Shop]]:
-    q = (select(Product, Shop).join(Shop, Shop.id == Product.shop_id)
-         .where(Product.status == "active", Shop.status == "active"))
+async def find(session: AsyncSession, user: User, text: str) -> list[tuple[Product, Shop]]:
     m = await members.active_membership(session, user.id)
-    if m:
-        q = q.where(Shop.id == m.shop.id)
-    words = text.strip()[:60]
-    if words:
-        q = q.where(Product.title.ilike("%" + words.replace("%", r"\%").replace("_", r"\_") + "%", escape="\\"))
-    return [(p, s) for p, s in (await session.execute(q.order_by(Product.id.desc()).limit(RESULTS))).all()]
+    return (await search.find(session, text, shop_id=m.shop.id if m else None, size=RESULTS)).items
 
 
 @router.inline_query()
 async def on_inline(query: InlineQuery, session: AsyncSession, user: User, lang: str, bot: Bot):
     username = (await bot.me()).username
     results = []
-    found = await search(session, user, query.query)
+    found = await find(session, user, query.query)
     facts = await social_proof.load(session, [p for p, _s in found])
     for p, shop in found:
         text, buttons = channels.render(p, shop, lang, username, facts)
