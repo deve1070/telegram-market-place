@@ -346,9 +346,14 @@ try {
   check("shipped order leaves the 'To do' list", /No orders here/.test(sa.text()));
   sa.click([...sa.$$("[data-act=sFilter]")].find(b => b.textContent === "On the way"));
   await sa.waitFor(() => sa.$(".order"), "shipped filter");
-  check("…and shows under 'On the way' with no further action", /On the way/.test(sa.$(".order .status").textContent) && !/Mark as/.test(sa.text()) && !/Cancel order/.test(sa.text()),
-    JSON.stringify({ status: sa.$(".order .status").textContent, markAs: /Mark as/.test(sa.text()), cancel: /Cancel order/.test(sa.text()) }));
-  check("the buyer can now confirm receipt (server state)", (await api("/api/orders")).body.orders.find(o => o.code === sa.$(".order b").textContent.slice(1)).can_receive === true);
+  check("…and shows under 'On the way' with only 'Mark as delivered'", /On the way/.test(sa.$(".order .status").textContent) && /Mark as delivered/.test(sa.text()) && !/Cancel order/.test(sa.text()),
+    JSON.stringify({ status: sa.$(".order .status").textContent, delivered: /Mark as delivered/.test(sa.text()), cancel: /Cancel order/.test(sa.text()) }));
+  const shippedCode = sa.$(".order b").textContent.slice(1);
+  check("the buyer can now confirm receipt (server state)", (await api("/api/orders")).body.orders.find(o => o.code === shippedCode).can_receive === true);
+  sa.click([...sa.$$(".order .btn")].find(b => b.textContent.trim() === "Mark as delivered"));
+  await sa.waitFor(() => sa.$(".order .status") && /waiting for the buyer/.test(sa.$(".order .status").textContent), "reported delivered");
+  const reported = (await api("/api/orders")).body.orders.find(o => o.code === shippedCode);
+  check("reporting the delivery lets the buyer confirm it or say it didn't arrive", reported.status === "handed_over" && reported.can_receive && reported.can_report);
 
   // products: list, add (with validation), edit, hide
   sa.click([...sa.$$("[data-act=sTab]")].find(b => /Products/.test(b.textContent)));

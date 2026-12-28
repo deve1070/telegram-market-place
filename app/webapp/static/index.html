@@ -939,6 +939,10 @@
             st_packed: "Packed",
             st_shipped: "On the way",
             st_delivered: "Delivered",
+            st_handed_over: "Delivered? Please confirm",
+            st_problem: "Not received, the shop is told",
+            notReceived: "I didn't receive it",
+            notReceivedAsk: "Tell the shop this order didn't arrive?",
             st_cancelled: "Cancelled",
             payReview: "The seller is confirming your payment",
             e_phone:
@@ -1084,6 +1088,10 @@
             st_packed: "ተጠቅልሏል",
             st_shipped: "በመንገድ ላይ",
             st_delivered: "ደርሷል",
+            st_handed_over: "ደርሷል? እባክዎ ያረጋግጡ",
+            st_problem: "አልደረሰም፣ ለሱቁ ተነግሯል",
+            notReceived: "አልደረሰኝም",
+            notReceivedAsk: "ይህ ትዕዛዝ እንዳልደረሰ ለሱቁ ይነገር?",
             st_cancelled: "ተሰርዟል",
             payReview: "ሻጩ ክፍያዎን እያረጋገጠ ነው",
             myShop: "ሱቄ",
@@ -1219,6 +1227,10 @@
           "st_packed": "Qophaa'e",
           "st_shipped": "Karaa irra jira",
           "st_delivered": "Ga'eera",
+          "st_handed_over": "Ga'eeraa? Maaloo mirkaneessi",
+          "st_problem": "Hin geenye, suuqiitti himameera",
+          "notReceived": "Na hin geenye",
+          "notReceivedAsk": "Ajajni kun akka hin geenye suuqiitti himamu?",
           "st_cancelled": "Haqame",
           "payReview": "Gurgurtaan kaffaltii kee mirkaneessaa jira",
           "e_phone": "Lakkoofsa bilbila Itoophiyaa sirrii galchi, fkn. 0911 22 33 44.",
@@ -1370,6 +1382,10 @@
           "st_packed": "ተጠቕሊሉ",
           "st_shipped": "ኣብ መገዲ",
           "st_delivered": "በጺሑ",
+          "st_handed_over": "በጺሑ ድዩ? በጃኻ ኣረጋግጽ",
+          "st_problem": "ኣይበጽሐን፣ ንድኳን ተሓቢሩ",
+          "notReceived": "ኣይበጽሓንን",
+          "notReceivedAsk": "እዚ ትእዛዝ ከም ዘይበጽሐ ንድኳን ይሓበር?",
           "st_cancelled": "ተሰሪዙ",
           "payReview": "ሻያጢ ክፍሊትኩም የረጋግጽ ኣሎ",
           "e_phone": "ቅኑዕ ቁጽሪ ስልኪ ኢትዮጵያ ኣእትዉ፣ ንኣብነት 0911 22 33 44።",
@@ -2079,6 +2095,10 @@
           if (o.can_receive)
             actions.push(
               `<button class="btn" data-act="received" data-id="${o.id}">${t("received")}</button>`,
+            );
+          if (o.can_report)
+            actions.push(
+              `<button class="btn danger" data-act="notreceived" data-id="${o.id}">${t("notReceived")}</button>`,
             );
           if (o.can_review)
             actions.push(
@@ -2790,6 +2810,22 @@
                 method: "POST",
               });
               S.review = { open: Number(el.dataset.id), stars: 0 };
+              await loadOrders();
+            } catch (e) {
+              fail(e);
+            }
+          },
+          notreceived: async (el) => {
+            const ok = await new Promise((res) =>
+              W.showConfirm
+                ? W.showConfirm(t("notReceivedAsk"), res)
+                : res(window.confirm(t("notReceivedAsk"))),
+            );
+            if (!ok) return;
+            try {
+              await api(`/api/orders/${el.dataset.id}/not-received`, {
+                method: "POST",
+              });
               await loadOrders();
             } catch (e) {
               fail(e);

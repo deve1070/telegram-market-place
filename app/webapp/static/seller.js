@@ -14,8 +14,8 @@ Object.assign(TXT.en, {
   plan: "Plan", planUntil: "until {d}", productsUsed: "{u} of {l} products", unlimited: "unlimited", planHint: "To change your plan or get verified, open the bot and use its menu: My plan, Get verified.",
   shareLink: "Your shop link", copy: "Copy link", copied: "Link copied",
   f_todo: "To do", f_payment: "Payments", f_shipped: "On the way", f_done: "Done", f_all: "All", noOrdersS: "No orders here",
-  sst_placed: "New", sst_accepted: "Accepted", sst_packed: "Packed", sst_shipped: "On the way", sst_delivered: "Delivered", sst_cancelled: "Cancelled", sst_awaiting_payment: "Waiting for payment",
-  do_accepted: "Accept order", do_packed: "Mark as packed", do_shipped: "Mark as shipped", cancel: "Cancel order", cancelAsk: "Cancel this order? The buyer is told and the stock goes back.",
+  sst_placed: "New", sst_accepted: "Accepted", sst_packed: "Packed", sst_shipped: "On the way", sst_delivered: "Delivered", sst_handed_over: "Delivered, waiting for the buyer", sst_problem: "Buyer says it didn't arrive", sst_cancelled: "Cancelled", sst_awaiting_payment: "Waiting for payment",
+  do_accepted: "Accept order", do_packed: "Mark as packed", do_shipped: "Mark as shipped", do_handed_over: "Mark as delivered", problems: "Buyer says not received", cancel: "Cancel order", cancelAsk: "Cancel this order? The buyer is told and the stock goes back.",
   call: "Call", map: "Open map", payCod: "Pay on delivery", payPaid: "Paid", payReviewS: "Confirm this payment", payAwait: "Waiting for the buyer to pay", payDisputed: "Payment dispute",
   reference: "Reference", showShot: "Show screenshot", got: "Money received", notGot: "Not received", confirmPayHint: "Check your bank or wallet app before answering.",
   addProduct: "Add product", editProduct: "Edit product", noProductsS: "No products yet. Add your first one.", hiddenTag: "Hidden", stockN: "{n} in stock",
@@ -116,8 +116,8 @@ Object.assign(TXT.en, {
 Object.assign(TXT.am, {
   sOverview: "አጠቃላይ", sOrders: "ትዕዛዞች", sProducts: "ምርቶች", sSettings: "ቅንብር", newOrders: "አዲስ ትዕዛዞች", toConfirm: "የሚረጋገጡ ክፍያዎች", ordersToday: "የዛሬ ትዕዛዞች", sales30: "የ30 ቀን ሽያጭ",
   f_todo: "የሚሰሩ", f_payment: "ክፍያዎች", f_shipped: "በመንገድ ላይ", f_done: "የተጠናቀቁ", noOrdersS: "እዚህ ትዕዛዝ የለም",
-  sst_placed: "አዲስ", sst_accepted: "ተቀባይነት አግኝቷል", sst_packed: "ተጠቅልሏል", sst_shipped: "በመንገድ ላይ", sst_delivered: "ደርሷል", sst_cancelled: "ተሰርዟል",
-  do_accepted: "ትዕዛዙን ተቀበል", do_packed: "ተጠቅልሏል በል", do_shipped: "ተልኳል በል", call: "ደውል", got: "ገንዘቡ ደርሶኛል", notGot: "አልደረሰኝም", cancel: "ትዕዛዝ ሰርዝ",
+  sst_placed: "አዲስ", sst_accepted: "ተቀባይነት አግኝቷል", sst_packed: "ተጠቅልሏል", sst_shipped: "በመንገድ ላይ", sst_delivered: "ደርሷል", sst_handed_over: "ደርሷል፣ ገዢውን በመጠበቅ ላይ", sst_problem: "ገዢው አልደረሰኝም ብሏል", sst_cancelled: "ተሰርዟል",
+  do_accepted: "ትዕዛዙን ተቀበል", do_packed: "ተጠቅልሏል በል", do_shipped: "ተልኳል በል", do_handed_over: "ደርሷል በል", problems: "ገዢው አልደረሰኝም ያለባቸው", call: "ደውል", got: "ገንዘቡ ደርሶኛል", notGot: "አልደረሰኝም", cancel: "ትዕዛዝ ሰርዝ",
   addProduct: "ምርት ጨምር", save: "አስቀምጥ", saved: "ተቀምጧል", price: "ዋጋ (ብር)", pname: "ስም", descr: "መግለጫ", category: "ምድብ", stockLabel: "ክምችት",
   zones: "የመላኪያ ዞኖች", accounts: "የክፍያ አካውንቶች", add: "ጨምር", del: "ሰርዝ", copy: "ሊንክ ቅዳ", copied: "ሊንክ ተቀድቷል", codTitle: "ሲደርስ በጥሬ ገንዘብ",
   courierLink: "የመልዕክተኛ ሊንክ", courierCopied: "የመልዕክተኛ ሊንክ ተቀድቷል። ለሚያደርሰው ሰው ይላኩት።",
@@ -228,11 +228,15 @@ Object.assign(TXT.om, {
   "sst_packed": "Qophaa'e",
   "sst_shipped": "Karaa irra",
   "sst_delivered": "Ga'eera",
+  "sst_handed_over": "Ga'eera, bitataa eegaa",
+  "sst_problem": "Bitataan hin geenye jedha",
   "sst_cancelled": "Haqame",
   "sst_awaiting_payment": "Kaffaltii eegaa",
   "do_accepted": "Ajaja fudhadhu",
   "do_packed": "Qophaa'e jedhi",
   "do_shipped": "Ergame jedhi",
+  "do_handed_over": "Ga'eera jedhi",
+  "problems": "Bitataan hin geenye jedhe",
   "cancel": "Ajaja haqi",
   "cancelAsk": "Ajaja kana haqxaa? Bitaan ni beeksifama, kuusaanis deebi'a.",
   "call": "Bilbili",
@@ -493,11 +497,15 @@ Object.assign(TXT.ti, {
   "sst_packed": "ተጠቕሊሉ",
   "sst_shipped": "ኣብ መገዲ",
   "sst_delivered": "በጺሑ",
+  "sst_handed_over": "በጺሑ፣ ዓዳጊ ይጽበ",
+  "sst_problem": "ዓዳጊ ኣይበጽሓንን ይብል",
   "sst_cancelled": "ተሰሪዙ",
   "sst_awaiting_payment": "ክፍሊት ይጽበ",
   "do_accepted": "ትእዛዝ ተቐበል",
   "do_packed": "ተጠቕሊሉ በል",
   "do_shipped": "ተላኢኹ በል",
+  "do_handed_over": "በጺሑ በል",
+  "problems": "ዓዳጊ ኣይበጽሓንን ዝበሎም",
   "cancel": "ትእዛዝ ሰርዝ",
   "cancelAsk": "ነዚ ትእዛዝ ክትሰርዙዎ? ዓዳጊ ክሕበር እዩ፣ መኽዘን ድማ ይምለስ።",
   "call": "ደውል",
@@ -895,7 +903,7 @@ Object.assign(TXT.ti, {
   "s_courier_no_list": "ክሳብ ሕጂ ኣብጻሒ የብልኩምን። ኣብ ቅጥዕታት → ኣብጻሕቲ ወስኹ።",
   "s_courier_not_found": "እዚ ኣብጻሒ ደጊም ኣብ ዝርዝርኩም የለን።"
 });
-const STATUS_COLOR = { placed: "var(--clay)", shipped: "var(--saffron)", delivered: "var(--leaf)", refused: "var(--clay)" };
+const STATUS_COLOR = { placed: "var(--clay)", shipped: "var(--saffron)", handed_over: "var(--saffron)", problem: "var(--clay)", delivered: "var(--leaf)", refused: "var(--clay)" };
 const serr = e => { const k = "s_" + (e && e.message); const known = (TXT[X.lang] && TXT[X.lang][k]) || TXT.en[k]; return known ? t(k) : t("e_generic"); };
 const fail2 = e => { if (e && e.status === 401) return fail(e); toast(serr(e)); };
 
@@ -982,6 +990,7 @@ function overviewHtml() {
   const d = T.ov;
   if (!d) return spin();
   const todo = d.todo, alerts = [];
+  if (todo.problems) alerts.push(`<button class="btn danger" data-act="sGo" data-tab="orders" data-f="todo">⚠️ ${t("problems")}: ${todo.problems}</button>`);
   if (todo.payments) alerts.push(`<button class="btn" data-act="sGo" data-tab="orders" data-f="payment">${t("toConfirm")}: ${todo.payments}</button>`);
   if (todo.disputes) alerts.push(`<p class="muted small" style="margin:0">${t("disputes")}: ${todo.disputes}</p>`);
   const planLine = `${esc(d.plan.name)}${d.plan.until ? ", " + t("planUntil", { d: new Date(d.plan.until).toLocaleDateString(LOCALE[X.lang] || "en-GB") }) : ""}`;
