@@ -17,10 +17,10 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.bot import delivery as delivery_tg
 from app.bot.handlers import payments as pay_h
-from app.bot.handlers import reviews as reviews_h
 from app.bot.keyboards import main_menu
-from app.bot.notify import notify_new_order, notify_order_delivered
+from app.bot.notify import notify_new_order
 from app.bot.views import buyer_order_kb, item_name, order_text
 from app.core.config import settings
 from app.core.utils import esc, etb, norm_phone
@@ -791,12 +791,22 @@ async def cb_received(
     cb: CallbackQuery, session: AsyncSession, user: User, lang: str, bot: Bot
 ):
     o = await orders.get_order(session, int(cb.data.split(":")[1]))
-    if not o or o.buyer_id != user.id or o.status != "shipped":
+    if not o or o.buyer_id != user.id or o.status not in orders.CONFIRMABLE:
         return await cb.answer()
-    await orders.mark_delivered(session, o)
+    await orders.confirm(session, o, "buyer")
+    await session.commit()
     await cb.message.edit_text(t("received_thanks", lang))
-    await cb.message.answer(
-        t("rate_prompt", lang), reply_markup=reviews_h.rating_kb(o.id)
-    )
     await cb.answer()
-    await notify_order_delivered(bot, session, o)
+    await delivery_tg.after_confirmed(bot, session, o)
+
+
+@router.callback_query(F.data.startswith("nrecv:"))
+async def cb_not_received(cb: CallbackQuery, session: AsyncSession, user: User, lang: str, bot: Bot):
+    """The buyer says a reported delivery did not arrive: the shop is told and must deliver or cancel."""
+    o = await orders.get_order(session, int(cb.data.split(":")[1]))
+    if not o or o.buyer_id != user.id or not await orders.report_problem(session, o):
+        return await cb.answer()
+    await session.commit()
+    await cb.message.edit_text(t("problem_reported_buyer", lang, code=o.code), reply_markup=buyer_order_kb(o, lang))
+    await cb.answer()
+    await delivery_tg.after_problem(bot, session, o)

@@ -10,6 +10,7 @@ from aiogram.types import CallbackQuery, Message
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.bot import delivery
 from app.bot import dispatch as tg
 from app.core.utils import esc
 from app.i18n import t
@@ -125,12 +126,12 @@ async def cb_delivered(cb: CallbackQuery, session: AsyncSession, user: User, lan
     o = await _my_task(cb, session, user, lang)
     if o is None:
         return
-    await courier.mark_delivered(session, o)
+    await courier.hand_over(session, o)
     await session.commit()
     await cb.message.edit_reply_markup(reply_markup=None)
     await cb.message.answer(t("courier_done", lang, code=o.code))
     await cb.answer()
-    await tg.after_delivered(bot, session, o)
+    await delivery.after_handed_over(bot, session, o, by_courier=True)
 
 
 @router.callback_query(F.data.startswith("cref:"))

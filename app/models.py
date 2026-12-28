@@ -523,7 +523,8 @@ class Order(Base):
     delivery_zone: Mapped[str | None] = mapped_column(
         String(60), default=None
     )  # snapshot of the zone name
-    status: Mapped[str] = mapped_column(String(16), default="placed")  # awaiting_payment|placed|accepted|packed|shipped|delivered|cancelled|refused
+    # awaiting_payment|placed|accepted|packed|shipped|handed_over|problem|delivered|cancelled|refused
+    status: Mapped[str] = mapped_column(String(16), default="placed")
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
     )  # naive UTC
@@ -535,6 +536,13 @@ class Order(Base):
     courier_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), default=None)
     # when offers went out to the shop's couriers; cleared when one accepts or the seller is told nobody did
     courier_offered_at: Mapped[datetime | None] = mapped_column(DateTime, default=None)
+    # delivery confirmation (docs/dev_plans/delivery_confirmation.md), all naive UTC:
+    # when the seller or courier reported the delivery, starting the buyer's time to confirm or object
+    handed_at: Mapped[datetime | None] = mapped_column(DateTime, default=None, index=True)
+    reminded_at: Mapped[datetime | None] = mapped_column(DateTime, default=None)  # the buyer's one reminder
+    problem_at: Mapped[datetime | None] = mapped_column(DateTime, default=None, index=True)  # "not received"
+    escalated_at: Mapped[datetime | None] = mapped_column(DateTime, default=None)  # admins told of the problem
+    confirmed_by: Mapped[str | None] = mapped_column(String(8), default=None)  # buyer | auto | admin
 
 
 class OrderItem(Base):

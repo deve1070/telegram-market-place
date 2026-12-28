@@ -1,6 +1,6 @@
 """The Telegram side of courier offers (rules in services/dispatch.py): sending offers, editing them when the order is
 taken, cancelled or offered again, the assigned courier's task message, and what happens after a courier delivers or
-brings an order back (shared with the courier page /c/<token>)."""
+brings an order back (shared with the courier page /c/<token>). A delivery itself is in app/bot/delivery.py."""
 
 import logging
 
@@ -8,8 +8,7 @@ from aiogram import Bot
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.bot.handlers import reviews as reviews_h
-from app.bot.notify import notify_buyer_status, notify_order_delivered
+from app.bot.notify import notify_buyer_status
 from app.bot.views import order_text
 from app.core.config import settings
 from app.core.utils import esc, etb
@@ -173,18 +172,6 @@ async def task_text(session: AsyncSession, order: Order, lang: str) -> str:
 
 
 # ---------------- after the courier is done (chat buttons and the courier page) ----------------
-async def after_delivered(bot: Bot, session: AsyncSession, order: Order) -> None:
-    """The courier marked the order delivered (already committed): buyer told and asked for a rating, shop told."""
-    await notify_buyer_status(bot, session, order)
-    buyer = await session.get(User, order.buyer_id)
-    try:
-        await bot.send_message(buyer.telegram_id, t("rate_prompt", buyer.language or "en"),
-                               reply_markup=reviews_h.rating_kb(order.id))
-    except Exception:
-        log.warning("could not ask buyer %s for a rating", buyer.telegram_id, exc_info=True)
-    await notify_order_delivered(bot, session, order)
-
-
 async def after_refused(bot: Bot, session: AsyncSession, order: Order) -> None:
     """The courier brought a cash-on-delivery order back (already committed): buyer told, shop told."""
     await notify_buyer_status(bot, session, order)

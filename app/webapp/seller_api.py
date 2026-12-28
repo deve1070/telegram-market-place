@@ -333,7 +333,8 @@ async def overview(request, session, user, shop):
             "todo": {
                 "new": await count(Order.status == "placed"),
                 "pack": await count(Order.status.in_(["accepted", "packed"])),
-                "shipped": await count(Order.status == "shipped"),
+                "shipped": await count(Order.status.in_(["shipped", "handed_over"])),
+                "problems": await count(Order.status == "problem"),  # the buyer says it did not arrive
                 "payments": to_confirm,
                 "disputes": await count(Order.payment_status == "disputed"),
             },
@@ -351,8 +352,8 @@ async def overview(request, session, user, shop):
 
 # ---------------- orders ----------------
 FILTERS = {
-    "todo": lambda: Order.status.in_(["placed", "accepted", "packed"]),
-    "shipped": lambda: Order.status == "shipped",
+    "todo": lambda: Order.status.in_(["placed", "accepted", "packed", "problem"]),
+    "shipped": lambda: Order.status.in_(["shipped", "handed_over"]),
     "payment": lambda: Order.payment_status == "review",
     "done": lambda: Order.status.in_(["delivered", "cancelled", "refused"]),
     "all": lambda: Order.id > 0,

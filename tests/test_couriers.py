@@ -135,8 +135,13 @@ async def _run():
         assert any(code in x and "Shipped" in x for x in tg.texts(BUYER))
         await tg.press(SARA, "Delivered", name="Sara")
         o = await order(oid)
-        assert (o.status, o.payment_status) == ("delivered", "paid")
+        assert (o.status, o.payment_status) == ("handed_over", "unpaid")  # waits for the buyer
         assert f"Order {code} is marked delivered" in tg.last(SARA)
+        assert f"The courier delivered order <b>{code}</b>" in tg.last(OWNER)
+        assert "Did you receive it?" in tg.last(BUYER)
+        await tg.press(BUYER, "I received it")
+        o = await order(oid)
+        assert (o.status, o.payment_status, o.confirmed_by) == ("delivered", "paid", "buyer")
         assert tg.find_button(BUYER, "5⭐") and any(code in x and "Delivered" in x for x in tg.texts(OWNER))
         await tg.press(SARA, "Delivered", name="Sara")  # an old button on a closed order
         assert "closed" in tg.alerts()[-1]

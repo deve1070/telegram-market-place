@@ -1,5 +1,5 @@
 """Courier links: /c/<token> shows a courier one order (items, address, map, phone, amount to collect) without any
-login, and lets them mark it delivered. Anyone holding the link sees that one order, so the token is long and
+login, and lets them report it delivered (the buyer then confirms, see orders.confirm). Anyone holding the link sees that one order, so the token is long and
 random, valid COURIER_VALID, and stops working once the order is delivered or cancelled."""
 
 import secrets
@@ -37,9 +37,9 @@ async def order_for(session: AsyncSession, token: str) -> Order | None:
     return o
 
 
-async def mark_delivered(session: AsyncSession, o: Order) -> None:
-    await orders.mark_delivered(session, o)
-    o.courier_token, o.courier_expires_at = None, None  # the link stops working
+async def hand_over(session: AsyncSession, o: Order) -> None:
+    """The courier says the buyer has it: the buyer is asked to confirm (orders.set_status also ends the link)."""
+    await orders.set_status(session, o, "handed_over")
 
 
 async def mark_refused(session: AsyncSession, o: Order) -> bool:

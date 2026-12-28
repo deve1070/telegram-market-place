@@ -5,7 +5,9 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.bot.notify import notify_new_order
+from app.bot import delivery as delivery_tg
+from app.bot.dispatch import tell_shop
+from app.bot.notify import notify_buyer_status, notify_new_order
 from app.bot.views import order_text
 from app.core.config import settings
 from app.core.utils import esc
@@ -77,8 +79,22 @@ async def disputes(message: Message, session: AsyncSession):
     rows = (
         await session.scalars(select(Order).where(Order.payment_status == "disputed"))
     ).all()
-    if not rows:
+    # "not received" problems the seller has not resolved in orders.ESCALATE_AFTER (app/bot/delivery.py)
+    problems = (await session.scalars(select(Order).where(
+        Order.status == "problem", Order.problem_at <= orders_svc.utcnow() - orders_svc.ESCALATE_AFTER)
+        .order_by(Order.problem_at))).all()
+    if not rows and not problems:
         return await message.answer("No open disputes.")
+    for o in problems:
+        b = InlineKeyboardBuilder()
+        b.button(text="✅ Mark delivered", callback_data=f"adm_dlv:{o.id}")
+        b.button(text="🚫 Cancel order", callback_data=f"adm_dcan:{o.id}")
+        shop = await session.get(Shop, o.shop_id)
+        await message.answer(
+            f"📦 <b>Delivery problem</b>: the buyer says it did not arrive ({o.problem_at:%d %b}), "
+            f"shop {esc(shop.name)}\n" + order_text(o, await orders_svc.get_items(session, o.id), "en"),
+            reply_markup=b.as_markup(),
+        )
     for o in rows:
         b = InlineKeyboardBuilder()
         b.button(text="✅ Mark paid", callback_data=f"adm_paid:{o.id}")
@@ -93,6 +109,28 @@ async def disputes(message: Message, session: AsyncSession):
             order_text(o, await orders_svc.get_items(session, o.id), "en") + ev,
             reply_markup=b.as_markup(),
         )
+
+
+@router.callback_query(F.data.regexp(r"^adm_(dlv|dcan):\d+$"))
+async def resolve_delivery_problem(cb: CallbackQuery, session: AsyncSession, bot: Bot):
+    """Admin settles a "not received" problem: delivered (confirmed by the admin) or cancelled. Both sides told."""
+    action, oid = cb.data.split(":")
+    o = await orders_svc.get_order(session, int(oid))
+    if not o or o.status != "problem":
+        return await cb.answer("Already handled.", show_alert=True)
+    if action == "adm_dlv":
+        await orders_svc.confirm(session, o, "admin")
+        await session.commit()
+        await cb.message.edit_text(f"{cb.message.html_text}\n\n✅ Marked delivered")
+        await cb.answer()
+        await delivery_tg.after_confirmed(bot, session, o)
+    else:
+        await orders_svc.set_status(session, o, "cancelled")
+        await session.commit()
+        await cb.message.edit_text(f"{cb.message.html_text}\n\n🚫 Cancelled")
+        await cb.answer()
+        await notify_buyer_status(bot, session, o)
+        await tell_shop(bot, session, o, "problem_cancelled_shop")
 
 
 @router.callback_query(F.data.regexp(r"^adm_(paid|cancel):\d+$"))

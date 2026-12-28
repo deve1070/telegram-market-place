@@ -9,6 +9,7 @@ from aiogram.fsm.storage.redis import RedisStorage
 from aiogram.types import ErrorEvent, MenuButtonWebApp, WebAppInfo
 from aiohttp import web
 
+from app.bot import delivery as delivery_tg
 from app.bot import server
 from app.bot import dispatch as dispatch_tg
 from app.bot.handlers import (
@@ -127,6 +128,11 @@ async def seller_insights(bot: Bot) -> None:
         await s.commit()
 
 
+async def delivery_follow_up(bot: Bot) -> None:
+    """Remind buyers of reported deliveries, confirm them after 3 days, send old problems to the admins."""
+    await delivery_tg.follow_up(bot, session_factory)
+
+
 async def embed_products(bot: Bot) -> None:
     """Give new and edited products their meaning vector (app/services/semantic.py), up to 96 a minute."""
     async with session_factory() as s:
@@ -156,7 +162,7 @@ async def courier_no_taker(bot: Bot) -> None:
 
 BACKGROUND_TASKS = [expire_unpaid_orders, courier_no_taker, send_plan_notices, end_flash_sales, sync_channel_posts, buyer_messages, customer_messages,
                     seller_insights, backup.daily_backup, anonymize_old_events,
-                    embed_products]
+                    embed_products, delivery_follow_up]
 
 
 async def background_loop(bot: Bot) -> None:

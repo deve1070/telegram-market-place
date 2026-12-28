@@ -226,6 +226,7 @@ async def _run():
             st == 200 and d["shop"]["name"] == "Alpha" and d["shop"]["verified"] is True
         )
         assert d["todo"] == {
+            "problems": 0,
             "new": 1,
             "pack": 0,
             "shipped": 0,
@@ -299,8 +300,13 @@ async def _run():
         assert len(tg.texts(BUYER)) == n + 3 and "Shipped" in tg.last(
             BUYER
         )  # the buyer hears about every step
-        assert d["order"]["next_status"] is None and d["order"]["can_cancel"] is False
+        assert d["order"]["next_status"] == "handed_over" and d["order"]["can_cancel"] is False
         assert (await sp(ids["cod"], "cancelled"))[0] == 409  # too late to cancel
+        # the seller reports the delivery: the buyer is asked, and only the buyer (or time) makes it delivered
+        st, d = await sp(ids["cod"], "handed_over")
+        assert st == 200 and d["order"]["status"] == "handed_over" and d["order"]["next_status"] is None
+        assert "Did you receive it?" in tg.last(BUYER)
+        assert (await sp(ids["cod"], "delivered"))[0] == 409
 
         # ---------------- payment confirmation
         st, d = await call("GET", "/api/seller/orders?filter=payment")

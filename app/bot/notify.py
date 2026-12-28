@@ -74,7 +74,10 @@ async def notify_buyer_status(bot: Bot, session: AsyncSession, order: Order) -> 
     """Tell the buyer their order moved to its current status (shared by the chat and the seller dashboard)."""
     buyer = await session.get(User, order.buyer_id)
     lang = buyer.language or "en"
-    text = t("order_update", lang, code=order.code, status=t(f"status_{order.status}", lang))
+    if order.status == "handed_over":  # reported delivered: the buyer is asked to confirm (buyer_order_kb)
+        text = t("handed_ask", lang, code=order.code)
+    else:
+        text = t("order_update", lang, code=order.code, status=t(f"status_{order.status}", lang))
     if order.status == "refused":
         text += "\n\n" + t("refused_buyer_note", lang)
     try:

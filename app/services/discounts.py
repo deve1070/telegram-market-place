@@ -129,7 +129,7 @@ async def partner_stats(session: AsyncSession, dc: DiscountCode) -> PartnerStats
         .where(*where, Order.status == "delivered")
     )).one()
     pending = await session.scalar(select(func.count()).select_from(Order).where(
-        *where, Order.status.in_(["placed", "accepted", "packed", "shipped"]))) or 0
+        *where, Order.status.in_(["placed", "accepted", "packed", "shipped", "handed_over", "problem"]))) or 0
     sales = Decimal(sales).quantize(CENT)
     earned = (sales * (dc.commission_percent or 0) / 100).quantize(CENT, rounding=ROUND_HALF_UP)
     return PartnerStats(orders, pending, sales, earned, dc.commission_paid, max(earned - dc.commission_paid, Decimal(0)))

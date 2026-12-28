@@ -3,7 +3,8 @@ delivered" button. Plain HTML, every value escaped. In the shop owner's language
 
 from aiohttp import web
 
-from app.bot.dispatch import after_delivered, after_refused
+from app.bot.delivery import after_handed_over
+from app.bot.dispatch import after_refused
 from app.core.db import session_factory
 from app.core.utils import esc, etb
 from app.i18n import t
@@ -59,9 +60,9 @@ async def delivered(request: web.Request) -> web.Response:
         if o is None:
             return _gone()
         lang, shop = await _lang(s, o)
-        await courier.mark_delivered(s, o)
+        await courier.hand_over(s, o)
         await s.commit()
-        await after_delivered(bot, s, o)
+        await after_handed_over(bot, s, o, by_courier=True)
     body = f"<h1>✅ {esc(t('courier_done', lang, code=o.code))}</h1><p class='muted'>{esc(shop.name)}</p>"
     return page(lang, shop.name, body)
 

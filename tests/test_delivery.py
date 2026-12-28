@@ -135,8 +135,13 @@ async def _run(monkeypatch):
         assert r.status == 200 and f"Order {code} is marked delivered" in await r.text()
         async with session_factory() as s:
             o = await s.get(Order, order_id)
-            assert (o.status, o.payment_status, o.courier_token) == ("delivered", "paid", None)
-        assert any("Delivered" in x for x in tg.texts(B2)) and tg.find_button(B2, "5⭐")  # buyer told, asked to rate
+            assert (o.status, o.payment_status, o.courier_token) == ("handed_over", "unpaid", None)
+        assert "Did you receive it?" in tg.last(B2)  # the buyer is asked to confirm
+        await tg.press(B2, "I received it")
+        async with session_factory() as s:
+            o = await s.get(Order, order_id)
+            assert (o.status, o.payment_status) == ("delivered", "paid")
+        assert tg.find_button(B2, "5⭐")  # asked to rate
         assert any(code in x and "Delivered" in x for x in tg.texts(OWNER))
         assert (await client.get(f"/c/{token}")).status == 404  # the link stops working
         assert (await client.post(f"/c/{token}")).status == 404

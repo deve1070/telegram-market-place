@@ -17,7 +17,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bot.handlers import payments as pay_h
 from app.bot.handlers import reviews as reviews_h
-from app.bot.notify import notify_new_order, notify_order_delivered
+from app.bot import delivery as delivery_tg
+from app.bot.notify import notify_new_order
 from app.core import localtime
 from app.core.config import settings
 from app.core.db import session_factory
@@ -241,7 +242,8 @@ async def order_json(session: AsyncSession, o: Order) -> dict:
             }
             for i in items
         ],
-        "can_receive": o.status == "shipped",
+        "can_receive": o.status in orders.CONFIRMABLE,
+        "can_report": o.status == "handed_over",  # "I didn't receive it"
         "can_review": o.status == "delivered" and not reviewed,
         "reviewed": reviewed,
         "awaiting_payment": o.status == "awaiting_payment"
@@ -624,11 +626,22 @@ async def my_orders(request, session, user):
 @authed
 async def order_received(request, session, user):
     o = await _my_order(session, user, request.match_info["oid"])
-    if o.status != "shipped":
+    if o.status not in orders.CONFIRMABLE:
         raise ApiError(409, "bad_state")
-    await orders.mark_delivered(session, o)
+    await orders.confirm(session, o, "buyer")
     await session.commit()
-    await notify_order_delivered(request.app[BOT_KEY], session, o)
+    await delivery_tg.after_confirmed(request.app[BOT_KEY], session, o, rate_in_chat=False)
+    return web.json_response({"ok": True})
+
+
+@authed
+async def order_not_received(request, session, user):
+    """The buyer says a reported delivery did not arrive: the shop is told and must deliver or cancel."""
+    o = await _my_order(session, user, request.match_info["oid"])
+    if not await orders.report_problem(session, o):
+        raise ApiError(409, "bad_state")
+    await session.commit()
+    await delivery_tg.after_problem(request.app[BOT_KEY], session, o)
     return web.json_response({"ok": True})
 
 
@@ -833,6 +846,7 @@ def register(app: web.Application) -> None:
     r.add_delete("/api/addresses/{aid}", delete_address)
     r.add_get("/api/orders", my_orders)
     r.add_post("/api/orders/{oid}/received", order_received)
+    r.add_post("/api/orders/{oid}/not-received", order_not_received)
     r.add_post("/api/orders/{oid}/review", order_review)
     r.add_post("/api/orders/{oid}/cancel", order_cancel)
     r.add_post("/api/orders/{oid}/pay", order_pay)

@@ -19,10 +19,17 @@ from app.models import (
 )
 from app.services import cart, deals, discounts, distance, friends
 
-# seller-driven transitions; buyer confirms "delivered"
-NEXT_STATUS = {"placed": "accepted", "accepted": "packed", "packed": "shipped"}
-CANCELLABLE = {"awaiting_payment", "placed", "accepted"}
-SALE_STATUSES = ("placed", "accepted", "packed", "shipped", "delivered")  # orders that count as sales
+# Seller-driven transitions (docs/dev_plans/delivery_confirmation.md). "handed_over": the seller or courier says the
+# buyer has it, and the buyer is asked to confirm; "problem": the buyer says they did not receive it, and the seller
+# reports the delivery again (back to handed_over) or cancels. Only confirm() reaches "delivered".
+NEXT_STATUS = {"placed": "accepted", "accepted": "packed", "packed": "shipped", "shipped": "handed_over",
+               "problem": "handed_over"}
+CANCELLABLE = {"awaiting_payment", "placed", "accepted", "problem"}
+SALE_STATUSES = ("placed", "accepted", "packed", "shipped", "handed_over", "problem", "delivered")  # count as sales
+CONFIRMABLE = ("shipped", "handed_over", "problem")  # the buyer can say "I received it"
+REMIND_AFTER = timedelta(days=1)  # a handed-over order the buyer has not confirmed: one reminder
+AUTO_CONFIRM_AFTER = timedelta(days=3)  # then it is confirmed for the buyer
+ESCALATE_AFTER = timedelta(days=2)  # a "not received" problem the seller has not resolved goes to the admin
 # a cash-on-delivery order the buyer can refuse at the door: it may already be with a courier
 REFUSABLE = {"accepted", "packed", "shipped"}
 
@@ -233,12 +240,27 @@ async def _give_back(session: AsyncSession, order: Order) -> None:
 async def set_status(session: AsyncSession, order: Order, status: str) -> None:
     if status == "cancelled" and order.status in CANCELLABLE:
         await _give_back(session, order)
+    if status == "handed_over":  # the buyer's 3 days to confirm or object start now
+        order.handed_at, order.reminded_at = utcnow(), None
+        order.problem_at = order.escalated_at = None
+        order.courier_token, order.courier_expires_at = None, None  # a courier link stops working
     order.status = status
 
 
-async def mark_delivered(session: AsyncSession, order: Order) -> None:
-    """The buyer has the order (they confirmed it, or the courier did). Cash on delivery counts as paid."""
-    order.status = "delivered"
+async def report_problem(session: AsyncSession, order: Order) -> bool:
+    """The buyer says a handed-over order did not arrive. False if the order is not waiting for their answer."""
+    if order.status != "handed_over":
+        return False
+    order.status, order.problem_at = "problem", utcnow()
+    return True
+
+
+async def confirm(session: AsyncSession, order: Order, by: str) -> None:
+    """The delivery is settled: by the buyer ("I received it"), automatically after AUTO_CONFIRM_AFTER, or by the
+    admin. Cash on delivery counts as paid; a friend's first delivered order earns the inviter a code."""
+    assert by in ("buyer", "auto", "admin"), by
+    order.status, order.confirmed_by = "delivered", by
+    order.courier_token, order.courier_expires_at = None, None
     if order.payment_method == "cod":
         order.payment_status = "paid"
     await friends.on_delivered(session, order)  # a friend's first delivered order earns the inviter a code

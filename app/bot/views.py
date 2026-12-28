@@ -6,7 +6,7 @@ from app.core.utils import esc, etb
 from app.core.config import settings
 from app.i18n import t
 from app.payments.base import PROVIDERS
-from app.services.orders import CANCELLABLE, NEXT_STATUS, can_refuse
+from app.services.orders import CANCELLABLE, CONFIRMABLE, NEXT_STATUS, can_refuse
 
 
 def payment_line(order, lang: str) -> str:
@@ -51,9 +51,10 @@ def order_text(order, items, lang: str) -> str:
 def seller_order_kb(order, lang: str):
     b = InlineKeyboardBuilder()
     nxt = NEXT_STATUS.get(order.status)
-    if nxt:
+    if nxt:  # reporting a delivery has its own wording: the buyer is asked to confirm it
+        label = {"shipped": "btn_handed_over", "problem": "btn_delivered_again"}.get(order.status)
         b.button(
-            text="➡️ " + t(f"status_{nxt}", lang),
+            text=t(label, lang) if label else "➡️ " + t(f"status_{nxt}", lang),
             callback_data=f"ostat:{order.id}:{nxt}",
         )
     if order.status in CANCELLABLE and order.status != "awaiting_payment":
@@ -76,8 +77,10 @@ def seller_order_kb(order, lang: str):
 
 def buyer_order_kb(order, lang: str):
     b = InlineKeyboardBuilder()
-    if order.status == "shipped":
+    if order.status in CONFIRMABLE:
         b.button(text=t("confirm_received", lang), callback_data=f"recv:{order.id}")
+        if order.status == "handed_over":
+            b.button(text=t("btn_not_received", lang), callback_data=f"nrecv:{order.id}")
     elif order.status == "awaiting_payment" and order.payment_status == "awaiting":
         b.button(text=t("pay_send_proof", lang), callback_data=f"payproof:{order.id}")
         b.button(text=t("btn_cancel_order", lang), callback_data=f"bcancel:{order.id}")

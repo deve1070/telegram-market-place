@@ -100,7 +100,7 @@
   "new_paid_order": "🔔 <b>New PAID order!</b>",
   "seller_confirm_req": "💳 <b>Please confirm this payment</b>\nOrder {code} — expected {amount}\nVia {provider}, reference <code>{ref}</code>\nAutomatic check: {note}\n\nCheck your {provider} app or SMS before answering.",
   "btn_received": "✅ Received",
-  "btn_not_received": "❌ Not received",
+  "btn_not_received": "❌ I didn't receive it",
   "note_no_verifier": "not available for this provider",
   "note_fetch_failed": "receipt lookup unavailable",
   "note_parse_failed": "receipt couldn't be read",
@@ -504,5 +504,17 @@
   "btn_similar": "🔎 Similar: {title}",
   "btn_similar_elsewhere": "🔎 More like this in other shops",
   "similar_head": "Like <b>{title}</b>, in other shops:",
-  "similar_none": "No similar products in other shops right now."
+  "similar_none": "No similar products in other shops right now.",
+  "status_handed_over": "📬 Delivered, waiting for the buyer to confirm",
+  "status_problem": "⚠️ Buyer says it didn't arrive",
+  "btn_handed_over": "📬 Delivered",
+  "btn_delivered_again": "📬 Delivered now (ask the buyer again)",
+  "handed_ask": "📬 The shop says order <b>{code}</b> was delivered. Did you receive it?\n\nIf you don't answer within 3 days, it will be marked as received.",
+  "delivery_reminder": "⏰ Did you receive order <b>{code}</b>? Please confirm, or tell us if it didn't arrive. It will be marked as received in 2 days.",
+  "delivery_auto_buyer": "✅ Order <b>{code}</b> was marked as received: 3 days have passed since the shop delivered it.",
+  "delivery_admin_buyer": "✅ After checking, order <b>{code}</b> was marked as delivered.",
+  "problem_reported_buyer": "We told the shop that order <b>{code}</b> didn't arrive. They will deliver it or cancel the order. If it arrives, press \"I received it\".",
+  "problem_seller": "⚠️ The buyer says order <b>{code}</b> didn't arrive. Deliver it and press \"Delivered now\", or cancel the order. If it isn't resolved within 2 days, the platform admin will decide.",
+  "courier_handed_shop": "🛵 The courier delivered order <b>{code}</b>. The buyer is asked to confirm.",
+  "problem_cancelled_shop": "🚫 The platform admin cancelled order <b>{code}</b>, because the buyer did not receive it."
 }

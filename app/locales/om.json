@@ -505,5 +505,17 @@
  "btn_similar": "🔎 Kan fakkaatu: {title}",
  "btn_similar_elsewhere": "🔎 Suuqota biroo keessatti kan fakkaatu",
  "similar_head": "Kan <b>{title}</b> fakkaatan, suuqota biroo keessatti:",
- "similar_none": "Amma suuqota biroo keessatti oomishni fakkaatu hin jiru."
+ "similar_none": "Amma suuqota biroo keessatti oomishni fakkaatu hin jiru.",
+ "status_handed_over": "📬 Ga'eera, mirkaneessa bitataa eegaa jira",
+ "status_problem": "⚠️ Bitataan hin geenye jedha",
+ "btn_handed_over": "📬 Ga'eera",
+ "btn_delivered_again": "📬 Amma ga'eera (bitataa irra deebi'ii gaafadhu)",
+ "handed_ask": "📬 Suuqiin ajajni <b>{code}</b> akka ga'e ibseera. Si ga'eeraa?\n\nGuyyaa 3 keessatti yoo hin deebisne, akka ga'etti galmaa'a.",
+ "delivery_reminder": "⏰ Ajajni <b>{code}</b> si ga'eeraa? Maaloo mirkaneessi, yoo hin geenye immoo nutti himi. Guyyaa 2 keessatti akka ga'etti galmaa'a.",
+ "delivery_auto_buyer": "✅ Ajajni <b>{code}</b> akka ga'etti galmaa'eera: erga suuqiin geessee guyyaa 3 darbeera.",
+ "delivery_admin_buyer": "✅ Erga qoratamee booda, ajajni <b>{code}</b> akka ga'etti galmaa'eera.",
+ "problem_reported_buyer": "Ajajni <b>{code}</b> akka hin geenye suuqiitti himneerra. Ni geessu ykn ajaja ni haqu. Yoo ga'e \"Na ga'eera\" tuqi.",
+ "problem_seller": "⚠️ Bitataan ajajni <b>{code}</b> hin geenye jedha. Geessii \"Amma ga'eera\" tuqi, ykn ajaja haqi. Guyyaa 2 keessatti yoo hin furamne, bulchaan waltajjii ni murteessa.",
+ "courier_handed_shop": "🛵 Geessaan ajaja <b>{code}</b> geesseera. Bitataan akka mirkaneessu gaafatameera.",
+ "problem_cancelled_shop": "🚫 Bitataan waan hin argatiniif bulchaan waltajjii ajaja <b>{code}</b> haqeera."
 }
