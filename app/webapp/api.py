@@ -244,7 +244,7 @@ async def order_json(session: AsyncSession, o: Order) -> dict:
         ],
         "can_receive": o.status in orders.CONFIRMABLE,
         "can_report": o.status == "handed_over",  # "I didn't receive it"
-        "can_review": o.status == "delivered" and not reviewed,
+        "can_review": await reviews.can_review(session, o) is None,
         "reviewed": reviewed,
         "awaiting_payment": o.status == "awaiting_payment"
         and o.payment_status == "awaiting",

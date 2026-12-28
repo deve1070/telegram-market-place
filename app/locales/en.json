@@ -516,5 +516,6 @@
   "problem_reported_buyer": "We told the shop that order <b>{code}</b> didn't arrive. They will deliver it or cancel the order. If it arrives, press \"I received it\".",
   "problem_seller": "⚠️ The buyer says order <b>{code}</b> didn't arrive. Deliver it and press \"Delivered now\", or cancel the order. If it isn't resolved within 2 days, the platform admin will decide.",
   "courier_handed_shop": "🛵 The courier delivered order <b>{code}</b>. The buyer is asked to confirm.",
-  "problem_cancelled_shop": "🚫 The platform admin cancelled order <b>{code}</b>, because the buyer did not receive it."
+  "problem_cancelled_shop": "🚫 The platform admin cancelled order <b>{code}</b>, because the buyer did not receive it.",
+  "review_own_shop": "You can't rate this shop: it is your own, or the order used the shop's phone number."
 }

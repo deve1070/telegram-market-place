@@ -17,7 +17,7 @@ from app.bot.views import buyer_order_kb, order_text, seller_order_kb
 from app.core.config import settings
 from app.i18n import t
 from app.models import Order, User
-from app.services import jobs, members, orders
+from app.services import jobs, members, orders, reviews
 
 log = logging.getLogger(__name__)
 BATCH = 50  # orders handled per kind and per background run, so a backlog does not flood Telegram at once
@@ -46,11 +46,11 @@ async def after_handed_over(bot: Bot, session: AsyncSession, order: Order, by_co
 async def after_confirmed(bot: Bot, session: AsyncSession, order: Order, rate_in_chat: bool = True) -> None:
     """The delivery is settled (already committed): the buyer is told unless they did it, and asked for a rating
     (not when they confirmed in the Mini App, which shows its own rating form); the shop is told (with the invite
-    reward and offer that a delivery brings)."""
+    reward and offer that a delivery brings). No rating prompt when the order may not be rated (reviews.can_review)."""
     if order.confirmed_by in ("auto", "admin"):
         await _to_buyer(bot, session, order, f"delivery_{order.confirmed_by}_buyer", kb=False)
     buyer = await session.get(User, order.buyer_id)
-    if rate_in_chat:
+    if rate_in_chat and await reviews.can_review(session, order) is None:
         try:
             await bot.send_message(buyer.telegram_id, t("rate_prompt", buyer.language or "en"),
                                    reply_markup=reviews_h.rating_kb(order.id))

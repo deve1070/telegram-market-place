@@ -14,6 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Shop, ShopCourier, ShopMember, StaffInvite, User
+from app.services import reviews
 from app.services.entitlements import NotInPlan, effective_plan
 
 log = logging.getLogger(__name__)
@@ -125,6 +126,7 @@ async def accept_invite(session: AsyncSession, token: str, user: User, role: str
         except NotInPlan:
             raise InviteError("full")
         session.add(ShopMember(shop_id=shop.id, user_id=user.id, role="staff"))
+        await reviews.hide_member_reviews(session, shop.id, user.id)
     else:
         if await courier_of(session, shop.id, user.id):
             raise InviteError("already")

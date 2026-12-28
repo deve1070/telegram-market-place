@@ -38,13 +38,24 @@ async def _notify_seller(bot: Bot, session: AsyncSession, order, key: str, **kw)
     await members.notify(bot, session, order.shop_id, send)
 
 
+_REFUSAL_TEXT = {"already": "already_reviewed", "own_shop": "review_own_shop", "shop_phone": "review_own_shop"}
+
+
+async def _refused(cb: CallbackQuery, session: AsyncSession, o, lang: str) -> bool:
+    """Answers the button and returns True when the order may not be rated."""
+    reason = await reviews.can_review(session, o)
+    if reason is None:
+        return False
+    key = _REFUSAL_TEXT.get(reason)
+    await (cb.answer(t(key, lang), show_alert=True) if key else cb.answer())
+    return True
+
+
 @router.callback_query(F.data.startswith("rateform:"))
 async def cb_rateform(cb: CallbackQuery, session: AsyncSession, user: User, lang: str):
     o = await orders.get_order(session, int(cb.data.split(":")[1]))
-    if not o or o.buyer_id != user.id or o.status != "delivered":
-        return await cb.answer()
-    if await reviews.get_for_order(session, o.id):
-        return await cb.answer(t("already_reviewed", lang), show_alert=True)
+    if not o or o.buyer_id != user.id or await _refused(cb, session, o, lang):
+        return
     await cb.message.answer(t("rate_prompt", lang), reply_markup=rating_kb(o.id))
     await cb.answer()
 
@@ -60,10 +71,8 @@ async def cb_rate(
 ):
     _, oid, n = cb.data.split(":")
     o = await orders.get_order(session, int(oid))
-    if not o or o.buyer_id != user.id or o.status != "delivered":
-        return await cb.answer()
-    if await reviews.get_for_order(session, o.id):
-        return await cb.answer(t("already_reviewed", lang), show_alert=True)
+    if not o or o.buyer_id != user.id or await _refused(cb, session, o, lang):
+        return
     review = await reviews.add_review(session, o, int(n))
     if not review:
         return await cb.answer()

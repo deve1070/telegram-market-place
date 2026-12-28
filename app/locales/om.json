@@ -517,5 +517,6 @@
  "problem_reported_buyer": "Ajajni <b>{code}</b> akka hin geenye suuqiitti himneerra. Ni geessu ykn ajaja ni haqu. Yoo ga'e \"Na ga'eera\" tuqi.",
  "problem_seller": "⚠️ Bitataan ajajni <b>{code}</b> hin geenye jedha. Geessii \"Amma ga'eera\" tuqi, ykn ajaja haqi. Guyyaa 2 keessatti yoo hin furamne, bulchaan waltajjii ni murteessa.",
  "courier_handed_shop": "🛵 Geessaan ajaja <b>{code}</b> geesseera. Bitataan akka mirkaneessu gaafatameera.",
- "problem_cancelled_shop": "🚫 Bitataan waan hin argatiniif bulchaan waltajjii ajaja <b>{code}</b> haqeera."
+ "problem_cancelled_shop": "🚫 Bitataan waan hin argatiniif bulchaan waltajjii ajaja <b>{code}</b> haqeera.",
+ "review_own_shop": "Suuqii kana madaaluu hin dandeessu: kan kee ofii ti, ykn ajajni lakkoofsa bilbilaa suuqichaa fayyadame."
 }
